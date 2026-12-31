@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZumZum store images</title>
+<style>
+@font-face { font-family: "Inter"; font-weight: 400; src: url("../src/fonts/Inter-400.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 500; src: url("../src/fonts/Inter-500.ttf"); }
+@font-face { font-family: "Inter"; font-weight: 600; src: url("../src/fonts/Inter-600.ttf"); }
+@font-face { font-family: "Newsreader"; font-weight: 600; src: url("../src/fonts/Newsreader-600.ttf"); }
+:root { --paper: #fefefc; --straw: #f4f4f2; --oat: #ecebe6; --field: #8a867b; --ink: #1f1d18; --ink-2: #66635b; --accent: #ffc21a; --ok: #0e9384; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; height: 800px; overflow: hidden; background: var(--straw); color: var(--ink); font: 400 20px/30px "Inter"; -webkit-font-smoothing: antialiased; }
+main { height: 800px; padding: 0 80px; display: none; align-content: center; gap: 48px; }
+body[data-shot="1"] #shot-1, body[data-shot="2"] #shot-2, body[data-shot="3"] #shot-3 { display: grid; }
+.top { display: flex; align-items: center; gap: 24px; }
+.top img { width: 64px; height: 64px; }
+h1 { font: 600 52px/60px "Newsreader"; letter-spacing: -.015em; }
+h2 { font: 600 24px/32px "Inter"; }
+.card { background: var(--paper); border: 1px solid var(--oat); border-radius: 20px; box-shadow: 0 24px 64px rgb(31 29 24 / .1); }
+.names { display: grid; grid-template-columns: 440px 1fr; gap: 32px; align-items: start; }
+.call { display: grid; gap: 16px; padding: 20px; border-radius: 20px; background: #1f1d18; }
+.tile { position: relative; display: grid; place-items: center; height: 244px; border-radius: 14px; background: #35322b; color: #fefefc; }
+.tile.on { box-shadow: 0 0 0 4px var(--accent); }
+.tile span { position: absolute; left: 16px; bottom: 12px; font-size: 18px; line-height: 24px; }
+.face { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--oat); color: var(--ink); font-size: 16px; font-weight: 600; }
+.tile .face { width: 80px; height: 80px; font-size: 28px; background: #5a564b; color: #fefefc; }
+.tile.on .face { background: var(--accent); color: var(--ink); }
+.lines { min-height: 544px; padding: 40px; display: grid; align-content: space-between; gap: 24px; }
+.line { display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
+.line p { color: var(--ink-2); }
+.line b { font-weight: 600; margin-right: 12px; }
+.line small { font-size: 17px; color: var(--ink-2); }
+.line p + p { color: var(--ink); }
+.server { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+.box { padding: 48px 44px; display: grid; gap: 24px; font-size: 22px; line-height: 32px; }
+.input { height: 72px; padding: 0 22px; display: flex; align-items: center; border: 1px solid var(--field); border-radius: 14px; font-size: 24px; }
+.label { color: var(--ink-2); font-size: 20px; line-height: 28px; margin-bottom: -12px; }
+.go { justify-self: start; height: 64px; padding: 0 32px; display: flex; align-items: center; border-radius: 999px; background: var(--accent); font-weight: 600; }
+.ghost { justify-self: start; height: 64px; padding: 0 32px; display: flex; align-items: center; border-radius: 999px; border: 1px solid var(--field); font-weight: 500; }
+.soft { color: var(--ink-2); }
+.state { display: flex; align-items: baseline; gap: 14px; }
+.state::before { content: ""; flex: none; translate: 0 -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); }
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+ul { list-style: none; padding: 0; display: grid; }
+li { padding: 31px 0; font-size: 27px; line-height: 36px; }
+li + li { border-top: 1px solid var(--oat); }
+.lists .box { padding: 40px 44px 20px; gap: 12px; }
+.lists h2 { font-size: 21px; }
+#tile { display: none; width: 440px; height: 280px; padding: 40px; background: #1f1d18; color: #fefefc; align-content: center; gap: 20px; }
+body[data-shot="tile"] { width: 440px; height: 280px; }
+body[data-shot="tile"] #tile { display: grid; }
+#tile .top { gap: 16px; }
+#tile .top img { width: 72px; height: 72px; margin-left: -8px; }
+#tile h1 { font-size: 52px; }
+#tile p { font: 500 24px/32px "Inter"; }
+</style>
+</head>
+<body>
+<main id="shot-1">
+  <div class="top"><img src="../src/icons/icon-128.png" alt=""><h1 data-t="names"></h1></div>
+  <div class="names">
+    <div class="call">
+      <div class="tile on"><i class="face" style="font-style:normal">CT</i><span>Caio Tavares</span></div>
+      <div class="tile"><i class="face" style="font-style:normal">NK</i><span>Nadia Kessler</span></div>
+    </div>
+    <div class="card lines">
+      <div class="line"><span class="face">CT</span><div><p><b style="color:var(--ink)">Caio Tavares</b><small>10:02</small></p><p data-t="line1"></p></div></div>
+      <div class="line"><span class="face">NK</span><div><p><b style="color:var(--ink)">Nadia Kessler</b><small>10:03</small></p><p data-t="line2"></p></div></div>
+      <div class="line"><span class="face">LM</span><div><p><b style="color:var(--ink)" data-t="chat"></b><small>10:03</small></p><p data-t="line3"></p></div></div>
+      <div class="line"><span class="face">CT</span><div><p><b style="color:var(--ink)">Caio Tavares</b><small>10:04</small></p><p data-t="line4"></p></div></div>
+    </div>
+  </div>
+</main>
+<main id="shot-2">
+  <div class="top"><img src="../src/icons/icon-128.png" alt=""><h1 data-t="server"></h1></div>
+  <div class="server">
+    <div class="card box">
+      <h2 data-t="server_title"></h2>
+      <p class="label" data-t="server_address"></p>
+      <div class="input">zumzum.northwind.example</div>
+      <span class="go" data-t="server_use"></span>
+      <p class="soft" style="font-size:20px;line-height:30px" data-t="server_receives"></p>
+    </div>
+    <div class="card box">
+      <h2 data-t="account_title"></h2>
+      <p class="state"><span data-t="account_as"></span></p>
+      <span class="ghost" data-t="account_out"></span>
+    </div>
+  </div>
+</main>
+<main id="shot-3">
+  <div class="top"><img src="../src/icons/icon-128.png" alt=""><h1 data-t="private"></h1></div>
+  <div class="lists">
+    <div class="card box"><h2 class="soft" data-t="sends"></h2><ul data-l="sent"></ul></div>
+    <div class="card box"><h2 class="soft" data-t="never"></h2><ul data-l="kept"></ul></div>
+  </div>
+</main>
+<div id="tile"><div class="top"><img src="../src/icons/icon-128.png" alt=""><h1>ZumZum</h1></div><p data-t="tile"></p></div>
+<script type="module">
+const asked = new URLSearchParams(location.search);
+const lang = asked.get("lang") === "pt_BR" ? "pt_BR" : "en";
+const ART = {
+  en: {
+    names: "The right name on every line.", line1: "The Northwind launch moves to the 14th. Design is ready.", line2: "I can send the new prices to the stores tomorrow.", chat: "Lia Moreira in the chat", line3: "Link to the price list: northwind.example/prices", line4: "Great. Then we close the date on Friday.",
+    server: "You choose the server.", private: "Names go out only while you record.", sends: "While you record, your server gets", never: "The extension never collects",
+    sent: ["Who is speaking", "When they start and stop", "The captions", "The call chat"], kept: ["Audio or video", "Your screen", "Your browsing history", "Your passwords"], tile: "The right name on every line of your meetings.",
+  },
+  pt_BR: {
+    names: "O nome certo em cada fala.", line1: "O lançamento da Northwind passa para o dia 14. O design está pronto.", line2: "Eu mando os preços novos para as lojas amanhã.", chat: "Lia Moreira no chat", line3: "O link da tabela: northwind.example/precos", line4: "Ótimo. Então fechamos a data na sexta.",
+    server: "Você escolhe o servidor.", private: "Os nomes só saem enquanto você grava.", sends: "Enquanto você grava, o seu servidor recebe", never: "A extensão nunca coleta",
+    sent: ["Quem está falando", "Quando começa e para de falar", "A legenda", "O chat da reunião"], kept: ["Áudio ou vídeo", "A sua tela", "O histórico de navegação", "As suas senhas"], tile: "O nome certo em cada fala das suas reuniões.",
+  },
+};
+document.body.dataset.shot = asked.get("shot") || "1";
+document.documentElement.lang = lang.replace("_", "-");
+const texts = await (await fetch(`../src/_locales/${lang}/messages.json`)).json();
+const say = (name) => ART[lang][name] ?? texts[name].message.replace("$EMAIL$", "lia.moreira@northwind.example");
+for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
+for (const el of document.querySelectorAll("[data-l]")) el.replaceChildren(...ART[lang][el.dataset.l].map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+</script>
+</body>
+</html>

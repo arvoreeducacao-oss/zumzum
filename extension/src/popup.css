@@ -2,9 +2,9 @@
 @font-face { font-family: "Inter"; font-weight: 500; font-style: normal; font-display: swap; src: url("fonts/Inter-500.ttf") format("truetype"); }
 @font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/Inter-600.ttf") format("truetype"); }
 @font-face { font-family: "Newsreader"; font-weight: 600; font-style: normal; font-display: swap; src: url("fonts/Newsreader-600.ttf") format("truetype"); }
-:root { color-scheme: light dark; --paper: #fefefc; --straw: #f4f4f2; --oat: #ecebe6; --ink: #1f1d18; --ink-2: #66635b; --ink-3: #66635b; --accent: #ffc21a; --accent-ink: #1f1d18; --accent-text: #805800; }
+:root { color-scheme: light dark; --paper: #fefefc; --straw: #f4f4f2; --oat: #ecebe6; --ink: #1f1d18; --ink-2: #66635b; --ink-3: #66635b; --accent: #ffc21a; --accent-ink: #1f1d18; --accent-text: #805800; --field: #8a867b; --ok: #0e9384; --warn: #c7861c; --bad: #b3261e; }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #121210; --straw: #1c1b18; --oat: #2a2823; --ink: #f2f0e9; --ink-2: #a8a49a; --ink-3: #a8a49a; --accent-text: #ffd15c; }
+  :root { --paper: #121210; --straw: #1c1b18; --oat: #2a2823; --ink: #f2f0e9; --ink-2: #a8a49a; --ink-3: #a8a49a; --accent-text: #ffd15c; --field: #7d786c; --bad: #ff8a7a; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); font: 400 14px/21px "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -18,16 +18,15 @@ section { margin-top: 10px; padding: 12px; border: 1px solid var(--oat); border-
 section p { color: var(--ink-2); font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .acts:empty, [hidden] { display: none !important; }
+section .host { color: var(--ink); font-weight: 500; }
+.state { display: flex; align-items: baseline; gap: 8px; }
+.state::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-3); translate: 0 -1px; }
+.state[data-tone="ok"]::before { background: var(--ok); }
+.state[data-tone="warn"]::before { background: var(--warn); }
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 14px; border: 1px solid var(--oat); border-radius: 999px; background: var(--paper); color: var(--ink); font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500; text-decoration: none; cursor: pointer; }
 .btn.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.go:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); border-color: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
+.btn.go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); border-color: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 .btn.ghost { background: transparent; color: var(--ink); }
 .btn.ghost:hover { background: var(--straw); }
+.btn:disabled { background: var(--oat); border-color: var(--oat); color: var(--ink-2); cursor: default; }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-select { height: 34px; max-width: 100%; padding: 0 8px; border: 1px solid var(--oat); border-radius: 10px; background: var(--straw); color: var(--ink); font: inherit; cursor: pointer; }
-label { cursor: pointer; }
-.switch { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 2px; color: var(--ink); font-weight: 600; }
-.switch input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); cursor: pointer; }
-details { margin-top: 12px; font-size: 13px; line-height: 20px; color: var(--ink-2); }
-summary { cursor: pointer; border-radius: 6px; }
-details p { margin-top: 6px; }

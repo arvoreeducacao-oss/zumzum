@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>ZumZum</title>
@@ -8,23 +8,26 @@
 <body>
 <main>
   <header><img src="icons/icon-48.png" alt="" width="32" height="32"><h1>ZumZum</h1></header>
-  <p class="lead" id="lead"></p>
+  <p class="lead" data-text="lead"></p>
   <section aria-labelledby="aveia-title">
-    <h2 id="aveia-title">ZumZum</h2>
-    <p id="aveia-say"></p>
-    <p class="acts"><a class="btn go" id="aveia-connect" target="_blank" rel="noopener noreferrer"></a><button class="btn ghost" id="aveia-out" type="button"></button></p>
+    <h2 id="aveia-title" data-text="server_title"></h2>
+    <p id="aveia-host" class="host" hidden></p>
+    <p id="aveia-say" class="state" role="status"></p>
+    <p class="acts">
+      <a class="btn go" id="aveia-connect" target="_blank" rel="noopener noreferrer" data-text="account_connect" hidden></a>
+      <button class="btn go" id="aveia-allow" type="button" data-text="account_allow" hidden></button>
+      <button class="btn go" id="aveia-choose" type="button" data-text="choose_server" hidden></button>
+      <button class="btn ghost" id="aveia-change" type="button" data-text="change_server" hidden></button>
+      <button class="btn ghost" id="aveia-out" type="button" data-text="account_out" hidden></button>
+    </p>
   </section>
   <section aria-labelledby="how-title">
-    <h2 id="how-title"></h2>
-    <p id="how-say"></p>
+    <h2 id="how-title" data-text="how"></h2>
+    <p data-text="how_say"></p>
   </section>
-  <details>
-    <summary id="local-title"></summary>
-    <p id="local-say"></p>
-    <p class="acts"><button class="btn ghost" id="local-allow" type="button"></button></p>
-  </details>
 </main>
 <script src="aveia-origin.js"></script>
+<script src="texts.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

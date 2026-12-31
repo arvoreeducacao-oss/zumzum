@@ -1,0 +1,71 @@
+name: extension
+
+on:
+  pull_request:
+    paths:
+      - "extension/**"
+      - ".github/workflows/extension.yml"
+
+concurrency:
+  group: extension-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PUBLISHED_COMMIT: c0bad8705fd729c62a30bd67c38ade42b0b8c372
+
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node extension/pack.mjs --store --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zumzum-chrome-store
+          path: dist/zumzum-chrome-store.zip
+          if-no-files-found: error
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb openbox xdotool imagemagick
+      - name: Build the version people have today
+        run: |
+          mkdir published
+          git archive "$PUBLISHED_COMMIT" extension | tar -x -C published
+          node published/extension/pack.mjs --aveia https://zumzum.example --out published/out
+          mkdir published/chrome
+          unzip -q published/out/aveia-chrome.zip -d published/chrome
+      - run: sudo install -d -o "$USER" /opt/google/chrome/extensions
+      - run: mkdir -p shots
+      - name: Install, update and connect in Chrome
+        run: xvfb-run -a -s "-screen 0 1280x900x24" sh -c 'openbox & node --test --test-timeout=150000 --test-force-exit extension/tests/browser/store.test.mjs'
+        env:
+          PUBLISHED_EXTENSION: ${{ github.workspace }}/published/chrome
+          SHOTS_DIR: ${{ github.workspace }}/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          if-no-files-found: ignore
+
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node extension/store/render.mjs images
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-images
+          path: images
+          if-no-files-found: error

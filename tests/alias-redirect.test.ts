@@ -23,7 +23,7 @@ describe("redirect from old addresses", () => {
   });
 
   it("keeps API, login, OAuth, health, static files and the extension connect page on the old address", () => {
-    for (const path of ["/api/ext/captions", "/api/mcp", "/mcp", "/oauth2/callback", "/oauth/authorize", "/healthz", "/.well-known/oauth-authorization-server", "/_next/static/a.js", "/extensao/aveia-chrome.zip", "/configuracoes/extensao", "/atalho/x.shortcut", "/icon.svg", "/privacidade", "/manifest.webmanifest", "/pwa/icon-192.png", "/oauth/authorize/consent"]) {
+    for (const path of ["/api/ext/captions", "/api/mcp", "/mcp", "/oauth2/callback", "/oauth/authorize", "/healthz", "/.well-known/oauth-authorization-server", "/_next/static/a.js", "/extensao/aveia-chrome.zip", "/configuracoes/extensao", "/conectar-extensao", "/atalho/x.shortcut", "/icon.svg", "/privacidade", "/manifest.webmanifest", "/pwa/icon-192.png", "/oauth/authorize/consent"]) {
       expect(aliasRedirectTarget(page(path), env)).toBeNull();
     }
   });

@@ -1,0 +1,20 @@
+body { font-size: 15px; line-height: 23px; }
+main { max-width: 640px; margin: 0 auto; padding: 56px 24px; }
+h1 { font-size: 32px; }
+h2 { font-size: 16px; line-height: 23px; }
+.lead { margin-top: 12px; font-size: 15px; line-height: 23px; }
+section { margin-top: 24px; padding: 20px; }
+section p { font-size: 14px; line-height: 21px; }
+form { margin-top: 12px; }
+label { display: block; color: var(--ink-2); font-size: 13px; line-height: 20px; cursor: default; }
+.line { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+input { flex: 1 1 240px; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--field); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; }
+input::placeholder { color: var(--ink-2); opacity: 1; }
+input[aria-invalid="true"] { border-color: var(--bad); }
+.line .btn { height: 40px; }
+.said { margin-top: 8px; }
+.said:empty { display: none; }
+.said[data-tone="bad"] { color: var(--bad); }
+.said[data-tone="ok"] { color: var(--ink); }
+.note { margin-top: 12px; }
+.note a { color: var(--ink); font-weight: 500; }

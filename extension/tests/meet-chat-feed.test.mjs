@@ -108,7 +108,7 @@ test("a message is queued once, even when meet draws it again, in the toast and 
 
 test("the chat goes to aveia by its own route, with the token kept in the extension", async () => {
   const calls = [];
-  const storage = { held: { aveia: { baseUrl: "https://aveia.example", token: "dev_token_0123456789abcdef", email: "lia.moreira@aveia.example" } }, get: async (key) => ({ [key]: storage.held[key] }), set: async () => {} };
+  const storage = { held: { aveia: { baseUrl: "https://aveia.example", token: "dev_token_0123456789abcdef", email: "lia.moreira@aveia.example" } }, get: async (keys) => Object.fromEntries([keys].flat().map((key) => [key, storage.held[key]])), set: async () => {} };
   const fetch = async (url, init) => {
     calls.push({ url, auth: init.headers.authorization, body: init.body ? JSON.parse(init.body) : null });
     if (url.endsWith("/api/ext/me")) return { status: 200, json: async () => ({ email: "lia.moreira@aveia.example", name: "Lia Moreira" }) };

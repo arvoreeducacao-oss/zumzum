@@ -1,19 +1,19 @@
 {
   "manifest_version": 2,
-  "name": "ZumZum",
-  "short_name": "ZumZum",
-  "version": "4.5.1",
-  "description": "Dá nome a quem fala nas reuniões do Google Meet que o ZumZum grava.",
-  "homepage_url": "__AVEIA_ORIGIN__",
+  "name": "__MSG_name__",
+  "short_name": "__MSG_name__",
+  "version": "4.6.0",
+  "default_locale": "en",
+  "description": "__MSG_description__",
+  "homepage_url": "https://github.com/arvoreeducacao-oss/zumzum",
   "browser_specific_settings": { "gecko": { "id": "__AVEIA_ADDON_ID__", "strict_min_version": "115.0", "data_collection_permissions": { "required": ["personalCommunications", "websiteContent"] }, "update_url": "__AVEIA_ORIGIN__/extensao/firefox-updates.json" } },
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "browser_action": { "default_title": "ZumZum", "default_popup": "popup.html", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" } },
-  "options_ui": { "page": "popup.html", "browser_style": false },
-  "permissions": ["storage", "https://meet.google.com/*", "__AVEIA_ORIGIN__/*"],
-  "optional_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
-  "background": { "scripts": ["aveia-origin.js", "destinations.js", "background.js"], "persistent": true },
+  "options_ui": { "page": "options.html", "open_in_tab": true, "browser_style": false },
+  "permissions": ["storage", "scripting", "https://meet.google.com/*", "__AVEIA_ORIGIN__/*"],
+  "optional_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "scripts": ["aveia-origin.js", "destinations.js", "servers.js", "background.js"], "persistent": true },
   "content_scripts": [
-    { "matches": ["https://meet.google.com/*"], "js": ["meet-page.js", "speaker-turns.js", "meet-chat.js", "meet-chat-feed.js", "meet-captions.js", "content.js"], "run_at": "document_idle" },
-    { "matches": ["__AVEIA_ORIGIN__/*"], "js": ["aveia-origin.js", "aveia-connect.js"], "run_at": "document_start" }
+    { "matches": ["https://meet.google.com/*"], "js": ["meet-page.js", "speaker-turns.js", "meet-chat.js", "meet-chat-feed.js", "meet-captions.js", "content.js"], "run_at": "document_idle" }
   ]
 }
