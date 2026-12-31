@@ -29,6 +29,7 @@ env:
 
 jobs:
   test:
+    if: github.ref_type != 'tag' || vars.DESKTOP_UPDATER_PUBLIC_KEY != ''
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +52,7 @@ jobs:
         working-directory: desktop
 
   build:
+    if: github.ref_type != 'tag' || vars.DESKTOP_UPDATER_PUBLIC_KEY != ''
     strategy:
       fail-fast: false
       matrix:
