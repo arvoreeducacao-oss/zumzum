@@ -9,15 +9,21 @@
 
   function createAveiaLink({ fetch, storage, origins = builtOrigins, canReach = async () => true, now = Date.now, timeout = ASK_TIMEOUT, defer = setTimeout, undefer = clearTimeout }) {
     let held = null;
+    let turn = 0;
     let who = { email: "", name: "", at: 0, error: "" };
+
+    const forget = () => { held = null; turn += 1; who = { email: "", name: "", at: 0, error: "" }; };
 
     const read = async () => {
       if (held) return held;
+      const asked = turn;
       let saved = {};
       try { saved = await storage.get(origins.KEYS); } catch {}
       const { baseUrl, kept } = origins.accountIn(saved);
       const access = !!baseUrl && await canReach(baseUrl);
-      held = { baseUrl, access, token: access && typeof kept.token === "string" ? kept.token : "", email: typeof kept.email === "string" ? kept.email : "", name: typeof kept.name === "string" ? kept.name : "", expired: kept.expired === true };
+      const found = { baseUrl, access, token: access && typeof kept.token === "string" ? kept.token : "", email: typeof kept.email === "string" ? kept.email : "", name: typeof kept.name === "string" ? kept.name : "", expired: kept.expired === true };
+      if (asked !== turn) return read();
+      held = found;
       return held;
     };
 
@@ -27,11 +33,10 @@
       const stop = typeof AbortController === "function" ? new AbortController() : null;
       const giveUp = defer(() => stop && stop.abort(), timeout);
       try {
-        const res = await fetch(`${config.baseUrl}${path}`, { ...init, credentials: "omit", cache: "no-store", signal: stop ? stop.signal : undefined, headers: { ...(init.headers || {}), authorization: `Bearer ${config.token}` } });
+        const res = await fetch(`${config.baseUrl}${path}`, { ...init, credentials: "omit", cache: "no-store", redirect: "error", signal: stop ? stop.signal : undefined, headers: { ...(init.headers || {}), authorization: `Bearer ${config.token}` } });
         if (res.status === 401) {
           if (held !== config) return { kind: "offline", error: "changed" };
-          held = null;
-          who = { email: "", name: "", at: 0, error: "" };
+          forget();
           try { await storage.set({ aveia: { baseUrl: config.baseUrl, token: "", email: config.email, name: config.name, expired: true } }); } catch {}
           return { kind: "unauthorized", error: "unauthorized" };
         }
@@ -44,7 +49,7 @@
     }
 
     return {
-      changed() { held = null; who = { email: "", name: "", at: 0, error: "" }; },
+      changed: forget,
       config: read,
       async speakers(body) {
         const answer = await call("/api/ext/speakers", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -75,9 +80,8 @@
       },
       async signOut() {
         const config = await read();
-        held = null;
-        who = { email: "", name: "", at: 0, error: "" };
         try { await storage.set({ aveia: { baseUrl: config.baseUrl, token: "", email: "", name: "" } }); } catch {}
+        forget();
       }
     };
   }
@@ -166,6 +170,7 @@
     async function accountChanged() {
       await ready;
       link.changed();
+      live = { recording: false, meetingId: "", readCaptions: false, error: "" };
       await greet("force");
       return state();
     }

@@ -113,7 +113,7 @@ Keeps the address of the ZumZum server the user typed, the device key that serve
 **`scripting`**
 
 ```
-ZumZum is self-hosted, so the address of the user's server is not known when the extension is published. After the user types the address and grants access to it, the extension registers one packaged content script (aveia-connect.js) for that single origin with chrome.scripting.registerContentScripts. The script receives the device key when the user connects their account. It is unregistered when the address changes. No code is injected into any other site and none comes from the network.
+ZumZum is self-hosted, so the address of the user's server is not known when the extension is published. After the user types the address and grants access to it, the extension registers one packaged content script (aveia-connect.js) for that host with chrome.scripting.registerContentScripts. The script receives the device key when the user connects their account, and does nothing on a page whose address is not exactly the one the user typed. It is unregistered when the address changes. No code is injected into any other host and none comes from the network.
 ```
 
 **Host permission `https://meet.google.com/*`**

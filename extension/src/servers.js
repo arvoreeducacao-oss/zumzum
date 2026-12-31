@@ -8,6 +8,7 @@
   function createServers({ ext, storage, fetch, origins = root.AveiaOrigin, timeout = PROBE_TIMEOUT }) {
     const { accountIn, originOf, patternOf } = origins;
     let queue = Promise.resolve();
+    let choices = Promise.resolve();
 
     const current = async () => accountIn(await storage.get(origins.KEYS)).baseUrl;
 
@@ -43,7 +44,7 @@
       try { return (await res.json()).error === "unauthenticated" ? "" : "stranger"; } catch { return "stranger"; }
     }
 
-    async function choose(address) {
+    async function chooseNow(address) {
       const origin = originOf(address);
       if (!origin) return { ok: false, error: "invalid" };
       if (!(await canReach(origin))) return { ok: false, error: "no-access" };
@@ -58,6 +59,12 @@
       if (before && !sameHost) await giveUp(before);
       await watch();
       return { ok: true, origin };
+    }
+
+    function choose(address) {
+      const mine = choices.then(() => chooseNow(address));
+      choices = mine.catch(() => {});
+      return mine;
     }
 
     async function adoptGranted() {

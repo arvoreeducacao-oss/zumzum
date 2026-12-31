@@ -349,6 +349,34 @@ test("a token goes only to the server that gave it, and only while the browser a
   assert.equal((await blocked.router.accountChanged()).aveia.available, true, "allowing it again needs no new login");
 });
 
+test("a question that was on its way when the server changed does not bring the old login back", async () => {
+  let release;
+  let asked = 0;
+  const slow = new Promise((done) => { release = done; });
+  const b = bench({ canReach: async () => { asked += 1; if (asked === 2) await slow; return true; } });
+  await b.router.look();
+  const first = b.router.accountChanged();
+  await new Promise((done) => setTimeout(done, 5));
+  await b.storage.set({ server: "https://other.example", aveia: { baseUrl: "https://other.example", token: "", email: "", name: "" } });
+  await b.router.accountChanged();
+  release();
+  await first;
+  b.net.calls.length = 0;
+  const said = await b.beat([b.turn(1)]);
+  assert.equal(said.aveia.baseUrl, "https://other.example");
+  assert.equal(b.net.calls.length, 0, "nothing goes to the server the person left");
+});
+
+test("a redirect is never followed with the login or the captions", async () => {
+  const b = bench();
+  const modes = [];
+  const router = createRouter({ origins, fetch: async (url, init) => { modes.push(init.redirect); return b.net.fetch(url, init); }, storage: b.storage, memory: b.memory });
+  await router.look({ refresh: true });
+  await router.speakers({ room: "abc-defg-hij", inCall: true, turns: [b.turn(1)] });
+  assert.ok(modes.length >= 2);
+  assert.deepEqual([...new Set(modes)], ["error"]);
+});
+
 test("an address is https, or http on this computer, and nothing else", () => {
   const good = { "https://aveia.example/conectar-extensao": "https://aveia.example", "aveia.example": "https://aveia.example", " AVEIA.example/x?y ": "https://aveia.example", "https://aveia.example:8443/": "https://aveia.example:8443", "http://localhost:3000/x": "http://localhost:3000", "localhost:3000": "http://localhost:3000", "http://127.0.0.1:8080": "http://127.0.0.1:8080" };
   for (const [typed, origin] of Object.entries(good)) assert.equal(originOf(typed), origin, typed);
@@ -425,6 +453,15 @@ test("changing the server drops the old login, permission and page script, and t
   b.hosts.delete("https://zumzum.example/*");
   await Promise.all([b.servers.watch(), b.servers.watch()]);
   assert.deepEqual(b.scripts, [], "a permission taken back takes the page script with it");
+});
+
+test("two choices at the same time end in the last one, with only its permission", async () => {
+  const b = fakeBrowser({ granted: ["https://one.example/*", "https://two.example/*"] });
+  const both = await Promise.all([b.servers.choose("https://one.example"), b.servers.choose("https://two.example")]);
+  assert.deepEqual(both.map(({ ok }) => ok), [true, true]);
+  assert.equal(b.storage.held.server, "https://two.example");
+  assert.deepEqual([...b.hosts], ["https://meet.google.com/*", "https://two.example/*"]);
+  assert.deepEqual(b.scripts[0].matches, ["https://two.example/*"]);
 });
 
 test("an install that never signed in keeps the address it was built for, read from the permission it had", async () => {
