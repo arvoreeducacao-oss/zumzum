@@ -79,11 +79,12 @@ test("the update shows no new warning, and the test would see one", async (t) =>
   await until("the greedy update on disk", () => hasOnDisk(profile, signed.id, signed.greedy.version), 30);
   await sleep(1500);
   screenshot("0-greedy-update");
+  const blocked = await again.open(`chrome-extension://${signed.id}/popup.html`);
+  assert.equal(await blocked.run("typeof globalThis.chrome?.runtime?.getManifest"), "undefined", "an update that asks for more is turned off");
   await again.close();
-  const last = await start(t, profile);
-  await sleep(1500);
-  await last.close();
-  assert.ok(disabledBecause(profile, signed.id).includes(MORE_PERMISSIONS), "an update that asks for more is turned off");
+  const reasons = disabledBecause(profile, signed.id);
+  console.log(JSON.stringify({ reasons }));
+  assert.ok(reasons.some((reason) => reason & MORE_PERMISSIONS), "and the reason is the permission");
 });
 
 test("a connected person keeps the server, the login and the permission after the update", async (t) => {
