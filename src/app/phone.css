@@ -18,6 +18,10 @@
 body:has(.ph){height:auto;min-height:100%;background:var(--ph-bg);color:var(--ph-ink);font-size:15px;line-height:20px;overscroll-behavior-y:contain}
 body:has(.ph) .top-edge{height:env(safe-area-inset-top);background:var(--ph-bg);z-index:29}
 .ph{min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body:has(.ph){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+:where(body:has(.ph)) :where(input,textarea,[contenteditable],.ph-text,.ph-said p,.formatted-notes,.ph-asked,.ph-answer,.ph-draft,.ph-mail,.member-email,.dictation-text,.plain-notes,.snippet-text,.code-block,.token-box){-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+:where(body:has(.ph)) :where(button,.ph-reading){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+:where(body:has(.ph)) :where(.shot-full){-webkit-touch-callout:default}
 :where(.ph) :is(h1,h2,h3,p,ul,ol){margin:0;padding:0;font:inherit}
 :where(.ph) :is(ul,ol){list-style:none}
 :where(.ph) a{color:inherit;text-decoration:none}
@@ -76,7 +80,7 @@ body:has(.ph) .top-edge{height:env(safe-area-inset-top);background:var(--ph-bg);
 
 .ph-li{position:relative}
 .ph-li+.ph-li::before{content:"";position:absolute;left:76px;right:0;top:0;height:1px;background:var(--ph-line)}
-.ph-row{display:flex;gap:12px;padding:9px 16px 10px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.ph-row{display:flex;gap:12px;padding:9px 16px 10px;touch-action:manipulation}
 .ph-row:active{background:var(--ph-card)}
 .ph-row .t{display:flex;align-items:baseline;gap:8px;height:22px}
 .ph-row .t b{font-size:17px;line-height:22px;font-weight:620;letter-spacing:-.005em;flex:1}
@@ -325,7 +329,7 @@ li+li>.ph-task{border-top:1px solid var(--ph-line)}
 .ph-form input{display:block;width:calc(100% - 32px);height:52px;margin:4px 16px 0;padding:0 18px;border:0;border-radius:26px;background:var(--ph-tile);font:inherit;font-size:17px;line-height:22px;color:var(--ph-ink)}
 .ph-draft{padding:8px 20px 4px}
 .ph-draft h3{font-size:17px;line-height:24px;font-weight:660}
-.ph-draft p{margin-top:8px;font-size:16px;line-height:25px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.ph-draft p{margin-top:8px;font-size:16px;line-height:25px;white-space:pre-wrap;overflow-wrap:anywhere}
 .ph-sheet header.back{padding-left:6px}
 .ph-dim.soft{background:color-mix(in srgb,var(--ph-dim) 70%,transparent)}
 .ph-menu.from-top{left:auto;right:14px;top:calc(var(--ph-top) + 62px);width:min(292px,calc(100vw - 28px));transform-origin:calc(100% - 24px) 0}

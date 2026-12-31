@@ -90,7 +90,7 @@ export function PeopleSheet({ people, meetingId, canManage = false, upcoming = f
                 <PhoneFace person={person} />
                 <span className="ph-grow">
                   {person.name}
-                  {person.email ? <small>{person.email}</small> : null}
+                  {person.email ? <small className="ph-mail">{person.email}</small> : null}
                   {person.receivedAt ? <small>{receivedLabel(person.receivedAt)}</small> : null}
                 </span>
                 {tag ? <span className="ph-tag">{tag}</span> : null}
