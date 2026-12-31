@@ -89,12 +89,12 @@ O ZumZum não tem vínculo com o Google. Google Meet é uma marca da Google LLC.
 | Asset | File | Size |
 | --- | --- | --- |
 | Store icon | `../src/icons/icon-128.png` | 128×128 |
-| Screenshot 1 | `1-names.png` | 1280×800 |
-| Screenshot 2 | `2-server.png` | 1280×800 |
-| Screenshot 3 | `3-private.png` | 1280×800 |
-| Small promo tile | `promo-tile-440x280.png` | 440×280 |
+| Screenshot 1 | `screen-1.png` | 1280×800 |
+| Screenshot 2 | `screen-2.png` | 1280×800 |
+| Screenshot 3 | `screen-3.png` | 1280×800 |
+| Small promo tile | `tile.png` | 440×280 |
 
-They are drawn by `store/art.html`, with invented people and the fictional company Northwind.
+`node extension/store/render.mjs images` draws them from `store/art.html`, with invented people and the fictional company Northwind. The `extension` workflow keeps the ones of each pull request in the `store-images` artifact.
 
 ## 2. Privacy
 
