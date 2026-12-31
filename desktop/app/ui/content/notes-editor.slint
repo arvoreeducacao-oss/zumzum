@@ -1,0 +1,147 @@
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+
+export struct NotesEdit {
+    text: string,
+    anchor: int,
+    cursor: int,
+    handled: bool,
+}
+
+export global NotesFormat {
+    pure callback render(string) -> styled-text;
+    pure callback bold(string, int, int) -> NotesEdit;
+    pure callback list(string, int, int, string) -> NotesEdit;
+    pure callback enter(string, int, int) -> NotesEdit;
+}
+
+component FormatButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        data: root.glyph;
+        size: 16px;
+        tint: touch.has-hover ? Brand.ink : Brand.ink-2;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component NotesEditor inherits VerticalLayout {
+    in-out property <string> text;
+    in property <string> placeholder: "Escreva suas anotações";
+    in property <length> field-min-height: 320px;
+    callback edited(string);
+    property <bool> shows-formatted: !field.has-focus && root.text != "";
+    spacing: 8px;
+
+    function anchor() -> int {
+        return field.has-focus ? field.anchor-position-byte-offset : -1;
+    }
+
+    function cursor() -> int {
+        return field.has-focus ? field.cursor-position-byte-offset : -1;
+    }
+
+    function apply(edit: NotesEdit) {
+        field.text = edit.text;
+        field.focus();
+        field.set-selection-offsets(edit.anchor, edit.cursor);
+        root.edited(edit.text);
+    }
+
+    function bold() {
+        root.apply(NotesFormat.bold(root.text, root.anchor(), root.cursor()));
+    }
+
+    function list(kind: string) {
+        root.apply(NotesFormat.list(root.text, root.anchor(), root.cursor(), kind));
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 2px;
+        FormatButton {
+            glyph: Glyph.bold;
+            label: "Negrito";
+            clicked => { root.bold(); }
+        }
+        FormatButton {
+            glyph: Glyph.bullets;
+            label: "Tópicos";
+            clicked => { root.list("bullet"); }
+        }
+        FormatButton {
+            glyph: Glyph.numbers;
+            label: "Lista numerada";
+            clicked => { root.list("numbered"); }
+        }
+    }
+    Rectangle {
+        min-height: max(root.field-min-height, field.preferred-height, formatted.preferred-height);
+        TouchArea {
+            mouse-cursor: MouseCursor.text;
+            clicked => { field.focus(); }
+        }
+        formatted := StyledText {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            visible: root.shows-formatted;
+            text: NotesFormat.render(root.text);
+            default-color: Brand.ink;
+            default-font-size: 15px;
+            link-color: Brand.accent-text;
+        }
+        field := TextInput {
+            y: 0;
+            width: parent.width;
+            height: max(self.preferred-height, parent.height);
+            opacity: root.shows-formatted ? 0 : 1;
+            text <=> root.text;
+            single-line: false;
+            wrap: word-wrap;
+            font-size: 15px;
+            color: Brand.ink;
+            text-cursor-width: 2px;
+            selection-background-color: Brand.accent;
+            selection-foreground-color: Brand.accent-ink;
+            accessible-role: text-input;
+            accessible-label: "Suas anotações";
+            key-pressed(event) => {
+                if event.modifiers.control && !event.modifiers.alt && (event.text == "b" || event.text == "B") {
+                    root.bold();
+                    return accept;
+                }
+                if event.text == Key.Return && !event.modifiers.shift && !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta {
+                    let edit = NotesFormat.enter(self.text, self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                    if edit.handled {
+                        root.apply(edit);
+                        return accept;
+                    }
+                }
+                reject
+            }
+            edited => { root.edited(self.text); }
+        }
+        if root.text == "": Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            text: root.placeholder;
+            font-size: 15px;
+            color: Brand.ink-3;
+            wrap: word-wrap;
+        }
+    }
+}

@@ -1,0 +1,279 @@
+import { Brand } from "theme.slint";
+import { Icon, Glyph } from "icons.slint";
+
+export component FlowBar inherits Window {
+    title: "ZumZum · ditado";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Brand.font;
+    width: 380px;
+    height: 170px;
+    in property <string> state: "listening";
+    in property <string> dock: "bottom";
+    in property <string> message;
+    in property <string> hotkey;
+    in property <bool> command;
+    in property <bool> locked;
+    in property <bool> hovered;
+    in property <bool> can-record: true;
+    in property <[float]> levels;
+    in property <string> words-label;
+    property <bool> side: root.dock != "bottom";
+    property <bool> resting: root.state == "idle" && !root.hovered;
+    property <bool> offering: root.state == "idle" && root.hovered;
+    property <length> edge-gap: 6px;
+    property <length> bottom-line: root.height - 24px;
+    out property <length> pill-width: root.resting ? (root.side ? 6px : 32px) : root.offering ? (root.side ? 24px : 36px) : root.state == "message" || root.state == "offer" ? min(root.width - 8px, measure.preferred-width + 22px) : root.state == "processing" ? 44px : (root.command ? 128px : 78px) + (root.locked ? 48px : 0px);
+    out property <length> pill-height: root.resting ? (root.side ? 32px : 6px) : root.offering && root.side ? 36px : 24px;
+    out property <length> pill-x: root.dock == "right" ? root.width - root.edge-gap - root.pill-width : root.dock == "left" ? root.edge-gap : (root.width - root.pill-width) / 2;
+    out property <length> pill-y: root.side ? (root.height - root.pill-height) / 2 : root.bottom-line - root.pill-height / 2;
+    out property <length> button-size: 18px;
+    out property <length> button-y: root.pill-y + (root.pill-height - root.button-size) / 2;
+    out property <length> cancel-x: root.pill-x + 3px;
+    out property <length> finish-x: root.pill-x + root.pill-width - root.button-size - 3px;
+    out property <bool> record-shown: root.offering && root.can-record;
+    out property <length> record-size: 24px;
+    out property <length> record-x: root.side ? root.pill-x + (root.pill-width - root.record-size) / 2 : root.pill-x + root.pill-width + 6px;
+    out property <length> record-y: root.side ? root.pill-y + root.pill-height + 6px : root.pill-y + (root.pill-height - root.record-size) / 2;
+    property <length> label-width: min(root.width - 44px, label-measure.preferred-width + 22px);
+    property <length> label-x: root.dock == "right" ? root.pill-x - 8px - root.label-width : root.dock == "left" ? root.pill-x + root.pill-width + 8px : (root.width - root.label-width) / 2;
+    property <length> label-y: root.side ? root.pill-y + (root.pill-height - 24px) / 2 : root.pill-y - 30px;
+
+    measure := Text {
+        visible: false;
+        text: root.message;
+        font-size: 11px;
+        font-weight: 500;
+    }
+
+    label-measure := Text {
+        visible: false;
+        text: "Ditar " + root.hotkey + (root.words-label == "" ? "" : "  ·  " + root.words-label);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    if root.offering: Rectangle {
+        x: root.label-x;
+        y: root.label-y;
+        width: root.label-width;
+        height: 24px;
+        border-radius: 12px;
+        background: #121210;
+        border-width: 1px;
+        border-color: #2A2823;
+        HorizontalLayout {
+            alignment: center;
+            Text {
+                text: "Ditar ";
+                color: #F2F0E9;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.hotkey;
+                color: #FFFFFF;
+                font-size: 11px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            if root.words-label != "": Text {
+                text: "  ·  " + root.words-label;
+                color: #A8A49A;
+                font-size: 11px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    if root.record-shown: Rectangle {
+        x: root.record-x;
+        y: root.record-y;
+        width: root.record-size;
+        height: root.record-size;
+        border-radius: self.width / 2;
+        background: #121210;
+        border-width: 1px;
+        border-color: #2A2823;
+        accessible-role: button;
+        accessible-label: "Gravar reunião";
+        Rectangle {
+            width: 11px;
+            height: 11px;
+            border-radius: 5.5px;
+            border-width: 1.2px;
+            border-color: #FFFFFF;
+            Rectangle {
+                width: 5px;
+                height: 5px;
+                border-radius: 2.5px;
+                background: #FFFFFF;
+            }
+        }
+    }
+
+    Rectangle {
+        x: root.pill-x;
+        y: root.pill-y;
+        width: root.pill-width;
+        height: root.pill-height;
+        border-radius: min(self.width, self.height) / 2;
+        background: root.resting ? #1C1B18CC : root.offering ? #2A2823 : #1C1B18;
+        border-width: 1px;
+        border-color: root.command ? Brand.accent : root.resting ? #8C887E : root.offering ? #4A463D : #2A2823;
+        clip: true;
+        animate width, height, x, y { duration: 160ms; easing: ease-out; }
+        accessible-role: button;
+        accessible-label: root.state == "idle" ? "Ditar com " + root.hotkey : root.state == "message" || root.state == "offer" ? root.message : root.state == "processing" ? "Transcrevendo" : root.command ? "Ouvindo o comando" : "Ouvindo";
+
+        if root.offering: Icon {
+            data: Glyph.mic;
+            tint: #FFFFFF;
+            size: 13px;
+        }
+
+        if root.state == "listening": HorizontalLayout {
+            alignment: center;
+            spacing: 2px;
+            if root.command: Text {
+                text: "Comando";
+                color: #FFD15C;
+                font-size: 11px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            if root.command: Rectangle { width: 3px; }
+            for level in root.levels: Rectangle {
+                width: 2px;
+                height: max(2px, min(14px, sqrt(max(0.0, level)) * 46px));
+                y: (parent.height - self.height) / 2;
+                border-radius: 1px;
+                background: #FFFFFF;
+                animate height { duration: 90ms; }
+            }
+        }
+
+        if root.state == "listening" && root.locked: Rectangle {
+            x: root.cancel-x - root.pill-x;
+            y: root.button-y - root.pill-y;
+            width: root.button-size;
+            height: root.button-size;
+            border-radius: self.width / 2;
+            background: #24221E;
+            accessible-role: button;
+            accessible-label: "Cancelar o ditado";
+            Icon {
+                data: Glyph.close;
+                tint: #F2F0E9;
+                size: 9px;
+            }
+        }
+
+        if root.state == "listening" && root.locked: Rectangle {
+            x: root.finish-x - root.pill-x;
+            y: root.button-y - root.pill-y;
+            width: root.button-size;
+            height: root.button-size;
+            border-radius: self.width / 2;
+            background: #FFFFFF;
+            accessible-role: button;
+            accessible-label: "Terminar e colar";
+            Icon {
+                data: "M3 8.5 L6.5 12 L13 4.5";
+                tint: #1F1D18;
+                size: 10px;
+            }
+        }
+
+        if root.state == "processing": HorizontalLayout {
+            alignment: center;
+            spacing: 4px;
+            for dot[index] in 3: Rectangle {
+                width: 4px;
+                height: 4px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 2px;
+                background: #FFFFFF;
+                opacity: 0.3 + 0.7 * abs(sin(360deg * (animation-tick() / 1100ms) - index * 50deg));
+            }
+        }
+
+        if root.state == "message" || root.state == "offer": Text {
+            text: root.message;
+            color: root.state == "offer" && root.hovered ? #FFD15C : #FFFFFF;
+            font-size: 11px;
+            font-weight: 500;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component DockOverlay inherits Window {
+    title: "ZumZum · encaixe";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    in property <string> nearest: "bottom";
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    in property <length> bottom-center: root.height - 108px;
+
+    Rectangle {
+        background: #0000005C;
+    }
+
+    Rectangle {
+        width: root.nearest == "left" ? 60px : 46px;
+        height: root.nearest == "left" ? 104px : 80px;
+        x: 10px;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.nearest == "left" ? #FFFFFFD9 : #FFFFFF73;
+        animate width, height, background { duration: 140ms; easing: ease-out; }
+    }
+
+    Rectangle {
+        width: root.nearest == "right" ? 60px : 46px;
+        height: root.nearest == "right" ? 104px : 80px;
+        x: root.width - self.width - 10px;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.nearest == "right" ? #FFFFFFD9 : #FFFFFF73;
+        animate width, height, background { duration: 140ms; easing: ease-out; }
+    }
+
+    Rectangle {
+        width: root.nearest == "bottom" ? 104px : 80px;
+        height: root.nearest == "bottom" ? 60px : 46px;
+        x: (root.width - self.width) / 2;
+        y: root.bottom-center - self.height / 2;
+        border-radius: self.height / 2;
+        background: root.nearest == "bottom" ? #FFFFFFD9 : #FFFFFF73;
+        animate width, height, background { duration: 140ms; easing: ease-out; }
+    }
+
+    Rectangle {
+        x: root.pointer-x - 17px;
+        y: root.pointer-y - 17px;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: #1C1B18;
+        border-width: 1px;
+        border-color: #8C887E;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 2px;
+            for bar in [6px, 12px, 8px, 14px, 6px]: Rectangle {
+                width: 2px;
+                height: bar;
+                y: (parent.height - self.height) / 2;
+                border-radius: 1px;
+                background: #FFFFFF;
+            }
+        }
+    }
+}

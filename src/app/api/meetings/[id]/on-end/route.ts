@@ -1,0 +1,6 @@
+import { appRoute } from "@/lib/http";
+import { readOnEnd } from "@/lib/meeting-handlers";
+
+export const dynamic = "force-dynamic";
+
+export const GET = appRoute(readOnEnd);

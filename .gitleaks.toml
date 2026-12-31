@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Cargo lockfiles hold only package names, versions and checksums"
+paths = ['''(^|/)Cargo\.lock$''']

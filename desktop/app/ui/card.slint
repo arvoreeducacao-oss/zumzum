@@ -1,0 +1,193 @@
+import { Brand } from "theme.slint";
+import { Logo } from "icons.slint";
+
+component CardButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary;
+    callback clicked;
+    height: 30px;
+    width: caption.preferred-width + 28px;
+    border-radius: 8px;
+    border-width: root.primary ? 0 : 1px;
+    border-color: touch.has-hover ? Brand.ink-3.with-alpha(0.5) : Brand.oat;
+    background: root.primary ? (touch.pressed ? Brand.accent.mix(Brand.ink, 0.7) : touch.has-hover ? Brand.accent : Brand.accent) : (touch.pressed ? Brand.straw : touch.has-hover ? Brand.paper : Brand.paper);
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    caption := Text {
+        text: root.label;
+        color: root.primary ? Brand.accent-ink : Brand.ink;
+        font-size: 13px;
+        font-weight: root.primary ? 600 : 500;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component CardLink inherits Text {
+    in property <string> label;
+    callback clicked;
+    text: root.label;
+    color: touch.has-hover ? Brand.ink-2 : Brand.ink-3;
+    font-size: 11px;
+    overflow: elide;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component MeetingCard inherits Window {
+    title: "ZumZum · reunião";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Brand.font;
+    property <length> margin: 14px;
+    width: 360px + 2 * root.margin;
+    height: content.preferred-height + 2 * root.margin;
+    in property <string> eyebrow;
+    in property <string> heading;
+    in property <string> detail;
+    in property <string> primary-label;
+    in property <string> secondary-label;
+    in property <string> tertiary-label;
+    in property <string> link-label;
+    in property <bool> live;
+    in property <bool> wraps;
+    out property <bool> hovering: area.has-hover;
+    callback primary();
+    callback secondary();
+    callback tertiary();
+    callback link();
+    callback dismiss();
+
+    panel := Rectangle {
+        x: root.margin;
+        y: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: content.preferred-height;
+        border-radius: 14px;
+        background: Brand.paper;
+        border-width: 1px;
+        border-color: Brand.oat;
+        area := TouchArea {
+            content := HorizontalLayout {
+                padding: 14px;
+                padding-right: 12px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: start;
+                    Logo {
+                        size: 34px;
+                        accessible-role: image;
+                        accessible-label: "ZumZum";
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                if root.live: Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 3.5px;
+                                    background: Brand.rec;
+                                }
+                                Text {
+                                    text: root.eyebrow;
+                                    color: root.live ? Brand.rec : Brand.ink-3;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                            }
+                            Text {
+                                text: root.heading;
+                                color: Brand.ink;
+                                font-size: 14px;
+                                font-weight: 600;
+                                overflow: elide;
+                                wrap: root.wraps ? word-wrap : no-wrap;
+                            }
+                            if root.detail != "": Text {
+                                text: root.detail;
+                                color: Brand.ink-2;
+                                font-size: 13px;
+                                overflow: elide;
+                                wrap: root.wraps ? word-wrap : no-wrap;
+                            }
+                        }
+                        Rectangle {
+                            width: 22px;
+                            height: 22px;
+                            border-radius: 11px;
+                            background: close.has-hover ? Brand.straw : transparent;
+                            opacity: area.has-hover ? 1 : 0.55;
+                            animate opacity { duration: 140ms; }
+                            accessible-role: button;
+                            accessible-label: "Fechar";
+                            accessible-action-default => { root.dismiss(); }
+                            Path {
+                                width: 8px;
+                                height: 8px;
+                                stroke: Brand.ink-2;
+                                stroke-width: 1.4px;
+                                commands: "M 0 0 L 8 8 M 8 0 L 0 8";
+                                viewbox-width: 8;
+                                viewbox-height: 8;
+                            }
+                            close := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.dismiss(); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        CardButton {
+                            label: root.primary-label;
+                            primary: true;
+                            clicked => { root.primary(); }
+                        }
+                        if root.secondary-label != "": CardButton {
+                            label: root.secondary-label;
+                            clicked => { root.secondary(); }
+                        }
+                    }
+                    if root.tertiary-label != "": HorizontalLayout {
+                        alignment: start;
+                        CardLink {
+                            label: root.tertiary-label;
+                            clicked => { root.tertiary(); }
+                        }
+                    }
+                    if root.link-label != "": HorizontalLayout {
+                        alignment: start;
+                        CardLink {
+                            label: root.link-label;
+                            clicked => { root.link(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

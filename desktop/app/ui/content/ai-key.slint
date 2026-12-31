@@ -1,0 +1,25 @@
+export global AiKeySettings {
+    in property <bool> loading;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <bool> available;
+    in property <string> state;
+    in property <string> status-label;
+    in property <string> status-tone;
+    in property <bool> needs-attention;
+    in property <string> detail;
+    in property <string> failed-title;
+    in property <string> failed-text;
+    in property <string> fix-hint;
+    in property <bool> show-notice;
+    in property <bool> saving;
+    in property <bool> removing;
+    in property <string> error;
+    in-out property <string> key-input;
+    in-out property <bool> replacing;
+    callback save();
+    callback remove();
+    callback open-console();
+    callback dismiss-notice();
+    callback retry();
+}

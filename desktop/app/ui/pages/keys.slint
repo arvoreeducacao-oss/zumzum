@@ -1,0 +1,465 @@
+import { Brand } from "../theme.slint";
+import { Logo } from "../icons.slint";
+import { Btn, Card, Caption, Field, Heading, Muted, Notice, Thinking } from "../widgets.slint";
+import { Check } from "../content/kit.slint";
+
+export struct LinkedDeviceRow {
+    id: string,
+    label: string,
+    detail: string,
+    browser: bool,
+    current: bool,
+}
+
+export global KeysState {
+    in property <bool> active;
+    in property <string> status;
+    in property <int> codes-left;
+    in property <bool> renewing;
+    in property <bool> status-busy;
+    in property <string> status-error;
+    in property <string> stage;
+    in property <[string]> codes;
+    in property <int> check-number;
+    in property <bool> busy;
+    in property <string> error;
+    in property <string> notice;
+    in property <string> link-error;
+    in property <string> link-code;
+    in property <bool> link-ended;
+    in property <string> incoming-label;
+    in property <string> incoming-time;
+    in property <bool> incoming-browser;
+    in property <[LinkedDeviceRow]> devices;
+    in property <bool> devices-loaded;
+    in property <bool> devices-busy;
+    in property <string> devices-error;
+    in property <string> unlink-id;
+    in property <string> unlink-label;
+    in property <bool> unlink-busy;
+    in property <string> unlink-error;
+    in property <string> done-title;
+    in property <string> done-text;
+    in-out property <bool> saved;
+    in-out property <string> typed;
+    out property <bool> blocks: root.active && (root.status == "missing" || root.status == "recover" || root.status == "replaced");
+    callback start();
+    callback copy();
+    callback download();
+    callback confirm-saved();
+    callback check();
+    callback show-again();
+    callback recover();
+    callback retry();
+    callback later();
+    callback open-stage(string);
+    callback renew();
+    callback ask-link();
+    callback cancel-link();
+    callback approve-link();
+    callback refuse-link();
+    callback load-devices();
+    callback ask-unlink(string);
+    callback keep-device();
+    callback unlink-device();
+    callback switch-account();
+}
+
+component Step inherits Text {
+    color: Brand.ink-3;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+}
+
+component Point inherits HorizontalLayout {
+    in property <string> text;
+    spacing: 10px;
+    Text {
+        text: "•";
+        color: Brand.accent;
+        font-size: 15px;
+    }
+    Text {
+        text: root.text;
+        wrap: word-wrap;
+        color: Brand.ink-2;
+        font-size: 15px;
+    }
+}
+
+component CodeCell inherits Rectangle {
+    in property <int> number;
+    in property <string> code;
+    height: 40px;
+    border-radius: Brand.radius;
+    background: Brand.straw;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        Text {
+            text: root.number;
+            width: 18px;
+            color: Brand.ink-3;
+            font-size: 12px;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+        Text {
+            text: root.code;
+            color: Brand.ink;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component KeysPage inherits Rectangle {
+    background: Brand.paper;
+    TouchArea { }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(560px, root.width - 56px);
+                spacing: 18px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Logo { size: 30px; }
+                    Text {
+                        text: "ZumZum";
+                        font-family: Brand.font-display;
+                        font-size: 26px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if KeysState.stage == "intro": VerticalLayout {
+                    spacing: 16px;
+                    Step { text: "PASSO 1 DE 2"; }
+                    Heading { text: "O ZumZum agora tem criptografia de ponta a ponta"; }
+                    Muted { text: "Suas reuniões são cifradas neste computador antes de sair dele."; }
+                    Point { text: "Você não precisa decorar nada. O ZumZum abre com o login deste computador, como sempre."; }
+                    Point { text: "No próximo passo, você guarda 10 códigos. Eles abrem as reuniões se você trocar ou perder o computador."; }
+                    Notice { text: KeysState.error; danger: true; }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn {
+                            label: KeysState.busy ? "Preparando" : "Continuar";
+                            kind: "primary";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.start(); }
+                        }
+                        if KeysState.blocks: Btn {
+                            label: "Trocar de conta";
+                            kind: "ghost";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.switch-account(); }
+                        }
+                    }
+                }
+
+                if KeysState.stage == "codes": VerticalLayout {
+                    spacing: 16px;
+                    if !KeysState.renewing: Step { text: "PASSO 2 DE 2"; }
+                    Heading { text: KeysState.renewing ? "Guarde os seus códigos novos" : "Guarde os seus códigos de recuperação"; }
+                    Muted { text: KeysState.renewing ? "Os códigos antigos deixaram de valer. Se você perder este computador ou trocar de máquina, um destes códigos abre as suas reuniões de novo. Cada código vale uma vez." : "Se você perder este computador ou trocar de máquina, um destes códigos abre as suas reuniões de novo. Cada código vale uma vez."; }
+                    Card {
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            for row in 5: pair := HorizontalLayout {
+                                spacing: 8px;
+                                CodeCell {
+                                    width: (pair.width - 8px) / 2;
+                                    number: row + 1;
+                                    code: KeysState.codes[row];
+                                }
+                                CodeCell {
+                                    width: (pair.width - 8px) / 2;
+                                    number: row + 6;
+                                    code: KeysState.codes[row + 5];
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Btn {
+                                    label: "Copiar";
+                                    size: "sm";
+                                    clicked => { KeysState.copy(); }
+                                }
+                                Btn {
+                                    label: "Baixar arquivo";
+                                    size: "sm";
+                                    clicked => { KeysState.download(); }
+                                }
+                            }
+                            if KeysState.notice != "": Text {
+                                text: KeysState.notice;
+                                color: Brand.accent-text;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                    Notice { info: true; text: "Guarde os códigos num gerenciador de senhas."; detail: "Ninguém consegue recuperar as suas reuniões por você. Sem este computador e sem os códigos, as reuniões que só você tinha não abrem mais."; }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        Check {
+                            y: (parent.height - self.height) / 2;
+                            label: "Guardei os 10 códigos num lugar seguro";
+                            checked: KeysState.saved;
+                            toggled => { KeysState.saved = !KeysState.saved; }
+                        }
+                        Text {
+                            text: "Guardei os 10 códigos num lugar seguro";
+                            color: Brand.ink;
+                            vertical-alignment: center;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { KeysState.saved = !KeysState.saved; }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn {
+                            label: "Continuar";
+                            kind: "primary";
+                            enabled: KeysState.saved;
+                            clicked => { KeysState.confirm-saved(); }
+                        }
+                    }
+                }
+
+                if KeysState.stage == "check": VerticalLayout {
+                    spacing: 16px;
+                    if !KeysState.renewing: Step { text: "PASSO 2 DE 2"; }
+                    Heading { text: "Confira que os códigos estão guardados"; }
+                    Muted { text: "Abra o lugar onde você guardou os códigos e digite o código " + KeysState.check-number + ". Assim sabemos que você consegue achá-los quando precisar."; }
+                    Caption { text: "CÓDIGO " + KeysState.check-number; }
+                    Field {
+                        placeholder: "XXXX-XXXX-XXXX-XXXX";
+                        text <=> KeysState.typed;
+                        accepted => { KeysState.check(); }
+                    }
+                    Notice { text: KeysState.error; danger: true; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Btn {
+                            label: "Terminar";
+                            kind: "primary";
+                            enabled: KeysState.typed != "";
+                            clicked => { KeysState.check(); }
+                        }
+                        Btn {
+                            label: "Ver os códigos de novo";
+                            kind: "ghost";
+                            clicked => { KeysState.show-again(); }
+                        }
+                    }
+                }
+
+                if KeysState.stage == "recover" || KeysState.stage == "replaced": VerticalLayout {
+                    spacing: 16px;
+                    Heading { text: "Abra as suas reuniões neste computador"; }
+                    Muted {
+                        text: KeysState.stage == "replaced" ? "A chave da sua conta mudou em outro computador. Para as reuniões abrirem aqui de novo, aprove este computador pelo outro ou use um código de recuperação." : "Você já usa o ZumZum em outro computador. Para as reuniões abrirem aqui também, aprove este computador pelo outro ou use um código de recuperação.";
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            Text {
+                                text: "Aprovar pelo outro computador";
+                                font-weight: 600;
+                                color: Brand.ink;
+                            }
+                            Muted { text: "Deixe o ZumZum aberto no computador que já abre as suas reuniões. Ele vai pedir o código que aparece aqui."; }
+                            Notice { text: KeysState.link-error; danger: true; }
+                            HorizontalLayout {
+                                alignment: start;
+                                Btn {
+                                    label: KeysState.busy ? "Pedindo" : "Pedir aprovação";
+                                    kind: "primary";
+                                    enabled: !KeysState.busy;
+                                    clicked => { KeysState.ask-link(); }
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            Text {
+                                text: "Com um código de recuperação";
+                                font-weight: 600;
+                                color: Brand.ink;
+                            }
+                            Muted { text: "Use um dos 10 códigos que você guardou ao começar. O código usado deixa de valer."; }
+                            Field {
+                                placeholder: "XXXX-XXXX-XXXX-XXXX";
+                                text <=> KeysState.typed;
+                                accepted => { KeysState.recover(); }
+                            }
+                            Notice { text: KeysState.error; danger: true; }
+                            HorizontalLayout {
+                                alignment: start;
+                                Btn {
+                                    label: KeysState.busy ? "Abrindo" : "Abrir as reuniões";
+                                    enabled: !KeysState.busy && KeysState.typed != "";
+                                    clicked => { KeysState.recover(); }
+                                }
+                            }
+                        }
+                    }
+                    if KeysState.blocks: HorizontalLayout {
+                        alignment: start;
+                        Btn {
+                            label: "Trocar de conta";
+                            kind: "ghost";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.switch-account(); }
+                        }
+                    }
+                    if !KeysState.blocks: HorizontalLayout {
+                        spacing: 12px;
+                        Btn {
+                            label: "Agora não";
+                            kind: "ghost";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.later(); }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: "Sem aprovar este computador, as suas reuniões trancadas não abrem aqui. Você pode voltar a este passo em Configurações.";
+                            wrap: word-wrap;
+                            color: Brand.ink-3;
+                            font-size: 13px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                if KeysState.stage == "link": VerticalLayout {
+                    spacing: 16px;
+                    Heading { text: "Aprove pelo outro computador"; }
+                    Muted { text: "Abra o ZumZum no computador que já abre as suas reuniões. Lá vai aparecer o aviso \"Um computador novo quer entrar\". Digite lá o código abaixo."; }
+                    Card {
+                        VerticalLayout {
+                            padding: 22px;
+                            spacing: 12px;
+                            Caption { text: "CÓDIGO"; }
+                            if KeysState.link-code != "": Text {
+                                text: KeysState.link-code;
+                                font-family: Brand.font-display;
+                                font-size: 40px;
+                                font-weight: 600;
+                                letter-spacing: 6px;
+                                color: Brand.ink;
+                                accessible-role: text;
+                                accessible-label: "Código " + KeysState.link-code;
+                            }
+                            if KeysState.link-code == "" && !KeysState.link-ended: Thinking {
+                                height: 48px;
+                                label: "Esperando o outro computador receber o pedido";
+                            }
+                            Text {
+                                text: KeysState.link-ended ? "Este pedido terminou." : "O pedido vale por 10 minutos.";
+                                color: Brand.ink-3;
+                                font-size: 13px;
+                            }
+                        }
+                    }
+                    Notice { text: KeysState.error; danger: true; }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        if KeysState.link-ended: Btn {
+                            label: KeysState.busy ? "Pedindo" : "Pedir de novo";
+                            kind: "primary";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.ask-link(); }
+                        }
+                        Btn {
+                            label: "Usar um código de recuperação";
+                            kind: "ghost";
+                            enabled: !KeysState.busy;
+                            clicked => { KeysState.cancel-link(); }
+                        }
+                    }
+                }
+
+                if KeysState.stage == "approve": VerticalLayout {
+                    spacing: 16px;
+                    Heading { text: KeysState.incoming-browser ? "Um navegador quer entrar" : "Um computador novo quer entrar"; }
+                    Muted { text: (KeysState.incoming-browser ? "O navegador \"" : "O computador \"") + KeysState.incoming-label + (KeysState.incoming-time == "" ? "\" pediu para abrir as suas reuniões." : "\" pediu às " + KeysState.incoming-time + " para abrir as suas reuniões."); }
+                    Card {
+                        VerticalLayout {
+                            padding: 18px;
+                            spacing: 10px;
+                            Text {
+                                text: KeysState.incoming-browser ? "Se foi você, digite o código que aparece no navegador." : "Se foi você, digite o código que aparece no computador novo.";
+                                wrap: word-wrap;
+                                color: Brand.ink;
+                            }
+                            Field {
+                                placeholder: "0000 0000";
+                                text <=> KeysState.typed;
+                                accepted => { KeysState.approve-link(); }
+                            }
+                            Notice { text: KeysState.error; danger: true; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Btn {
+                                    label: KeysState.busy ? "Aprovando" : "Aprovar";
+                                    kind: "primary";
+                                    enabled: !KeysState.busy && KeysState.typed != "";
+                                    clicked => { KeysState.approve-link(); }
+                                }
+                                Btn {
+                                    label: "Não fui eu";
+                                    kind: "del";
+                                    enabled: !KeysState.busy;
+                                    clicked => { KeysState.refuse-link(); }
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: KeysState.incoming-browser ? "Aprove só se você estiver diante deste computador e do navegador. Ao aprovar, o navegador passa a abrir as suas reuniões." : "Aprove só se você estiver diante dos dois computadores. Ao aprovar, o computador novo passa a abrir as suas reuniões.";
+                        wrap: word-wrap;
+                        color: Brand.ink-3;
+                        font-size: 13px;
+                    }
+                }
+
+                if KeysState.stage == "link-done": VerticalLayout {
+                    spacing: 16px;
+                    Heading { text: KeysState.done-title; }
+                    Muted { text: KeysState.done-text; }
+                    HorizontalLayout {
+                        alignment: start;
+                        Btn {
+                            label: "Fechar";
+                            kind: "primary";
+                            clicked => { KeysState.later(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,1037 @@
+import { Scroller } from "../scroller.slint";
+import { Brand, Organization } from "../theme.slint";
+import { Icon, Glyph } from "../icons.slint";
+import { Btn, DragStrip, LineInput, SkeletonRows } from "../widgets.slint";
+import { FaceDot } from "../pages/meetings.slint";
+import { ChoiceRow, Dialog, Notice, Select } from "kit.slint";
+import { ConfirmDialog, NameDialog } from "folders.slint";
+
+export struct TeamMemberRow {
+    user-id: string,
+    name: string,
+    email: string,
+    initials: string,
+    me: bool,
+}
+
+export struct GlossaryRow {
+    id: string,
+    term: string,
+    note: string,
+}
+
+export struct ReleaseRow {
+    email: string,
+    key-version: int,
+    initials: string,
+    title: string,
+    detail: string,
+    safety-label: string,
+    safety: string,
+    hint: string,
+    changed: bool,
+    count: string,
+}
+
+export struct AdminTeamRow {
+    id: string,
+    name: string,
+    is-public: bool,
+    counts: string,
+}
+
+export global TeamState {
+    in property <string> id;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <string> name;
+    in property <bool> is-public;
+    in property <bool> is-member;
+    in property <bool> admin;
+    in property <int> meeting-count;
+    in-out property <int> tab;
+    in property <[TeamMemberRow]> members;
+    in property <[GlossaryRow]> glossary;
+    in property <bool> can-edit-glossary;
+    in property <bool> busy;
+    in property <string> error;
+    in property <bool> renaming;
+    in property <bool> archiving;
+    in-out property <string> draft;
+    in-out property <string> new-term;
+    in-out property <string> new-note;
+    in-out property <string> new-email;
+    in property <string> keys-state;
+    in property <[ReleaseRow]> release-requests;
+    in property <string> my-safety;
+    in property <[TeamMemberRow]> releasers;
+    in property <string> releasers-label;
+    in property <string> waiting-count;
+    in property <string> releasing;
+    in property <string> keys-error;
+    callback release(string, int);
+    callback decline(string);
+    callback pick-tab(int);
+    callback rename();
+    callback ask-archive();
+    callback close-dialog();
+    callback save-name(string);
+    callback confirm-archive();
+    callback set-public(bool);
+    callback add-member(string);
+    callback remove-member(string);
+    callback add-term(string, string);
+    callback remove-term(string);
+}
+
+export global TeamsState {
+    in property <bool> loading;
+    in property <string> load-error;
+    in property <[AdminTeamRow]> teams;
+    in property <bool> creating;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> draft;
+    in-out property <bool> make-public;
+    callback start();
+    callback close();
+    callback save(string, bool);
+    callback open(string);
+    callback retry();
+}
+
+component TeamTab inherits Rectangle {
+    in property <string> label;
+    in property <int> count;
+    in property <bool> on;
+    callback clicked();
+    width: tab-row.preferred-width + 24px;
+    height: 38px;
+    accessible-role: tab;
+    accessible-label: root.label + ", " + root.count;
+    accessible-item-selected: root.on;
+    accessible-action-default => { root.clicked(); }
+    tab-row := HorizontalLayout {
+        x: 12px;
+        spacing: 6px;
+        Text {
+            text: root.label;
+            font-weight: 500;
+            color: root.on ? Brand.ink : tab-touch.has-hover ? Brand.ink-2 : Brand.ink-3;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.count;
+            font-size: 12px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+        }
+    }
+    Rectangle {
+        y: parent.height - 2px;
+        height: 2px;
+        background: root.on ? Brand.accent-text : transparent;
+    }
+    tab-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component SafetyCode inherits VerticalLayout {
+    in property <string> label;
+    in property <string> code;
+    in property <string> hint;
+    spacing: 6px;
+    Text {
+        text: root.label;
+        font-size: Brand.type-label-size;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        color: Brand.ink-3;
+    }
+    Text {
+        text: root.code;
+        font-size: 16px;
+        letter-spacing: 2px;
+        color: Brand.ink;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.label + ": " + root.code;
+    }
+    Text {
+        text: root.hint;
+        font-size: 13px;
+        color: Brand.ink-2;
+        wrap: word-wrap;
+    }
+}
+
+component ReleaseCard inherits Rectangle {
+    in property <ReleaseRow> request;
+    in property <bool> busy;
+    callback release();
+    callback decline();
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: root.request.changed ? Brand.warn : Brand.accent-line;
+    background: Brand.paper;
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                FaceDot {
+                    initials: root.request.initials;
+                    size: 40px;
+                    font: 14px;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: root.request.title;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.request.detail;
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        SafetyCode {
+            label: root.request.safety-label;
+            code: root.request.safety;
+            hint: root.request.hint;
+        }
+        if root.request.changed: Notice {
+            tone: "warn";
+            text: "A chave desta pessoa mudou desde a última vez. Só libere depois de conferir o código com ela.";
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Btn {
+                label: root.busy ? "Liberando…" : "Liberar as reuniões do time";
+                kind: "primary";
+                enabled: !root.busy;
+                clicked => { root.release(); }
+            }
+            Btn {
+                label: "Recusar";
+                kind: "ghost";
+                enabled: !root.busy;
+                clicked => { root.decline(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: root.request.count;
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    horizontal-alignment: right;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+component WaitingCard inherits Rectangle {
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: Brand.paper;
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    data: Glyph.clock;
+                    size: 18px;
+                    tint: Brand.warn;
+                }
+            }
+            Text {
+                text: "Esperando um membro do time liberar";
+                font-family: Brand.font-display;
+                font-size: 20px;
+                color: Brand.ink;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        Text {
+            text: "Você entrou no time, mas as reuniões dele só abrem depois que alguém que já está no time liberar o acesso no ZumZum. Assim que um deles liberar, as reuniões aparecem aqui.";
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+        SafetyCode {
+            label: "O SEU CÓDIGO DE SEGURANÇA";
+            code: TeamState.my-safety;
+            hint: "Se quiser, mostre este código à pessoa que vai liberar. Ela vê o mesmo número na tela dela.";
+        }
+        if TeamState.releasers.length > 0: HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for person in TeamState.releasers: VerticalLayout {
+                alignment: center;
+                FaceDot {
+                    initials: person.initials;
+                    size: 28px;
+                    font: 10px;
+                }
+            }
+            Text {
+                text: TeamState.releasers-label;
+                font-size: 13px;
+                color: Brand.ink-2;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        if TeamState.waiting-count != "": HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    data: Glyph.lock;
+                    size: 14px;
+                    tint: Brand.ink-3;
+                }
+            }
+            Text {
+                text: TeamState.waiting-count;
+                color: Brand.ink-3;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component SmallBtn inherits Btn {
+    size: "xs";
+}
+
+component GlossaryLine inherits Rectangle {
+    in property <GlossaryRow> entry;
+    in property <bool> removable;
+    in property <bool> busy;
+    callback remove();
+    min-height: 41px;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+    HorizontalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 10px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            Text {
+                text: root.entry.term;
+                font-weight: 600;
+                color: Brand.ink;
+                vertical-alignment: center;
+            }
+            if root.entry.note != "": Text {
+                text: " · " + root.entry.note;
+                color: Brand.ink-2;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        if root.removable: VerticalLayout {
+            alignment: center;
+            SmallBtn {
+                label: "Tirar";
+                kind: "ghost";
+                enabled: !root.busy;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+component BoxedInput inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text;
+    callback accepted();
+    height: 38px;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: field.has-focus ? Brand.accent-text : Brand.oat;
+    background: Brand.paper;
+    if root.text == "": Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.placeholder;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    field := LineInput {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text <=> root.text;
+        label: root.placeholder;
+        accepted => { root.accepted(); }
+    }
+}
+
+component GlossaryTab inherits VerticalLayout {
+    spacing: 0;
+    Text {
+        text: "O ZumZum escreve as notas do time com esta grafia.";
+        font-size: 13px;
+        color: Brand.ink-3;
+        wrap: word-wrap;
+    }
+    if TeamState.glossary.length == 0: VerticalLayout {
+        padding-top: 12px;
+        Text {
+            text: "Nenhum termo ainda.";
+            font-size: 13px;
+            color: Brand.ink-3;
+        }
+    }
+    if TeamState.glossary.length > 0: VerticalLayout {
+        padding-top: 12px;
+        for entry in TeamState.glossary: GlossaryLine {
+            entry: entry;
+            removable: TeamState.can-edit-glossary;
+            busy: TeamState.busy;
+            remove => { TeamState.remove-term(entry.id); }
+        }
+    }
+    if TeamState.can-edit-glossary: HorizontalLayout {
+        padding-top: 12px;
+        spacing: 8px;
+        BoxedInput {
+            horizontal-stretch: 1;
+            placeholder: "Termo, por exemplo BNCC";
+            text <=> TeamState.new-term;
+            accepted => { if TeamState.new-term != "" { TeamState.add-term(TeamState.new-term, TeamState.new-note); } }
+        }
+        BoxedInput {
+            horizontal-stretch: 1.6;
+            placeholder: "O que significa (opcional)";
+            text <=> TeamState.new-note;
+            accepted => { if TeamState.new-term != "" { TeamState.add-term(TeamState.new-term, TeamState.new-note); } }
+        }
+        VerticalLayout {
+            alignment: center;
+            Btn {
+                label: "Adicionar";
+                enabled: !TeamState.busy && TeamState.new-term != "";
+                clicked => { TeamState.add-term(TeamState.new-term, TeamState.new-note); }
+            }
+        }
+    }
+    if !TeamState.can-edit-glossary: VerticalLayout {
+        padding-top: 12px;
+        Text {
+            text: "Só quem está no time muda o glossário.";
+            font-size: 13px;
+            color: Brand.ink-3;
+        }
+    }
+    if TeamState.error != "": VerticalLayout {
+        padding-top: 10px;
+        Notice {
+            tone: "red";
+            text: TeamState.error;
+        }
+    }
+}
+
+component MemberLine inherits Rectangle {
+    in property <TeamMemberRow> member;
+    in property <bool> admin;
+    in property <bool> busy;
+    callback remove();
+    height: 56px;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            FaceDot {
+                initials: root.member.initials;
+                tone: root.member.me ? "me" : "";
+                size: 32px;
+                font: 11px;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.member.name == "" ? root.member.email : root.member.name;
+                font-weight: 600;
+                color: Brand.ink;
+                overflow: elide;
+            }
+            if root.member.email != "": Text {
+                text: root.member.email;
+                font-size: 13px;
+                color: Brand.ink-3;
+                overflow: elide;
+            }
+        }
+        if root.admin: VerticalLayout {
+            alignment: center;
+            SmallBtn {
+                label: "Tirar";
+                kind: "ghost";
+                enabled: !root.busy;
+                clicked => { root.remove(); }
+            }
+        }
+        if !root.admin && root.member.me: VerticalLayout {
+            alignment: center;
+            SmallBtn {
+                label: "Sair do time";
+                enabled: !root.busy;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+component PeopleTab inherits VerticalLayout {
+    spacing: 0;
+    if TeamState.admin: VerticalLayout {
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 12px;
+            Text {
+                text: "Quem lê as reuniões";
+                font-weight: 500;
+                color: Brand.ink;
+                vertical-alignment: center;
+            }
+            Select {
+                label: "Quem lê as reuniões";
+                glyph: TeamState.is-public ? Glyph.globe : Glyph.lock;
+                enabled: !TeamState.busy;
+                menu-width: 240px;
+                choices: [{ id: "team", label: "Só quem está no time" }, { id: "company", label: "Toda a empresa" }];
+                selected: TeamState.is-public ? 1 : 0;
+                picked(index) => { TeamState.set-public(index == 1); }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            BoxedInput {
+                horizontal-stretch: 1;
+                placeholder: Organization.email-example;
+                text <=> TeamState.new-email;
+                accepted => { if TeamState.new-email != "" { TeamState.add-member(TeamState.new-email); } }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    label: "Adicionar";
+                    enabled: !TeamState.busy && TeamState.new-email != "";
+                    clicked => { TeamState.add-member(TeamState.new-email); }
+                }
+            }
+        }
+        if TeamState.error != "": Notice {
+            tone: "red";
+            text: TeamState.error;
+        }
+    }
+    if TeamState.members.length == 0: VerticalLayout {
+        padding-top: 12px;
+        Text {
+            text: "Ninguém no time ainda.";
+            font-size: 13px;
+            color: Brand.ink-3;
+        }
+    }
+    if TeamState.members.length > 0: VerticalLayout {
+        padding-top: TeamState.admin ? 12px : 0px;
+        for member in TeamState.members: MemberLine {
+            member: member;
+            admin: TeamState.admin;
+            busy: TeamState.busy;
+            remove => { TeamState.remove-member(member.user-id); }
+        }
+    }
+    if !TeamState.admin: VerticalLayout {
+        padding-top: 12px;
+        spacing: 10px;
+        Text {
+            text: TeamState.is-member ? "Para chamar alguém para o time, fale com quem administra o ZumZum." : "Para entrar no time, fale com quem administra o ZumZum.";
+            font-size: 13px;
+            color: Brand.ink-3;
+            wrap: word-wrap;
+        }
+        if TeamState.error != "": Notice {
+            tone: "red";
+            text: TeamState.error;
+        }
+    }
+}
+
+export component TeamHead inherits VerticalLayout {
+    spacing: 0;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: TeamState.name;
+            horizontal-stretch: 1;
+            font-family: Brand.font-display;
+            font-size: 34px;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if TeamState.admin: VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 6px;
+                Btn {
+                    label: "Renomear";
+                    kind: "ghost";
+                    clicked => { TeamState.rename(); }
+                }
+                Btn {
+                    label: "Arquivar";
+                    clicked => { TeamState.ask-archive(); }
+                }
+            }
+        }
+    }
+    if TeamState.loaded: HorizontalLayout {
+        padding-top: 14px;
+        spacing: 6px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: TeamState.is-public ? Glyph.globe : Glyph.lock;
+                size: 14px;
+                tint: Brand.ink-3;
+            }
+        }
+        Text {
+            text: TeamState.is-public ? "Time público: toda a empresa lê as reuniões" : "Time privado: só quem está nele vê as reuniões";
+            color: Brand.ink-2;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    if TeamState.load-error != "": VerticalLayout {
+        padding-top: 14px;
+        Notice {
+            tone: "red";
+            text: TeamState.load-error;
+        }
+    }
+    if TeamState.loaded && TeamState.keys-state == "waiting": VerticalLayout {
+        padding-top: 20px;
+        WaitingCard { }
+    }
+    if TeamState.loaded && TeamState.keys-state == "open": VerticalLayout {
+        spacing: 12px;
+        for request in TeamState.release-requests: VerticalLayout {
+            padding-top: 8px;
+            ReleaseCard {
+                request: request;
+                busy: TeamState.releasing == request.email;
+                release => { TeamState.release(request.email, request.key-version); }
+                decline => { TeamState.decline(request.email); }
+            }
+        }
+    }
+    if TeamState.loaded && TeamState.keys-error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            text: TeamState.keys-error;
+        }
+    }
+    if TeamState.loaded: VerticalLayout {
+        padding-top: 24px;
+        Rectangle {
+            height: 38px;
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 4px;
+                TeamTab {
+                    label: "Reuniões";
+                    count: TeamState.meeting-count;
+                    on: TeamState.tab == 0;
+                    clicked => { TeamState.pick-tab(0); }
+                }
+                TeamTab {
+                    label: "Glossário";
+                    count: TeamState.glossary.length;
+                    on: TeamState.tab == 1;
+                    clicked => { TeamState.pick-tab(1); }
+                }
+                TeamTab {
+                    label: "Pessoas";
+                    count: TeamState.members.length;
+                    on: TeamState.tab == 2;
+                    clicked => { TeamState.pick-tab(2); }
+                }
+            }
+        }
+    }
+    if TeamState.loaded && TeamState.tab == 1: VerticalLayout {
+        padding-top: 20px;
+        GlossaryTab { }
+    }
+    if TeamState.loaded && TeamState.tab == 2: VerticalLayout {
+        padding-top: 20px;
+        PeopleTab { }
+    }
+}
+
+component ReaderOption inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> on;
+    callback picked();
+    height: option-row.preferred-height;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: root.on ? Brand.accent-line : Brand.oat;
+    background: root.on ? Brand.accent-soft : option-touch.has-hover ? Brand.straw : Brand.paper;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-label: root.title;
+    accessible-action-default => { root.picked(); }
+    option-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+    option-row := HorizontalLayout {
+        padding: 12px;
+        padding-left: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: root.on ? 5px : 1.5px;
+                border-color: root.on ? Brand.accent-text : Brand.ink-3;
+                background: Brand.paper;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                font-weight: 600;
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            if root.hint != "": Text {
+                text: root.hint;
+                font-size: 13px;
+                color: Brand.ink-2;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+component NewTeamDialog inherits Dialog {
+    title: "Novo time";
+    description: "Depois de criar, você chama as pessoas na página do time.";
+    dialog-width: 520px;
+    close => { TeamsState.close(); }
+    VerticalLayout {
+        padding-top: 14px;
+        spacing: 6px;
+        Text {
+            text: "Nome";
+            font-size: 13px;
+            font-weight: 600;
+            color: Brand.ink;
+        }
+        Rectangle {
+            height: 38px;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: team-name.has-focus ? Brand.accent-text : Brand.oat;
+            background: Brand.paper;
+            team-name := LineInput {
+                x: 12px;
+                width: parent.width - 24px;
+                height: parent.height;
+                text <=> TeamsState.draft;
+                label: "Nome";
+                init => { self.focus(); }
+                accepted => {
+                    if TeamsState.draft != "" && !TeamsState.busy {
+                        TeamsState.save(TeamsState.draft, TeamsState.make-public);
+                    }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        padding-top: 14px;
+        spacing: 8px;
+        Text {
+            text: "Quem lê as reuniões do time";
+            font-size: 13px;
+            font-weight: 600;
+            color: Brand.ink;
+        }
+        ReaderOption {
+            title: "Só quem está no time";
+            on: !TeamsState.make-public;
+            picked => { TeamsState.make-public = false; }
+        }
+        ReaderOption {
+            title: "Toda a empresa";
+            hint: "Só quem está no time compartilha reuniões nele.";
+            on: TeamsState.make-public;
+            picked => { TeamsState.make-public = true; }
+        }
+    }
+    if TeamsState.error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            text: TeamsState.error;
+        }
+    }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            clicked => { TeamsState.close(); }
+        }
+        Btn {
+            label: TeamsState.busy ? "Criando" : "Criar time";
+            kind: "primary";
+            enabled: !TeamsState.busy && TeamsState.draft != "";
+            clicked => { TeamsState.save(TeamsState.draft, TeamsState.make-public); }
+        }
+    }
+}
+
+component AdminTeamLine inherits Rectangle {
+    in property <AdminTeamRow> team;
+    callback open();
+    height: 64px;
+    border-radius: Brand.radius;
+    background: line-touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: root.team.name + ", " + (root.team.is-public ? "Toda a empresa" : "Só quem está no time") + ", " + root.team.counts;
+    accessible-action-default => { root.open(); }
+    line-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: 18px;
+                background: line-touch.has-hover ? Brand.paper : Brand.straw;
+                Icon {
+                    data: Glyph.people;
+                    size: 16px;
+                    tint: Brand.ink-2;
+                }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.team.name;
+            font-weight: 600;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: 6px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    data: root.team.is-public ? Glyph.globe : Glyph.lock;
+                    size: 14px;
+                    tint: Brand.ink-3;
+                }
+            }
+            Text {
+                text: root.team.is-public ? "Toda a empresa" : "Só quem está no time";
+                font-size: 13px;
+                color: Brand.ink-2;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            width: 180px;
+            text: root.team.counts;
+            font-size: 13px;
+            color: Brand.ink-3;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: Glyph.chevron-right;
+                size: 14px;
+                tint: Brand.ink-3;
+            }
+        }
+    }
+}
+
+export component TeamsPage inherits Rectangle {
+    background: Brand.paper;
+    Scroller {
+        width: parent.width;
+        height: parent.height;
+        HorizontalLayout {
+            padding-top: 26px;
+            padding-bottom: 110px;
+            padding-left: 28px;
+            padding-right: 28px;
+            alignment: center;
+            VerticalLayout {
+                width: min(Brand.column, root.width - 56px);
+                alignment: start;
+                Text {
+                    text: "Times";
+                    font-family: Brand.font-display;
+                    font-size: 34px;
+                    font-weight: 500;
+                    color: Brand.ink;
+                }
+                VerticalLayout {
+                    padding-top: 6px;
+                    Text {
+                        text: "Abra um time para mudar quem está nele, o nome ou quem lê as reuniões.";
+                        color: Brand.ink-2;
+                        wrap: word-wrap;
+                    }
+                }
+                if TeamsState.load-error != "": VerticalLayout {
+                    padding-top: 16px;
+                    Notice {
+                        tone: "red";
+                        text: TeamsState.load-error;
+                        action: "Tentar de novo";
+                        act => { TeamsState.retry(); }
+                    }
+                }
+                VerticalLayout {
+                    padding-top: 24px;
+                    if TeamsState.loading && TeamsState.teams.length == 0: SkeletonRows { }
+                    if !TeamsState.loading && TeamsState.load-error == "" && TeamsState.teams.length == 0: VerticalLayout {
+                        padding-top: 12px;
+                        spacing: 4px;
+                        Text {
+                            text: "Nenhum time ainda";
+                            font-family: Brand.font-display;
+                            font-size: 22px;
+                            font-weight: 500;
+                            color: Brand.ink;
+                        }
+                        Text {
+                            text: "Crie o primeiro time em Novo time para as pessoas compartilharem reuniões.";
+                            color: Brand.ink-2;
+                            wrap: word-wrap;
+                        }
+                    }
+                    for team[index] in TeamsState.teams: VerticalLayout {
+                        if index > 0: Rectangle {
+                            height: 1px;
+                            background: Brand.straw;
+                        }
+                        AdminTeamLine {
+                            team: team;
+                            open => { TeamsState.open(team.id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component TeamDialogs inherits Rectangle {
+    if TeamState.renaming: NameDialog {
+        width: root.width;
+        height: root.height;
+        title: "Renomear time";
+        description: "Todo mundo do time vê o nome novo.";
+        submit-label: "Salvar";
+        busy: TeamState.busy;
+        error: TeamState.error;
+        draft <=> TeamState.draft;
+        close => { TeamState.close-dialog(); }
+        submit(name) => { TeamState.save-name(name); }
+    }
+    if TeamState.archiving: ConfirmDialog {
+        width: root.width;
+        height: root.height;
+        title: "Arquivar este time?";
+        description: "As reuniões continuam com quem gravou, mas saem do time, e o time sai da barra lateral de todo mundo.";
+        confirm-label: "Arquivar time";
+        busy-label: "Arquivando";
+        busy: TeamState.busy;
+        error: TeamState.error;
+        close => { TeamState.close-dialog(); }
+        confirm => { TeamState.confirm-archive(); }
+    }
+    if TeamsState.creating: NewTeamDialog {
+        width: root.width;
+        height: root.height;
+    }
+}

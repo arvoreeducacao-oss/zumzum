@@ -1,0 +1,539 @@
+import { Brand, Organization } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Btn, Loading } from "../widgets.slint";
+import { Check, ContentNav, Dialog, Notice } from "../content/kit.slint";
+import { GranolaSettings } from "../content/granola.slint";
+import { Section } from "settings-parts.slint";
+
+component Hint inherits Text {
+    font-size: 13px;
+    color: Brand.ink-2;
+    wrap: word-wrap;
+}
+
+component Progress inherits VerticalLayout {
+    in property <bool> stopped;
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: GranolaSettings.progress-label;
+            font-size: 15px;
+            font-weight: 600;
+            color: Brand.ink;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+        if !root.stopped && GranolaSettings.progress-hint != "": Hint {
+            text: GranolaSettings.progress-hint;
+            vertical-alignment: center;
+            wrap: no-wrap;
+        }
+    }
+    Rectangle {
+        height: 6px;
+        border-radius: 3px;
+        background: Brand.straw;
+        accessible-role: progress-indicator;
+        accessible-label: "Reuniões trazidas";
+        accessible-value: GranolaSettings.progress-label;
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width * max(0, min(1, GranolaSettings.progress));
+            height: parent.height;
+            border-radius: 3px;
+            background: root.stopped ? Brand.ink-3 : Brand.accent;
+            animate width { duration: 300ms; }
+        }
+    }
+}
+
+component FolderLine inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    in property <int> count;
+    in property <bool> checked;
+    in property <bool> folder: true;
+    in property <bool> first;
+    callback toggled;
+    height: 40px;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-label: root.title + ", " + root.count;
+    accessible-action-default => { if !GranolaSettings.busy { root.toggled(); } }
+    if !root.first: Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 1px;
+        background: Brand.oat;
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 10px;
+        Check {
+            y: (parent.height - self.height) / 2;
+            checked: root.checked;
+            enabled: !GranolaSettings.busy;
+            label: root.title;
+        }
+        if root.folder: Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.folder;
+            size: 14px;
+            tint: root.checked ? Brand.ink-2 : Brand.ink-3;
+        }
+        Text {
+            text: root.title;
+            color: root.checked ? Brand.ink : Brand.ink-3;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.note != "": Text {
+            text: root.note;
+            font-size: 13px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.count;
+            color: root.checked ? Brand.ink-2 : Brand.ink-3;
+            vertical-alignment: center;
+        }
+    }
+    TouchArea {
+        enabled: !GranolaSettings.busy;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+component FolderTable inherits Rectangle {
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    clip: true;
+    VerticalLayout {
+        Rectangle {
+            height: 32px;
+            background: Brand.straw;
+            HorizontalLayout {
+                padding-left: 40px;
+                padding-right: 16px;
+                Text {
+                    text: "PASTAS";
+                    font-size: 11px;
+                    font-weight: 600;
+                    letter-spacing: 0.66px;
+                    color: Brand.ink-3;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: "REUNIÕES";
+                    font-size: 11px;
+                    font-weight: 600;
+                    letter-spacing: 0.66px;
+                    color: Brand.ink-3;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        for folder[index] in GranolaSettings.folders: FolderLine {
+            first: index == 0;
+            title: folder.title;
+            note: folder.subfolders;
+            count: folder.count;
+            checked: folder.checked;
+            toggled => { GranolaSettings.toggle-folder(folder.id); }
+        }
+        if GranolaSettings.unfiled > 0: FolderLine {
+            first: GranolaSettings.folders.length == 0;
+            folder: false;
+            title: "Sem pasta";
+            count: GranolaSettings.unfiled;
+            checked: GranolaSettings.include-unfiled;
+            toggled => { GranolaSettings.toggle-unfiled(); }
+        }
+    }
+}
+
+component TemplatesLine inherits Rectangle {
+    height: 42px;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: GranolaSettings.include-templates;
+    accessible-label: GranolaSettings.templates-label + ", chegam sem a instrução das seções";
+    accessible-action-default => { if !GranolaSettings.busy { GranolaSettings.toggle-templates(); } }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 16px;
+        spacing: 10px;
+        Check {
+            y: (parent.height - self.height) / 2;
+            checked: GranolaSettings.include-templates;
+            enabled: !GranolaSettings.busy;
+            label: GranolaSettings.templates-label;
+        }
+        HorizontalLayout {
+            spacing: 5px;
+            Text {
+                text: GranolaSettings.templates-label;
+                color: GranolaSettings.include-templates ? Brand.ink : Brand.ink-3;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: "· chegam sem a instrução das seções";
+                font-size: 13px;
+                color: Brand.warn;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    TouchArea {
+        enabled: !GranolaSettings.busy;
+        mouse-cursor: pointer;
+        clicked => { GranolaSettings.toggle-templates(); }
+    }
+}
+
+component Count inherits VerticalLayout {
+    in property <int> value;
+    in property <string> unit;
+    spacing: 2px;
+    Text {
+        text: root.value;
+        font-family: Brand.font-display;
+        font-size: 34px;
+        font-weight: 500;
+        color: Brand.ink;
+    }
+    Hint {
+        text: root.unit;
+    }
+}
+
+component SideNotice inherits Rectangle {
+    in property <string> title;
+    in property <string> action;
+    callback act;
+    height: max(58px, row.preferred-height);
+    border-radius: Brand.radius;
+    background: Brand.warn-soft;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.title;
+    row := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 34px;
+            Icon {
+                data: Glyph.warn;
+                tint: Brand.warn;
+            }
+        }
+        Text {
+            text: root.title;
+            font-size: 13px;
+            font-weight: 600;
+            color: Brand.warn;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        Btn {
+            y: (parent.height - self.height) / 2;
+            label: root.action;
+            clicked => { root.act(); }
+        }
+    }
+}
+
+component Preview inherits VerticalLayout {
+    callback open-site(string);
+    spacing: 14px;
+    if GranolaSettings.preview-error != "": Notice {
+        tone: "red";
+        title: GranolaSettings.preview-error;
+    }
+    if GranolaSettings.preview-error != "": HorizontalLayout {
+        alignment: start;
+        if GranolaSettings.preview-reconnect: Btn {
+            label: "Entrar no Granola";
+            kind: "primary";
+            glyph: Glyph.external;
+            glyph-after: true;
+            clicked => { root.open-site("/configuracoes/granola"); }
+        }
+        if !GranolaSettings.preview-reconnect: Btn {
+            label: "Tentar de novo";
+            enabled: !GranolaSettings.preview-loading;
+            clicked => { GranolaSettings.retry-preview(); }
+        }
+    }
+    if GranolaSettings.preview-error == "" && !GranolaSettings.preview-ready: Hint {
+        text: "Lendo o seu Granola";
+    }
+    if GranolaSettings.preview-error == "" && GranolaSettings.preview-ready: VerticalLayout {
+        spacing: 14px;
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                Text {
+                    text: GranolaSettings.preview-total;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Brand.ink;
+                }
+                Text {
+                    text: GranolaSettings.preview-range;
+                    font-size: 15px;
+                    color: Brand.ink;
+                    overflow: elide;
+                }
+                if GranolaSettings.preview-copied != "": Hint {
+                    text: GranolaSettings.preview-copied;
+                    vertical-alignment: center;
+                    wrap: no-wrap;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+            }
+            if GranolaSettings.plan-warning != "": HorizontalLayout {
+                spacing: 8px;
+                Icon {
+                    y: 1px;
+                    data: Glyph.warn;
+                    size: 14px;
+                    tint: Brand.warn;
+                }
+                Text {
+                    text: GranolaSettings.plan-warning;
+                    font-size: 13px;
+                    color: Brand.warn;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+        if GranolaSettings.has-meetings: VerticalLayout {
+            spacing: 8px;
+            Hint {
+                text: "Desmarque o que não é da " + Organization.name + ". Cada pasta vira uma pasta sua.";
+            }
+            FolderTable { }
+        }
+        if GranolaSettings.templates-label != "": TemplatesLine { }
+        HorizontalLayout {
+            spacing: 14px;
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: GranolaSettings.bring-label;
+                kind: "primary";
+                enabled: GranolaSettings.bring-ready && !GranolaSettings.busy;
+                clicked => { GranolaSettings.bring(); }
+            }
+            Hint {
+                text: GranolaSettings.bring-hint;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}
+
+export component GranolaPane inherits VerticalLayout {
+    callback open-site(string);
+    callback close();
+    spacing: 14px;
+    if !GranolaSettings.loaded && GranolaSettings.load-error == "": Loading { }
+    if GranolaSettings.load-error != "": Notice {
+        tone: "red";
+        title: "Não consegui ler o Granola";
+        text: GranolaSettings.load-error;
+        action: "Tentar de novo";
+        action-enabled: !GranolaSettings.loading;
+        act => { GranolaSettings.retry(); }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "unavailable": Section {
+        Hint {
+            text: "A cópia do Granola ainda não foi ligada no ZumZum. Fale com o time de tecnologia.";
+            font-size: 14px;
+        }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "start": Section {
+        Text {
+            text: "Resumo, transcrição, anotações, pastas e modelos. Só você vê.";
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Entrar no Granola";
+                kind: "primary";
+                glyph: Glyph.external;
+                glyph-after: true;
+                clicked => { root.open-site("/configuracoes/granola"); }
+            }
+            Hint {
+                text: "Você escolhe o que trazer.";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "preview": Section {
+        Preview {
+            open-site(path) => { root.open-site(path); }
+        }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "copying": Section {
+        Progress { }
+        HorizontalLayout {
+            spacing: 12px;
+            Hint {
+                text: "Pode fechar o app.";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Parar";
+                kind: "ghost";
+                enabled: !GranolaSettings.busy;
+                clicked => { GranolaSettings.stop(); }
+            }
+        }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "stopped": Section {
+        Progress {
+            stopped: true;
+        }
+        Notice {
+            title: GranolaSettings.stop-title;
+            text: "O que já veio está salvo";
+        }
+        HorizontalLayout {
+            alignment: start;
+            if GranolaSettings.connected: Btn {
+                label: "Continuar";
+                kind: "primary";
+                enabled: !GranolaSettings.busy;
+                clicked => { GranolaSettings.resume(); }
+            }
+            if !GranolaSettings.connected: Btn {
+                label: "Entrar no Granola";
+                kind: "primary";
+                glyph: Glyph.external;
+                glyph-after: true;
+                clicked => { root.open-site("/configuracoes/granola"); }
+            }
+        }
+    }
+    if GranolaSettings.loaded && GranolaSettings.phase == "done": Section {
+        HorizontalLayout {
+            spacing: 48px;
+            alignment: start;
+            Count {
+                value: GranolaSettings.meetings;
+                unit: GranolaSettings.meetings == 1 ? "reunião" : "reuniões";
+            }
+            Count {
+                value: GranolaSettings.folder-count;
+                unit: GranolaSettings.folder-count == 1 ? "pasta" : "pastas";
+            }
+            Count {
+                value: GranolaSettings.templates;
+                unit: GranolaSettings.templates == 1 ? "modelo" : "modelos";
+            }
+        }
+        if GranolaSettings.templates-missing: SideNotice {
+            title: "Os modelos chegaram sem a instrução das seções";
+            action: "Completar modelos";
+            act => {
+                root.close();
+                ContentNav.navigate("modelos", "");
+            }
+        }
+        Notice {
+            tone: "green";
+            title: "Pode cancelar o Granola";
+            text: "Nada daqui some";
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            Btn {
+                label: "Ver reuniões";
+                kind: "primary";
+                clicked => {
+                    root.close();
+                    ContentNav.navigate("inicio", "");
+                }
+            }
+            Btn {
+                label: "Procurar novas";
+                glyph: Glyph.external;
+                glyph-after: true;
+                clicked => { root.open-site("/configuracoes/granola"); }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Btn {
+                label: "Excluir o que veio";
+                kind: "del";
+                clicked => { GranolaSettings.confirming = true; }
+            }
+        }
+    }
+    if GranolaSettings.error != "" && !GranolaSettings.confirming: Notice {
+        tone: "red";
+        title: GranolaSettings.error;
+    }
+}
+
+export component GranolaRemoveDialog inherits Dialog {
+    title: "Excluir o que veio do Granola?";
+    description: "As reuniões trazidas vão para a lixeira e as pastas que ficarem vazias somem. Os modelos continuam.";
+    dialog-width: 440px;
+    close => { GranolaSettings.confirming = false; }
+    if GranolaSettings.error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            title: GranolaSettings.error;
+        }
+    }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            clicked => { GranolaSettings.confirming = false; }
+        }
+        Btn {
+            label: GranolaSettings.busy ? "Excluindo" : "Excluir o que veio";
+            kind: "del";
+            enabled: !GranolaSettings.busy;
+            clicked => { GranolaSettings.remove(); }
+        }
+    }
+}

@@ -1,0 +1,220 @@
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Card, Loading } from "../widgets.slint";
+import { Notice } from "../content/kit.slint";
+import { UsageSettings, UsageTileView } from "../content/usage.slint";
+
+component InfoTip inherits Rectangle {
+    in property <string> text;
+    in property <bool> end;
+    width: 22px;
+    height: 22px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        data: Glyph.help;
+        size: 14px;
+        tint: touch.has-hover ? Brand.ink : Brand.ink-3;
+    }
+    touch := TouchArea {
+        mouse-cursor: help;
+        changed has-hover => {
+            if self.has-hover {
+                tip.show();
+            } else {
+                tip.close();
+            }
+        }
+        clicked => { tip.show(); }
+    }
+    tip := PopupWindow {
+        x: root.end ? root.width - 260px : (root.width - 260px) / 2;
+        y: root.height + 6px;
+        width: 260px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            border-radius: Brand.r-sm;
+            background: Brand.ink;
+            VerticalLayout {
+                padding-top: 8px;
+                padding-bottom: 8px;
+                padding-left: 10px;
+                padding-right: 10px;
+                Text {
+                    text: root.text;
+                    font-size: Brand.type-chip-size;
+                    color: Brand.paper;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+component Tile inherits Rectangle {
+    in property <UsageTileView> tile;
+    min-width: 0;
+    preferred-width: 0;
+    border-radius: Brand.r-lg;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: Brand.paper;
+    VerticalLayout {
+        padding-top: 14px;
+        padding-bottom: 14px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: 2px;
+            alignment: start;
+            min-height: 22px;
+            Text {
+                text: root.tile.label;
+                font-size: Brand.type-small-size;
+                color: Brand.ink-2;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.tile.tip != "": InfoTip { text: root.tile.tip; }
+        }
+        Text {
+            text: root.tile.value;
+            font-family: Brand.font-display;
+            font-size: 28px;
+            font-weight: 500;
+            color: Brand.ink;
+            overflow: elide;
+        }
+        if root.tile.detail != "": Text {
+            text: root.tile.detail;
+            font-size: Brand.type-chip-size;
+            color: Brand.ink-3;
+            overflow: elide;
+        }
+    }
+}
+
+component HeadCell inherits HorizontalLayout {
+    in property <int> index;
+    in property <bool> left;
+    in property <bool> end;
+    alignment: root.left ? LayoutAlignment.start : LayoutAlignment.end;
+    spacing: 2px;
+    Text {
+        text: UsageSettings.columns.length > root.index ? UsageSettings.columns[root.index].label : "";
+        font-size: Brand.type-chip-size;
+        font-weight: 600;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+    }
+    if UsageSettings.columns.length > root.index && UsageSettings.columns[root.index].tip != "": InfoTip {
+        text: UsageSettings.columns[root.index].tip;
+        end: root.end;
+    }
+}
+
+component Cell inherits Text {
+    in property <bool> strong;
+    horizontal-alignment: right;
+    vertical-alignment: center;
+    font-weight: root.strong ? 600 : 400;
+    color: Brand.ink;
+    overflow: elide;
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Brand.straw;
+}
+
+export component UsagePane inherits VerticalLayout {
+    spacing: 16px;
+    if !UsageSettings.loaded && UsageSettings.load-error == "": Loading { }
+    if UsageSettings.load-error != "": Notice {
+        tone: "red";
+        title: "Não consegui ler o uso do ZumZum";
+        text: UsageSettings.load-error;
+        action: "Tentar de novo";
+        action-enabled: !UsageSettings.loading;
+        act => { UsageSettings.retry(); }
+    }
+    if UsageSettings.loaded && UsageSettings.warning != "": Notice {
+        text: UsageSettings.warning;
+    }
+    if UsageSettings.loaded && UsageSettings.cost-tiles.length > 0: HorizontalLayout {
+        spacing: 10px;
+        for tile in UsageSettings.cost-tiles: Tile {
+            horizontal-stretch: 1;
+            tile: tile;
+        }
+    }
+    if UsageSettings.loaded: HorizontalLayout {
+        spacing: 10px;
+        for tile in UsageSettings.usage-tiles: Tile {
+            horizontal-stretch: 1;
+            tile: tile;
+        }
+    }
+    if UsageSettings.loaded: Card {
+        VerticalLayout {
+            padding-top: 14px;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-bottom: 10px;
+                Text {
+                    text: "Mês a mês";
+                    font-weight: 600;
+                    color: Brand.ink;
+                }
+            }
+            Line { }
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 10px;
+                height: 34px;
+                HeadCell { index: 0; left: true; horizontal-stretch: 1.3; }
+                HeadCell { index: 1; horizontal-stretch: 1; }
+                HeadCell { index: 2; horizontal-stretch: 1; }
+                HeadCell { index: 3; horizontal-stretch: 1; }
+                HeadCell { index: 4; width: 72px; }
+                HeadCell { index: 5; width: 72px; end: true; }
+            }
+            for row in UsageSettings.rows: VerticalLayout {
+                Line { }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 10px;
+                    min-height: 44px;
+                    VerticalLayout {
+                        horizontal-stretch: 1.3;
+                        alignment: center;
+                        Text {
+                            text: row.month;
+                            font-weight: 600;
+                            color: Brand.ink;
+                            overflow: elide;
+                        }
+                        if row.current: Text {
+                            text: "até hoje";
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                        }
+                    }
+                    Cell { text: row.notes; horizontal-stretch: 1; }
+                    Cell { text: row.transcription; horizontal-stretch: 1; }
+                    Cell { text: row.total; strong: true; horizontal-stretch: 1; }
+                    Cell { text: row.meetings; width: 72px; }
+                    Cell { text: row.people; width: 72px; }
+                }
+            }
+        }
+    }
+}

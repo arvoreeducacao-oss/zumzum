@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["core", "app", "e2e"]
+
+[workspace.package]
+version = "0.4.63"
+authors = ["ZumZum contributors"]
+license = "MIT"
+edition = "2021"
+rust-version = "1.91"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

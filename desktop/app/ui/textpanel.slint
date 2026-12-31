@@ -1,0 +1,91 @@
+import { Brand } from "theme.slint";
+import { Logo } from "icons.slint";
+
+export component DictationPanel inherits Window {
+    title: "ZumZum · texto do ditado";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Brand.font;
+    in property <string> heading: "Nenhum campo de texto selecionado";
+    in property <string> text;
+    in property <bool> copied;
+    out property <length> margin: 14px;
+    out property <length> pad: 14px;
+    out property <length> button-width: 92px;
+    out property <length> button-height: 30px;
+    out property <length> close-size: 26px;
+    width: 400px;
+    height: 174px;
+    card := Rectangle {
+        x: root.margin;
+        y: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: parent.height - 2 * root.margin;
+        border-radius: 14px;
+        background: #1C1B18;
+        border-width: 1px;
+        border-color: #2A2823;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.heading + ". " + root.text;
+        Logo {
+            x: root.pad;
+            y: root.pad + 3px;
+            size: 18px;
+            edge: true;
+        }
+        Text {
+            x: root.pad + 26px;
+            y: root.pad;
+            width: parent.width - 2 * root.pad - 26px - root.close-size;
+            height: 24px;
+            text: root.heading;
+            color: #A8A49A;
+            font-size: 13px;
+            font-weight: 500;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Path {
+            x: parent.width - root.pad - 15px;
+            y: root.pad + 6px;
+            width: 10px;
+            height: 10px;
+            stroke: #A8A49A;
+            stroke-width: 1.5px;
+            commands: "M 0 0 L 10 10 M 10 0 L 0 10";
+            viewbox-width: 10;
+            viewbox-height: 10;
+        }
+        Text {
+            x: root.pad;
+            y: root.pad + 30px;
+            width: parent.width - 2 * root.pad;
+            height: parent.height - 2 * root.pad - 30px - root.button-height - 6px;
+            text: root.text;
+            color: #F2F0E9;
+            font-size: 14px;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: top;
+        }
+        Rectangle {
+            x: parent.width - root.pad - root.button-width;
+            y: parent.height - root.pad - root.button-height;
+            width: root.button-width;
+            height: root.button-height;
+            border-radius: 8px;
+            background: root.copied ? #FFC21A : #F2F0E9;
+            accessible-role: button;
+            accessible-label: root.copied ? "Copiado" : "Copiar";
+            Text {
+                text: root.copied ? "Copiado" : "Copiar";
+                color: #1F1D18;
+                font-size: 13px;
+                font-weight: 600;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

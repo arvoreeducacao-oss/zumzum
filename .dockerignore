@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+data
+.env
+.env.*
+tests
+extension/tests
+coverage
+.github
+deploy
+desktop

@@ -1,0 +1,150 @@
+{
+  "startedAt": "2026-12-15T13:00:00.000Z",
+  "thermometerRules": [
+    "Este modelo pede o termômetro da conversa, no campo thermometer.",
+    "Julgue pelo que a outra parte disse e pelo jeito como disse. A outra parte é quem não é do time de quem gravou.",
+    "Use level risk quando algo pode estragar a relação se ninguém agir: ameaça de sair ou cancelar, reclamação repetida, promessa quebrada, dinheiro ou contrato em jogo, prazo perdido ou pedido para falar com a chefia.",
+    "Use level attention quando há insatisfação que dá para resolver. Use level calm quando não há insatisfação.",
+    "Em reason, escreva uma frase que explica o nível.",
+    "Em signals, complaint é insatisfação dita em voz alta; risk é o que pode virar problema depois, com o porquê; good é elogio ou sinal de relação saudável. Cada sinal vai em uma frase e diz quem disse.",
+    "Não invente sinal que a conversa não sustenta. Sem nenhum sinal, devolva a lista vazia e o level calm."
+  ],
+  "cases": [
+    {
+      "name": "notes, chat line and two people",
+      "input": {
+        "title": "Planejamento do trimestre",
+        "template": {
+          "name": "Geral",
+          "context": "Reunião do time de produto.",
+          "sections": [
+            {
+              "title": "Decisões",
+              "instruction": "O que ficou decidido."
+            },
+            {
+              "title": "Próximos passos",
+              "instruction": ""
+            }
+          ],
+          "thermometer": false
+        },
+        "myNotes": "- fechar escopo\n- **Lia** revisa o texto",
+        "ownerName": "Lia Moreira",
+        "transcript": [
+          {
+            "speaker": "Lia Moreira",
+            "text": "Vamos fechar o escopo hoje.",
+            "atMs": 4400
+          },
+          {
+            "speaker": "Rui",
+            "text": "Concordo, mas o prazo é curto.",
+            "atMs": 65500
+          },
+          {
+            "speaker": "Rui",
+            "text": "link do documento",
+            "atMs": 125000,
+            "source": "chat"
+          },
+          {
+            "speaker": "",
+            "text": "Alguém ouviu?",
+            "atMs": 3600000
+          }
+        ]
+      },
+      "prompt": "Título da reunião: Planejamento do trimestre\nModelo de nota: Geral\nQuem gravou: Lia Moreira\n\nContexto dado por quem criou o modelo:\nReunião do time de produto.\n\nSeções que a nota precisa ter, nesta ordem:\n1. Decisões: O que ficou decidido.\n2. Próximos passos: sem instrução extra\n\n<anotacoes_da_pessoa>\n- fechar escopo\n- **Lia** revisa o texto\n</anotacoes_da_pessoa>\n\n<transcricao>\n[00:04] Lia Moreira: Vamos fechar o escopo hoje.\n[01:06] Rui: Concordo, mas o prazo é curto.\n[02:05] Rui no chat: link do documento\n[60:00] Pessoa não identificada: Alguém ouviu?\n</transcricao>\n\nEscreva o campo title, depois o summary com uma frase que resume a reunião, depois as seções e por fim as tarefas."
+    },
+    {
+      "name": "thermometer, glossary and prints without notes or title",
+      "input": {
+        "title": "",
+        "template": {
+          "name": "Cliente",
+          "context": "",
+          "sections": [
+            {
+              "title": "Pedidos do cliente",
+              "instruction": "Tudo que o cliente pediu."
+            }
+          ],
+          "thermometer": true
+        },
+        "myNotes": "   ",
+        "glossary": [
+          {
+            "term": "NorthPad",
+            "note": "produto de escrita"
+          },
+          {
+            "term": "Northline",
+            "note": ""
+          }
+        ],
+        "prints": [
+          {
+            "label": "P1",
+            "atMs": 90000,
+            "app": "Google Chrome",
+            "window": "Contrato 2027"
+          },
+          {
+            "label": "P2",
+            "atMs": 0
+          }
+        ],
+        "transcript": [
+          {
+            "speaker": "Pessoa 1",
+            "text": "Estamos pensando em cancelar.",
+            "atMs": 1000
+          },
+          {
+            "speaker": "Você",
+            "text": "Entendo. O que podemos melhorar?",
+            "atMs": 7499
+          }
+        ]
+      },
+      "prompt": "Título da reunião: Sem título\nModelo de nota: Cliente\nQuem gravou: a pessoa dona da nota\n\nContexto dado por quem criou o modelo:\n(sem contexto)\n\nSeções que a nota precisa ter, nesta ordem:\n1. Pedidos do cliente: Tudo que o cliente pediu.\n\n<termometro_da_conversa>\nEste modelo pede o termômetro da conversa, no campo thermometer.\nJulgue pelo que a outra parte disse e pelo jeito como disse. A outra parte é quem não é do time de quem gravou.\nUse level risk quando algo pode estragar a relação se ninguém agir: ameaça de sair ou cancelar, reclamação repetida, promessa quebrada, dinheiro ou contrato em jogo, prazo perdido ou pedido para falar com a chefia.\nUse level attention quando há insatisfação que dá para resolver. Use level calm quando não há insatisfação.\nEm reason, escreva uma frase que explica o nível.\nEm signals, complaint é insatisfação dita em voz alta; risk é o que pode virar problema depois, com o porquê; good é elogio ou sinal de relação saudável. Cada sinal vai em uma frase e diz quem disse.\nNão invente sinal que a conversa não sustenta. Sem nenhum sinal, devolva a lista vazia e o level calm.\n</termometro_da_conversa>\n\n<glossario_do_time>\n- NorthPad: produto de escrita\n- Northline\n</glossario_do_time>\n\n<prints_da_tela>\n- P1: tirada em [01:30], no app Google Chrome, janela \"Contrato 2027\", imagem anexada\n- P2: tirada em [00:00], imagem anexada\n</prints_da_tela>\n\n<anotacoes_da_pessoa>\n(a pessoa não anotou nada)\n</anotacoes_da_pessoa>\n\n<transcricao>\n[00:01] Pessoa 1: Estamos pensando em cancelar.\n[00:07] Você: Entendo. O que podemos melhorar?\n</transcricao>\n\nEscreva o campo title, depois o summary com uma frase que resume a reunião, depois as seções, as tarefas e por fim o termômetro."
+    },
+    {
+      "name": "empty transcript",
+      "input": {
+        "title": "Reunião no Meet",
+        "template": {
+          "name": "Geral",
+          "context": "  ",
+          "sections": [],
+          "thermometer": false
+        },
+        "myNotes": "só anotações",
+        "transcript": []
+      },
+      "prompt": "Título da reunião: Reunião no Meet\nModelo de nota: Geral\nQuem gravou: a pessoa dona da nota\n\nContexto dado por quem criou o modelo:\n(sem contexto)\n\nSeções que a nota precisa ter, nesta ordem:\n\n\n<anotacoes_da_pessoa>\nsó anotações\n</anotacoes_da_pessoa>\n\n<transcricao>\n(sem transcrição)\n</transcricao>\n\nEscreva o campo title, depois o summary com uma frase que resume a reunião, depois as seções e por fim as tarefas."
+    }
+  ],
+  "truncation": {
+    "maxChars": 60,
+    "transcript": [
+      {
+        "speaker": "Lia",
+        "text": "Primeira fala bem comprida da reunião.",
+        "atMs": 0
+      },
+      {
+        "speaker": "Rui",
+        "text": "Segunda fala no meio da conversa toda.",
+        "atMs": 30000
+      },
+      {
+        "speaker": "Lia",
+        "text": "Última fala, fim.",
+        "atMs": 61000
+      }
+    ],
+    "text": "[00:00] Lia: Primeira fala bem\n[trecho do meio omitido por tamanho]\n[01:01] Lia: Última fala, fim."
+  }
+}

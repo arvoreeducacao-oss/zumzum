@@ -1,0 +1,1140 @@
+import { Scroller } from "../scroller.slint";
+import { Brand } from "../theme.slint";
+import { AnswerText, Btn, Chip, IconBtn, LineInput, Thinking } from "../widgets.slint";
+import { Glyph, Icon } from "../icons.slint";
+
+
+export struct NoteItem {
+    text: styled-text,
+    plain: string,
+    mine: bool,
+    you: bool,
+    shot-index: int,
+    shot: image,
+    shot-time: string,
+}
+
+export struct ShotRow {
+    id: string,
+    picture: image,
+    time: string,
+    app: string,
+    place: string,
+}
+
+export struct NoteSection {
+    title: string,
+    items: [NoteItem],
+}
+
+export struct ThermoGroup {
+    title: string,
+    items: [string],
+}
+
+export struct ProgressRow {
+    label: string,
+    state: string,
+}
+
+export struct TaskRow {
+    id: string,
+    meeting-id: string,
+    text: styled-text,
+    plain: string,
+    owner: string,
+    kind: string,
+    mine: bool,
+    done: bool,
+    busy: bool,
+    error: string,
+    header: string,
+    header-meta: string,
+    group-hint: string,
+}
+
+export struct TranscriptRow {
+    key: string,
+    speaker: string,
+    time: string,
+    text: string,
+    live: bool,
+    shot-index: int,
+    mark: bool,
+}
+
+export struct PersonRow {
+    name: string,
+    initials: string,
+    photo: string,
+    picture: image,
+}
+
+export struct SpeakerRow {
+    speaker: string,
+    initials: string,
+    photo: string,
+    picture: image,
+    detail: string,
+    status: string,
+    tone: string,
+    anonymous: bool,
+    source: string,
+    recorder: bool,
+}
+
+export struct VoiceExcerptRow {
+    key: string,
+    time: string,
+    before-speaker: string,
+    before-text: string,
+    text: string,
+}
+
+export struct PeopleRow {
+    user-id: string,
+    name: string,
+    email: string,
+    initials: string,
+    tone: string,
+    photo: string,
+    picture: image,
+}
+
+export struct ChoiceRow {
+    id: string,
+    label: string,
+    hint: string,
+}
+
+export struct ParticipantRow {
+    name: string,
+    initials: string,
+    tone: string,
+    picture: image,
+    email: string,
+    recorded: bool,
+    added: bool,
+    invited: bool,
+    received: string,
+}
+
+export global ContentNav {
+    callback navigate(string, string);
+}
+
+export component LinkText inherits Text {
+    callback clicked;
+    color: link-touch.has-hover ? Brand.accent-text : Brand.ink-2;
+    accessible-role: button;
+    accessible-action-default => { root.clicked(); }
+    link-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <string> tone;
+    in property <string> action;
+    in property <bool> action-enabled: true;
+    callback act;
+    visible: title != "" || text != "";
+    height: self.visible ? max(58px, row.preferred-height) : 0;
+    border-radius: Brand.radius;
+    background: tone == "red" ? Brand.rec-soft : tone == "green" ? Brand.accent-soft : Brand.warn-soft;
+    accessible-role: AccessibleRole.text;
+    accessible-label: title + " " + text;
+    property <color> tone-color: tone == "red" ? Brand.rec : tone == "green" ? Brand.accent-text : Brand.warn;
+    row := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                Icon {
+                    x: 9px;
+                    y: 9px;
+                    data: root.tone == "green" ? Glyph.check : root.tone == "red" ? Glyph.error : Glyph.warn;
+                    tint: root.tone-color;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            if root.title != "": Text {
+                text: root.title;
+                font-size: 13px;
+                font-weight: 600;
+                wrap: word-wrap;
+                color: root.tone-color;
+            }
+            if root.text != "": Text {
+                text: root.text;
+                wrap: word-wrap;
+                font-size: 13px;
+                color: root.tone-color;
+            }
+            if root.action != "": HorizontalLayout {
+                alignment: start;
+                padding-top: 6px;
+                Btn {
+                    label: root.action;
+                    enabled: root.action-enabled;
+                    clicked => { root.act(); }
+                }
+            }
+        }
+    }
+}
+
+export component Check inherits Rectangle {
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled;
+    width: 18px;
+    height: 18px;
+    border-radius: Brand.r-sm;
+    border-width: checked ? 0 : 1.5px;
+    border-color: Brand.ink-3;
+    background: checked ? Brand.accent : Brand.paper;
+    opacity: enabled ? 1.0 : 0.5;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-label: label;
+    accessible-action-default => { if root.enabled { root.toggled(); } }
+    if root.checked: Path {
+        width: 10px;
+        height: 8px;
+        stroke: Brand.accent-ink;
+        stroke-width: 2px;
+        commands: "M 1 4 L 4 7 L 9 1";
+        fill: transparent;
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+export component Wave inherits HorizontalLayout {
+    in property <float> level;
+    in property <bool> quiet;
+    spacing: 2px;
+    alignment: center;
+    height: 16px;
+    for height[index] in [6, 14, 9, 16, 7, 12]: Rectangle {
+        width: 3px;
+        height: root.quiet ? 4px : max(4px, min(16px, height * 1px * (0.45 + min(1.0, sqrt(max(0.0, root.level)) * 3.0) * (0.55 + mod(index, 3) * 0.2))));
+        y: (16px - self.height) / 2;
+        border-radius: 2px;
+        background: Brand.accent;
+        animate height { duration: 120ms; }
+    }
+}
+
+export component Tabs inherits Rectangle {
+    in property <[string]> labels;
+    in-out property <int> current;
+    callback changed(int);
+    height: 38px;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+        for label[index] in root.labels: Rectangle {
+            width: tab-text.preferred-width + 24px;
+            accessible-role: tab;
+            accessible-label: label;
+            accessible-item-selected: index == root.current;
+            accessible-action-default => { root.current = index; root.changed(index); }
+            tab-text := Text {
+                text: label;
+                font-weight: 500;
+                color: index == root.current ? Brand.ink : tab-touch.has-hover ? Brand.ink-2 : Brand.ink-3;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: index == root.current ? Brand.accent-text : transparent;
+            }
+            tab-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.current = index;
+                    root.changed(index);
+                }
+            }
+        }
+    }
+}
+
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> description;
+    in property <length> dialog-width: 520px;
+    out property <length> content-width: card.width - 44px;
+    callback close;
+    background: Brand.scrim;
+    TouchArea {
+        clicked => { root.close(); }
+    }
+    card := Rectangle {
+        width: min(root.width - 24px, root.dialog-width);
+        height: min(root.height - 24px, head.preferred-height + body.preferred-height);
+        background: Brand.float;
+        border-width: 1px;
+        border-color: Brand.oat;
+        border-radius: 16px;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Brand.shadow;
+        drop-shadow-offset-y: 8px;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        VerticalLayout {
+            head := VerticalLayout {
+                padding: 22px;
+                padding-bottom: 4px;
+                spacing: 4px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: root.title;
+                        font-family: Brand.font-display;
+                        font-size: 22px;
+                        font-weight: 500;
+                        color: Brand.ink;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    Btn {
+                        label: "✕";
+                        kind: "ghost";
+                        size: "sm";
+                        clicked => { root.close(); }
+                    }
+                }
+                if root.description != "": Text {
+                    text: root.description;
+                    color: Brand.ink-3;
+                    wrap: word-wrap;
+                }
+            }
+            Scroller {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    min-height: body.preferred-height;
+                    body := VerticalLayout {
+                        padding-left: 22px;
+                        padding-right: 22px;
+                        padding-bottom: 22px;
+                        @children
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component TaskLine inherits HorizontalLayout {
+    in property <TaskRow> task;
+    in property <bool> show-kind;
+    callback toggle(TaskRow);
+    spacing: 10px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    VerticalLayout {
+        padding-top: 3px;
+        alignment: start;
+        Check {
+            checked: root.task.done;
+            enabled: !root.task.busy;
+            label: root.task.plain;
+            toggled => { root.toggle(root.task); }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            StyledText {
+                max-width: 540px;
+                text: root.task.text;
+                default-color: root.task.done ? Brand.ink-3 : Brand.ink;
+                default-font-size: 14px;
+            }
+            if root.task.owner != "": Text {
+                text: "· " + root.task.owner;
+                font-size: 13px;
+                color: Brand.ink-3;
+                vertical-alignment: top;
+                y: 1px;
+            }
+            if root.task.mine: VerticalLayout {
+                alignment: start;
+                Chip { label: "sua"; tone: "g"; }
+            }
+            if root.show-kind && root.task.kind == "inferred": VerticalLayout {
+                alignment: start;
+                Chip { label: "inferida"; tone: "w"; }
+            }
+        }
+        if root.task.error != "": Text {
+            text: root.task.error;
+            font-size: 13px;
+            color: Brand.rec;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component ShotThumb inherits Rectangle {
+    in property <ShotRow> shot;
+    callback clicked;
+    width: 168px;
+    height: layout.preferred-height;
+    accessible-role: button;
+    accessible-label: root.shot.place == "" ? "Abrir a print das " + root.shot.time : "Abrir a print das " + root.shot.time + ", em " + root.shot.place;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    layout := VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: 105px;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: touch.has-hover ? Brand.ink-3 : Brand.oat;
+            background: Brand.straw;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.shot.picture;
+                image-fit: cover;
+            }
+        }
+        Text {
+            text: "Print · " + root.shot.time;
+            font-size: 12px;
+            color: Brand.ink-3;
+        }
+        if root.shot.app != "": Text {
+            text: root.shot.app;
+            font-size: 11px;
+            color: Brand.ink-3;
+            overflow: elide;
+        }
+    }
+}
+
+export component ShotChip inherits Rectangle {
+    in property <image> picture;
+    in property <string> time;
+    callback clicked;
+    width: row.preferred-width;
+    height: 24px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: touch.has-hover ? Brand.ink-3 : Brand.oat;
+    background: Brand.paper;
+    accessible-role: button;
+    accessible-label: "Abrir a print das " + root.time;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    row := HorizontalLayout {
+        padding-left: 2px;
+        padding-right: 8px;
+        spacing: 5px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 30px;
+                height: 19px;
+                border-radius: 9.5px;
+                clip: true;
+                background: Brand.straw;
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: root.picture;
+                    image-fit: cover;
+                }
+            }
+        }
+        Text {
+            text: root.time;
+            font-size: 12px;
+            color: touch.has-hover ? Brand.ink : Brand.ink-3;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component TranscriptLine inherits VerticalLayout {
+    in property <TranscriptRow> line;
+    spacing: 2px;
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Text {
+            text: root.line.speaker == "" ? "Pessoa não identificada" : root.line.speaker;
+            font-size: 12px;
+            font-weight: 600;
+            color: Brand.ink-2;
+        }
+        Text {
+            text: root.line.live ? "agora" : root.line.time;
+            font-size: 12px;
+            color: Brand.ink-3;
+        }
+    }
+    Text {
+        text: root.line.text;
+        wrap: word-wrap;
+        color: root.line.live ? Brand.ink : Brand.ink-2;
+    }
+}
+
+export component ResumeMark inherits Rectangle {
+    in property <string> text;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    min-height: label.preferred-height + 8px;
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle {
+            horizontal-stretch: 1;
+            Rectangle {
+                y: (parent.height - 1px) / 2;
+                height: 1px;
+                background: Brand.oat;
+            }
+        }
+        label := Text {
+            text: root.text;
+            font-size: 12px;
+            font-weight: 600;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            Rectangle {
+                y: (parent.height - 1px) / 2;
+                height: 1px;
+                background: Brand.oat;
+            }
+        }
+    }
+}
+
+export component Select inherits Rectangle {
+    in property <[ChoiceRow]> choices;
+    in property <int> selected;
+    in property <string> prefix;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> ghost;
+    in property <string> size: "md";
+    in property <length> menu-width: 300px;
+    in property <string> glyph;
+    in property <bool> fill;
+    in property <bool> square;
+    out property <bool> open: popup-open;
+    property <bool> popup-open;
+    property <string> shown: root.selected >= 0 && root.selected < root.choices.length ? root.choices[root.selected].label : "";
+    property <length> natural-width: root.glyph != "" ? labelled.preferred-width + 44px : face.preferred-width + 40px;
+    callback picked(int);
+    height: size == "sm" ? 28px : size == "pill" ? 30px : size == "lg" ? 38px : 34px;
+    min-width: root.fill ? 0px : root.natural-width;
+    max-width: root.fill ? 100000px : root.natural-width;
+    preferred-width: root.natural-width;
+    horizontal-stretch: root.fill ? 1 : 0;
+    border-radius: root.square ? Brand.radius : self.height / 2;
+    border-width: ghost ? 0 : 1px;
+    border-color: Brand.oat;
+    background: touch.has-hover && enabled ? Brand.straw : ghost ? transparent : Brand.paper;
+    opacity: enabled ? 1.0 : 0.55;
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.prefix + root.shown;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { menu.show(); } }
+    face := Text {
+        visible: root.glyph == "";
+        x: 14px;
+        text: root.prefix + root.shown;
+        font-size: root.size == "sm" ? 12px : 13px;
+        font-weight: 500;
+        color: Brand.ink;
+        vertical-alignment: center;
+        height: parent.height;
+    }
+    Rectangle {
+        visible: root.glyph != "";
+        x: 12px;
+        width: parent.width - 40px;
+        height: parent.height;
+        labelled := HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            size: 14px;
+            tint: Brand.ink-2;
+        }
+        if root.prefix != "": Text {
+            text: root.prefix;
+            font-size: 13px;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.shown;
+            font-size: 13px;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        }
+    }
+    Path {
+        x: parent.width - 20px;
+        width: 8px;
+        height: 5px;
+        stroke: Brand.ink-2;
+        stroke-width: 1.5px;
+        fill: transparent;
+        commands: "M 0 0 L 4 4 L 8 0";
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { menu.show(); }
+    }
+    menu := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: max(root.width, root.menu-width);
+        Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            VerticalLayout {
+                padding: 4px;
+                for choice[index] in root.choices: Rectangle {
+                    height: option.preferred-height;
+                    border-radius: 6px;
+                    background: option-touch.has-hover ? Brand.straw : index == root.selected ? Brand.accent-soft : transparent;
+                    accessible-role: list-item;
+                    accessible-label: choice.label;
+                    accessible-item-selected: index == root.selected;
+                    option := VerticalLayout {
+                        padding: 8px;
+                        padding-left: 10px;
+                        spacing: 2px;
+                        Text {
+                            text: root.glyph != "" ? choice.label : root.prefix + choice.label;
+                            color: Brand.ink;
+                            font-size: 13px;
+                        }
+                        if choice.hint != "": VerticalLayout {
+                            Text {
+                                text: choice.hint;
+                                color: Brand.ink-3;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                    option-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.picked(index); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export struct AskTurn {
+    question: string,
+    answer: string,
+    failure: string,
+}
+
+component ChatTurn inherits VerticalLayout {
+    in property <AskTurn> turn;
+    in property <bool> pending;
+    in property <string> thinking-label;
+    in property <string> empty-answer;
+    in property <length> available;
+    property <bool> waiting: root.pending && root.turn.answer == "" && root.turn.failure == "";
+    spacing: 16px;
+    HorizontalLayout {
+        alignment: end;
+        Rectangle {
+            max-width: root.available * 0.8;
+            background: Brand.straw;
+            border-top-left-radius: 16px;
+            border-top-right-radius: 16px;
+            border-bottom-left-radius: 16px;
+            border-bottom-right-radius: 4px;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.turn.question;
+            VerticalLayout {
+                padding-top: 9px;
+                padding-bottom: 9px;
+                padding-left: 14px;
+                padding-right: 14px;
+                Text {
+                    text: root.turn.question;
+                    color: Brand.ink;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: start;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                background: Brand.accent-soft;
+                Icon {
+                    data: Glyph.spark;
+                    size: 14px;
+                    tint: Brand.accent-text;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            alignment: start;
+            if root.waiting: Thinking {
+                label: root.thinking-label;
+            }
+            if !root.waiting: AnswerText {
+                text: root.turn.failure != "" ? root.turn.failure : root.turn.answer != "" ? root.turn.answer : root.empty-answer;
+                tint: root.turn.failure != "" ? Brand.rec : Brand.ink;
+                copyable: root.turn.failure == "" && root.turn.answer != "" && !root.pending;
+            }
+        }
+    }
+}
+
+component Meter inherits Rectangle {
+    width: 18px;
+    height: 14px;
+    for bar[index] in [7, 14, 10, 5]: Rectangle {
+        x: index * 5px;
+        y: (14px - self.height) / 2;
+        width: 3px;
+        height: bar * 1px;
+        border-radius: 1.5px;
+        background: Brand.ink-3;
+    }
+}
+
+export component AskBar inherits Rectangle {
+    in property <string> placeholder;
+    in property <[AskTurn]> turns;
+    in property <bool> busy;
+    in property <[ChoiceRow]> recipes;
+    in property <string> title;
+    in property <string> thinking-label;
+    in property <string> empty-answer;
+    in property <string> notice;
+    in property <bool> hide-panels;
+    in property <bool> can-save-recipe: true;
+    in property <bool> can-ask: true;
+    in property <string> leading-label;
+    in property <bool> leading-open;
+    in property <string> leading-action;
+    in property <bool> leading-action-enabled: true;
+    in property <length> panel-max-height: 440px;
+    in-out property <string> question;
+    out property <bool> conversing: root.turns.length > 0 && !root.hide-panels;
+    callback ask(string);
+    callback dismiss();
+    callback leading();
+    callback leading-act();
+    callback save-recipe(string);
+    callback focused();
+    callback close-notice();
+    property <bool> field-focused;
+    property <bool> show-recipes: root.field-focused && root.question == "" && !root.conversing && !root.hide-panels && root.recipes.length > 0;
+    height: 50px;
+    if root.conversing: Rectangle {
+        property <length> head-height: 44px;
+        property <int> count: root.turns.length;
+        changed count => { log.follow = true; }
+        y: -(self.height + 12px);
+        height: min(root.panel-max-height, self.head-height + list.preferred-height);
+        background: Brand.paper;
+        border-width: 1px;
+        border-color: Brand.oat;
+        border-radius: Brand.r-lg;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: Brand.shadow;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        HorizontalLayout {
+            y: 0;
+            height: parent.head-height;
+            padding-left: 20px;
+            padding-right: 10px;
+            spacing: 4px;
+            Text {
+                text: root.title;
+                font-size: 13px;
+                font-weight: 600;
+                color: Brand.ink-3;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            VerticalLayout {
+                alignment: center;
+                IconBtn {
+                    glyph: Glyph.close;
+                    label: "Fechar a conversa";
+                    clicked => { root.dismiss(); }
+                }
+            }
+        }
+        log := Scroller {
+            property <bool> follow: true;
+            y: parent.head-height;
+            width: parent.width;
+            height: parent.height - parent.head-height;
+            changed content-height => {
+                if self.follow {
+                    self.content-y = min(0px, self.visible-height - self.content-height);
+                }
+            }
+            scrolled => {
+                self.follow = self.content-y <= self.visible-height - self.content-height + 24px;
+            }
+            list := VerticalLayout {
+                padding-top: 4px;
+                padding-bottom: 20px;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 22px;
+                for turn[index] in root.turns: ChatTurn {
+                    turn: turn;
+                    pending: root.busy && index == root.turns.length - 1;
+                    thinking-label: root.thinking-label;
+                    empty-answer: root.empty-answer;
+                    available: log.width - 32px;
+                }
+            }
+        }
+    }
+    if root.show-recipes: Rectangle {
+        y: -(self.height + 12px);
+        height: recipe-box.preferred-height;
+        background: Brand.paper;
+        border-width: 1px;
+        border-color: Brand.oat;
+        border-radius: Brand.r-lg;
+        recipe-box := VerticalLayout {
+            padding: 14px;
+            spacing: 8px;
+            Text {
+                text: "Receitas";
+                font-size: 13px;
+                color: Brand.ink-3;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for recipe in root.recipes: Rectangle {
+                    height: 24px;
+                    width: recipe-text.preferred-width + 18px;
+                    border-radius: 12px;
+                    background: recipe-touch.has-hover ? Brand.accent-soft : Brand.straw;
+                    accessible-role: button;
+                    accessible-label: recipe.label;
+                    accessible-action-default => { root.ask(recipe.hint); }
+                    recipe-text := Text {
+                        text: recipe.label;
+                        font-size: 12px;
+                        color: Brand.ink-2;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    recipe-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.ask(recipe.hint); }
+                    }
+                }
+            }
+            Text {
+                text: "Escreva uma pergunta e toque em Guardar para ela virar receita.";
+                font-size: 13px;
+                color: Brand.ink-3;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if !root.hide-panels && !root.conversing && root.notice != "": Rectangle {
+        y: -(self.height + 12px);
+        height: notice-row.preferred-height;
+        background: Brand.paper;
+        border-width: 1px;
+        border-color: Brand.oat;
+        border-radius: Brand.r-lg;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.notice;
+        notice-row := HorizontalLayout {
+            padding: 14px;
+            padding-right: 10px;
+            spacing: 8px;
+            Text {
+                text: root.notice;
+                font-size: 13px;
+                color: Brand.ink;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                IconBtn {
+                    glyph: Glyph.close;
+                    label: "Fechar o aviso";
+                    clicked => { root.close-notice(); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        if root.leading-label != "": Rectangle {
+            width: lead-row.preferred-width + 12px;
+            border-radius: 25px;
+            background: Brand.paper;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Brand.shadow;
+            lead-row := HorizontalLayout {
+                x: 6px;
+                y: (parent.height - self.height) / 2;
+                width: parent.width - 12px;
+                height: 38px;
+                spacing: 2px;
+                alignment: start;
+                Rectangle {
+                    width: sound-row.preferred-width;
+                    border-radius: 19px;
+                    background: root.leading-open || lead-touch.has-hover ? Brand.straw : transparent;
+                    accessible-role: button;
+                    accessible-label: root.leading-label;
+                    accessible-expandable: true;
+                    accessible-expanded: root.leading-open;
+                    accessible-action-default => { root.leading(); }
+                    sound-row := HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Meter { }
+                        }
+                        Text {
+                            text: root.leading-label;
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: Brand.ink;
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                data: root.leading-open ? Glyph.chevron-down : Glyph.chevron-up;
+                                size: 14px;
+                                tint: Brand.ink-2;
+                            }
+                        }
+                    }
+                    lead-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.leading(); }
+                    }
+                }
+                if root.leading-action != "": Rectangle {
+                    width: action-row.preferred-width;
+                    border-radius: 19px;
+                    background: root.leading-action-enabled && action-touch.has-hover ? Brand.straw : transparent;
+                    accessible-role: button;
+                    accessible-label: root.leading-action;
+                    accessible-enabled: root.leading-action-enabled;
+                    accessible-action-default => {
+                        if root.leading-action-enabled {
+                            root.leading-act();
+                        }
+                    }
+                    action-row := HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 14px;
+                        spacing: 7px;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                data: Glyph.mic;
+                                size: 14px;
+                                tint: root.leading-action-enabled ? Brand.accent-text : Brand.ink-3;
+                            }
+                        }
+                        Text {
+                            text: root.leading-action;
+                            font-size: 13px;
+                            font-weight: 600;
+                            color: root.leading-action-enabled ? Brand.accent-text : Brand.ink-3;
+                            vertical-alignment: center;
+                        }
+                    }
+                    action-touch := TouchArea {
+                        enabled: root.leading-action-enabled;
+                        mouse-cursor: pointer;
+                        clicked => { root.leading-act(); }
+                    }
+                }
+            }
+        }
+        if root.can-ask: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: 25px;
+            background: Brand.paper;
+            border-width: 1px;
+            border-color: field.has-focus ? Brand.accent-text : Brand.oat;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Brand.shadow;
+            HorizontalLayout {
+                padding-left: root.leading-label == "" ? 18px : 20px;
+                padding-right: 8px;
+                spacing: 10px;
+                if root.leading-label == "": Icon {
+                    y: (parent.height - self.height) / 2;
+                    data: Glyph.spark;
+                    tint: Brand.ink-2;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    if root.question == "": Text {
+                        x: 0;
+                        width: parent.width;
+                        text: root.placeholder;
+                        color: Brand.ink-3;
+                        vertical-alignment: center;
+                        height: parent.height;
+                        overflow: elide;
+                    }
+                    field := LineInput {
+                        width: 100%;
+                        height: 100%;
+                        text <=> root.question;
+                        label: root.placeholder;
+                        changed has-focus => {
+                            root.field-focused = self.has-focus;
+                            if self.has-focus {
+                                root.focused();
+                            }
+                        }
+                        key-pressed(event) => {
+                            if event.text == Key.Escape && root.conversing {
+                                root.dismiss();
+                                return accept;
+                            }
+                            reject
+                        }
+                        accepted => {
+                            if root.question != "" && !root.busy {
+                                root.ask(root.question);
+                            }
+                        }
+                    }
+                }
+                if root.can-save-recipe && root.question != "" && !root.busy: VerticalLayout {
+                    alignment: center;
+                    Btn {
+                        label: "Guardar";
+                        kind: "ghost";
+                        size: "sm";
+                        clicked => { root.save-recipe(root.question); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 17px;
+                        background: Brand.accent;
+                        opacity: root.busy || root.question == "" ? 0.5 : 1.0;
+                        accessible-role: button;
+                        accessible-label: "Enviar a pergunta";
+                        accessible-action-default => { if !root.busy && root.question != "" { root.ask(root.question); } }
+                        Icon {
+                            data: Glyph.send;
+                            size: 14px;
+                            tint: Brand.accent-ink;
+                        }
+                        TouchArea {
+                            enabled: !root.busy && root.question != "";
+                            mouse-cursor: pointer;
+                            clicked => { root.ask(root.question); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

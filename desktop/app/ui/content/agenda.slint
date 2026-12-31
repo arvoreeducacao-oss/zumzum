@@ -1,0 +1,317 @@
+import { Scroller } from "../scroller.slint";
+import { Brand, FaceAvatar } from "../theme.slint";
+import { Btn, DragStrip, SkeletonNote } from "../widgets.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { ParticipantRow, ChoiceRow, ContentNav, LinkText, Notice, Select } from "kit.slint";
+import { ParticipantsPill } from "note.slint";
+import { FolderChip, FolderPicker } from "folders.slint";
+import { NotesEditor } from "notes-editor.slint";
+
+export global AgendaState {
+    in property <string> id;
+    in property <bool> loading;
+    in property <string> load-error;
+    in property <string> title;
+    in property <string> when-label;
+    in property <[ParticipantRow]> participants;
+    in property <[FaceAvatar]> participant-faces;
+    in property <int> participant-rest;
+    in property <string> call-name;
+    in property <string> call-address;
+    in property <string> join-url;
+    in property <[ChoiceRow]> on-end-choices;
+    in property <int> on-end-index;
+    in-out property <string> notes;
+    in property <bool> auto-start;
+    in property <string> folder-label: "Pasta";
+    in property <string> folder-hint;
+    in property <bool> folder-held;
+    in property <string> start-lead;
+    in property <string> start-detail;
+    in property <bool> recording;
+    in property <string> error;
+    in property <bool> save-failed;
+    callback pick-on-end(int);
+    callback notes-edited(string);
+    callback join();
+    callback record-now();
+    callback retry-load();
+    callback tick();
+}
+
+component CallCard inherits Rectangle {
+    in property <string> name;
+    in property <string> address;
+    callback join();
+    background: Brand.paper;
+    border-color: Brand.oat;
+    border-width: 1px;
+    border-radius: Brand.r-lg;
+    HorizontalLayout {
+        padding-top: 12px;
+        padding-bottom: 12px;
+        padding-left: 16px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: Glyph.camera;
+                size: 20px;
+                tint: Brand.ink-2;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.name;
+                font-weight: 600;
+                color: Brand.ink;
+                overflow: elide;
+            }
+            if root.address != "": Text {
+                text: root.address;
+                font-size: 13px;
+                color: Brand.ink-3;
+                overflow: elide;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Btn {
+                label: "Entrar na reunião";
+                glyph: Glyph.external;
+                clicked => { root.join(); }
+            }
+        }
+    }
+}
+
+component PrepDock inherits Rectangle {
+    in property <bool> auto-start;
+    in property <string> lead;
+    in property <string> detail;
+    in property <bool> recording;
+    callback record-now();
+    height: 50px;
+    width: row.preferred-width;
+    border-radius: 25px;
+    background: Brand.paper;
+    border-width: 1px;
+    border-color: Brand.oat;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Brand.shadow;
+    accessible-role: groupbox;
+    accessible-label: "Gravação";
+    row := HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 6px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: root.auto-start ? Glyph.mic : Glyph.clock;
+                size: 16px;
+                tint: Brand.ink-2;
+            }
+        }
+        HorizontalLayout {
+            spacing: 0;
+            Text {
+                text: root.auto-start ? "Começa a gravar sozinho" : root.lead;
+                font-size: 13px;
+                font-weight: 600;
+                color: Brand.ink;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.auto-start ? " quando a chamada abrir" : root.detail == "" ? "" : ", " + root.detail;
+                font-size: 13px;
+                color: Brand.ink-2;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle { width: 6px; }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 1px;
+                height: 22px;
+                background: Brand.oat;
+            }
+        }
+        Rectangle { width: 0px; }
+        VerticalLayout {
+            alignment: center;
+            Btn {
+                label: root.recording ? "Já está gravando" : "Gravar agora";
+                kind: "rec";
+                dot: !root.recording;
+                enabled: !root.recording;
+                clicked => { root.record-now(); }
+            }
+        }
+    }
+}
+
+export component AgendaPrepPage inherits Rectangle {
+    callback drag-window();
+    property <bool> ready: AgendaState.id != "";
+    property <length> dock-width: min(760px, root.width - 56px);
+    background: Brand.paper;
+    tick := Timer {
+        interval: 30s;
+        running: root.ready && !AgendaState.auto-start;
+        triggered => { AgendaState.tick(); }
+    }
+    VerticalLayout {
+        Rectangle {
+            height: 57px;
+            DragStrip {
+                drag-window => { root.drag-window(); }
+            }
+            HorizontalLayout {
+                padding-left: 28px;
+                padding-right: 28px;
+                spacing: 8px;
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    alignment: start;
+                    LinkText {
+                        text: "Próximas reuniões";
+                        vertical-alignment: center;
+                        clicked => { ContentNav.navigate("inicio", ""); }
+                    }
+                    if root.ready: Text {
+                        text: " / ";
+                        color: Brand.ink-2;
+                        vertical-alignment: center;
+                    }
+                    if root.ready: Text {
+                        text: AgendaState.title == "" ? "Sem título" : AgendaState.title;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        max-width: 360px;
+                    }
+                }
+                if root.ready: VerticalLayout {
+                    alignment: center;
+                    Select {
+                        prefix: "Ao terminar: ";
+                        label: "Quem vê ao terminar";
+                        choices: AgendaState.on-end-choices;
+                        selected: AgendaState.on-end-index;
+                        menu-width: 260px;
+                        picked(index) => { AgendaState.pick-on-end(index); }
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+        }
+        Scroller {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 30px;
+                padding-bottom: 110px;
+                padding-left: 28px;
+                padding-right: 28px;
+                VerticalLayout {
+                    max-width: 760px;
+                    min-width: min(760px, root.width - 56px);
+                    alignment: start;
+                    if AgendaState.loading && !root.ready: SkeletonNote { }
+                    if AgendaState.load-error != "": Notice {
+                        tone: "red";
+                        text: AgendaState.load-error;
+                        action: "Tentar de novo";
+                        act => { AgendaState.retry-load(); }
+                    }
+                    if root.ready: Text {
+                        text: AgendaState.title == "" ? "Sem título" : AgendaState.title;
+                        font-family: Brand.font-display;
+                        font-size: 34px;
+                        font-weight: 500;
+                        color: Brand.ink;
+                        wrap: word-wrap;
+                    }
+                    if root.ready: HorizontalLayout {
+                        padding-top: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        if AgendaState.when-label != "": Text {
+                            text: AgendaState.when-label;
+                            font-size: 14px;
+                            color: Brand.ink-2;
+                            vertical-alignment: center;
+                        }
+                        if AgendaState.when-label != "": Rectangle { width: 6px; }
+                        if AgendaState.participants.length > 0: ParticipantsPill {
+                            people: AgendaState.participants;
+                            faces: AgendaState.participant-faces;
+                            rest: AgendaState.participant-rest;
+                            upcoming: true;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            FolderChip {
+                                label: AgendaState.folder-label;
+                                hint: AgendaState.folder-hint;
+                                held: AgendaState.folder-held;
+                                opened => { FolderPicker.opened("agenda", AgendaState.id); }
+                            }
+                        }
+                    }
+                    if root.ready && AgendaState.join-url != "": VerticalLayout {
+                        padding-top: 20px;
+                        CallCard {
+                            name: AgendaState.call-name;
+                            address: AgendaState.call-address;
+                            join => { AgendaState.join(); }
+                        }
+                    }
+                    if root.ready && AgendaState.error != "": VerticalLayout {
+                        padding-top: 14px;
+                        Notice {
+                            tone: "red";
+                            text: AgendaState.error;
+                        }
+                    }
+                    if root.ready: VerticalLayout {
+                        padding-top: 28px;
+                        NotesEditor {
+                            text <=> AgendaState.notes;
+                            placeholder: "Escreva o que você quer lembrar ou perguntar nesta reunião";
+                            field-min-height: 260px;
+                            edited(value) => { AgendaState.notes-edited(value); }
+                        }
+                    }
+                    if root.ready && AgendaState.save-failed: Text {
+                        text: "Não consegui salvar agora. Tento de novo quando você escrever.";
+                        font-size: 13px;
+                        color: Brand.ink-3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+    if root.ready: PrepDock {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 22px;
+        auto-start: AgendaState.auto-start;
+        lead: AgendaState.start-lead;
+        detail: AgendaState.start-detail;
+        recording: AgendaState.recording;
+        record-now => { AgendaState.record-now(); }
+    }
+}

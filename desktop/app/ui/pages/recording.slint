@@ -1,0 +1,221 @@
+import { ListView } from "std-widgets.slint";
+import { Brand, LineRow } from "../theme.slint";
+import { Btn, Card, Caption, Field, Heading, Muted, Notice } from "../widgets.slint";
+import { ChoiceRow, Select } from "../content/kit.slint";
+
+component Meter inherits Rectangle {
+    in property <float> value;
+    in property <string> label;
+    height: 18px;
+    HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: root.label;
+            width: 120px;
+            color: Brand.ink-3;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            height: 6px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3px;
+            background: Brand.straw;
+            Rectangle {
+                x: 0;
+                height: parent.height;
+                border-radius: 3px;
+                width: parent.width * min(1.0, sqrt(max(0.0, root.value)) * 3.0);
+                background: Brand.accent;
+                animate width { duration: 120ms; }
+            }
+        }
+    }
+}
+
+export component RecordingPage inherits Rectangle {
+    in property <bool> recording;
+    in property <bool> stopping;
+    in property <bool> paused;
+    in property <bool> can-record;
+    in property <string> clock;
+    in property <string> title;
+    in property <float> mic-level;
+    in property <float> system-level;
+    in property <bool> system-audio;
+    in property <string> warning;
+    in property <string> error;
+    in property <string> progress;
+    in property <string> meeting-url;
+    in property <string> key-hint;
+    in property <[LineRow]> lines;
+    in-out property <string> new-title;
+    in property <[ChoiceRow]> microphones;
+    in property <int> microphone-index;
+    callback pick-microphone(int);
+    callback start(string);
+    callback pause();
+    callback resume();
+    callback stop();
+    callback open-url(string);
+    callback go-settings();
+    HorizontalLayout {
+        padding-top: 26px;
+        padding-bottom: 26px;
+        padding-left: 28px;
+        padding-right: 28px;
+        alignment: center;
+        VerticalLayout {
+            width: min(Brand.column, root.width - 56px);
+            spacing: 14px;
+            if !root.recording && !root.stopping: VerticalLayout {
+                spacing: 14px;
+                alignment: LayoutAlignment.start;
+                Heading { text: "Nova gravação"; }
+                Muted { text: "Grava o microfone e, se você ligar em Configurações, o som da chamada. A transcrição vai para a sua conta no ZumZum."; }
+                if root.key-hint != "": VerticalLayout {
+                    spacing: 8px;
+                    Notice { text: root.key-hint; }
+                    HorizontalLayout {
+                        alignment: LayoutAlignment.start;
+                        Btn {
+                            label: "Abrir Configurações";
+                            size: "sm";
+                            clicked => { root.go-settings(); }
+                        }
+                    }
+                }
+                Field {
+                    placeholder: "Título (opcional)";
+                    text <=> root.new-title;
+                    accepted => { if root.can-record { root.start(root.new-title); } }
+                }
+                HorizontalLayout {
+                    alignment: LayoutAlignment.start;
+                    Select {
+                        prefix: "Microfone: ";
+                        label: "Microfone";
+                        menu-width: 440px;
+                        choices: root.microphones;
+                        selected: root.microphone-index;
+                        picked(index) => { root.pick-microphone(index); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: LayoutAlignment.start;
+                    Btn {
+                        label: "Gravar";
+                        kind: "rec";
+                        size: "lg";
+                        dot: true;
+                        enabled: root.can-record;
+                        clicked => { root.start(root.new-title); }
+                    }
+                }
+                if root.error != "": Notice { text: root.error; danger: true; }
+            }
+            if root.recording || root.stopping: VerticalLayout {
+                spacing: 14px;
+                vertical-stretch: 1;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Heading {
+                        text: root.title == "" ? "Gravação" : root.title;
+                        horizontal-stretch: 1;
+                    }
+                    Text {
+                        text: root.clock;
+                        font-size: 22px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                        accessible-label: "Tempo de gravação " + root.clock;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        width: 10px;
+                        height: 10px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px;
+                        background: root.paused ? Brand.warn : Brand.rec;
+                    }
+                    Text {
+                        text: root.stopping ? "Finalizando" : root.paused ? "Pausado" : "Gravando";
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: root.progress;
+                        color: Brand.ink-3;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Btn {
+                        label: root.paused ? "Retomar" : "Pausar";
+                        enabled: root.recording && !root.stopping;
+                        clicked => { if root.paused { root.resume(); } else { root.pause(); } }
+                    }
+                    Btn {
+                        label: "Parar";
+                        kind: "rec";
+                        enabled: root.recording && !root.stopping;
+                        clicked => { root.stop(); }
+                    }
+                    if root.meeting-url != "": Btn {
+                        label: "Abrir nota";
+                        kind: "ghost";
+                        clicked => { root.open-url(root.meeting-url); }
+                    }
+                }
+                Meter { label: "Microfone"; value: root.mic-level; }
+                if root.system-audio: Meter { label: "Som da chamada"; value: root.system-level; }
+                if root.warning != "": Notice { text: root.warning; }
+                if root.error != "": Notice { text: root.error; danger: true; }
+                Card {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        Caption { text: "TRANSCRIÇÃO AO VIVO"; }
+                        if root.lines.length == 0: Muted {
+                            text: root.paused ? "Gravação pausada." : "As falas aparecem aqui alguns segundos depois de ditas.";
+                            font-size: 13px;
+                        }
+                        ListView {
+                            vertical-stretch: 1;
+                            for line in root.lines: VerticalLayout {
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: line.speaker;
+                                        font-weight: 600;
+                                        font-size: 12px;
+                                        color: line.mine ? Brand.accent-text : Brand.ink-2;
+                                    }
+                                    Text {
+                                        text: line.time;
+                                        font-size: 12px;
+                                        color: Brand.ink-3;
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                }
+                                Text {
+                                    text: line.text;
+                                    wrap: word-wrap;
+                                    color: Brand.ink;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

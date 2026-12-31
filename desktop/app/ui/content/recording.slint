@@ -1,0 +1,178 @@
+import { Scroller } from "../scroller.slint";
+import { Brand } from "../theme.slint";
+import { Glyph } from "../icons.slint";
+import { DragStrip } from "../widgets.slint";
+import { ContentNav, LinkText, Select } from "kit.slint";
+import { TitleField, NoteNotice, MoreMenu, ParticipantsPill } from "note.slint";
+import { RecordingState, LivePanel, RecordingDock, OfflineCopy } from "recording-dock.slint";
+import { NotesEditor } from "notes-editor.slint";
+
+export component RecordingPage inherits Rectangle {
+    in property <bool> live-transcript: true;
+    callback drag-window();
+    property <length> dock-width: min(760px, root.width - 56px);
+    property <bool> has-notices: RecordingState.warning != "" || RecordingState.microphone-notice != "" || RecordingState.error != "" || RecordingState.offline;
+    property <bool> meter-moving: !RecordingState.paused && !RecordingState.stopping;
+    background: Brand.paper;
+    forward-focus: scope;
+    scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && RecordingState.panel-open {
+                RecordingState.panel-open = false;
+                return accept;
+            }
+            return reject;
+        }
+    }
+    VerticalLayout {
+        Rectangle {
+            height: 57px;
+            DragStrip {
+                drag-window => { root.drag-window(); }
+            }
+            HorizontalLayout {
+                padding-left: 28px;
+                padding-right: 28px;
+                spacing: 8px;
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    alignment: start;
+                    LinkText {
+                        text: "Início";
+                        vertical-alignment: center;
+                        clicked => { ContentNav.navigate("inicio", ""); }
+                    }
+                    Text {
+                        text: " / ";
+                        color: Brand.ink-2;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: RecordingState.title == "" ? "Sem título" : RecordingState.title;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        max-width: 360px;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Select {
+                        label: "Quem vê ao terminar";
+                        choices: RecordingState.on-end-choices;
+                        selected: RecordingState.on-end-index;
+                        enabled: RecordingState.meeting-id != "";
+                        picked(index) => { RecordingState.pick-on-end(index); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    MoreMenu {
+                        copy-label: "Copiar aviso";
+                        can-copy: true;
+                        copied: RecordingState.consent-copied;
+                        can-delete: false;
+                        copy => { RecordingState.copy-consent(); }
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+        }
+        Scroller {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 30px;
+                padding-bottom: 110px;
+                padding-left: 28px;
+                padding-right: 28px;
+                VerticalLayout {
+                    max-width: 760px;
+                    min-width: min(760px, root.width - 56px);
+                    alignment: start;
+                    TitleField {
+                        text <=> RecordingState.title;
+                        editable: true;
+                        commit(value) => { RecordingState.rename(value); }
+                    }
+                    if RecordingState.started-label != "" || RecordingState.participants.length > 0: HorizontalLayout {
+                        padding-top: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        if RecordingState.started-label != "": Text {
+                            text: RecordingState.started-label;
+                            font-size: 14px;
+                            color: Brand.ink-2;
+                            vertical-alignment: center;
+                        }
+                        if RecordingState.started-label != "": Rectangle { width: 6px; }
+                        if RecordingState.participants.length > 0: ParticipantsPill {
+                            people: RecordingState.participants;
+                            faces: RecordingState.participant-faces;
+                            rest: RecordingState.participant-rest;
+                        }
+                    }
+                    if root.has-notices: VerticalLayout {
+                        padding-top: 20px;
+                        spacing: 10px;
+                        if RecordingState.microphone-notice != "": NoteNotice {
+                            tone: "warn";
+                            title: RecordingState.microphone-notice;
+                            detail: RecordingState.microphone-detail;
+                            action: RecordingState.microphone-blocked ? "Abrir Ajustes" : "";
+                            act => { RecordingState.open-microphone-settings(); }
+                        }
+                        if RecordingState.warning != "": NoteNotice {
+                            tone: "warn";
+                            title: RecordingState.warning;
+                            detail: RecordingState.warning-detail;
+                        }
+                        if RecordingState.offline: NoteNotice {
+                            tone: "info";
+                            icon: Glyph.laptop;
+                            title: OfflineCopy.title;
+                            detail: OfflineCopy.detail;
+                        }
+                        if RecordingState.error != "": NoteNotice {
+                            tone: "error";
+                            title: RecordingState.error;
+                        }
+                    }
+                    VerticalLayout {
+                        padding-top: 28px;
+                        NotesEditor {
+                            text <=> RecordingState.my-notes;
+                            edited(value) => { RecordingState.notes-edited(value); }
+                        }
+                    }
+                    if RecordingState.save-state != "": Text {
+                        text: RecordingState.save-state;
+                        font-size: 13px;
+                        color: Brand.ink-3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+    if RecordingState.panel-open: LivePanel {
+        live-transcript: root.live-transcript;
+        x: (root.width - self.width) / 2;
+        width: root.dock-width;
+        height: min(330px, root.height - 160px);
+        y: root.height - 84px - self.height;
+    }
+    RecordingDock {
+        x: (root.width - self.preferred-width) / 2;
+        y: root.height - 50px - 22px;
+        width: self.preferred-width;
+        height: 50px;
+        meter-moving: root.meter-moving;
+    }
+}

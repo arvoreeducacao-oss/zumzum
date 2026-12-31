@@ -1,0 +1,317 @@
+import { Scroller } from "../scroller.slint";
+import { Brand, MeetingRow, DayGroup, AgendaRow } from "../theme.slint";
+import { Btn, Heading, IconBtn, Muted, Notice, EmptyState, SkeletonRows } from "../widgets.slint";
+import { MeetingGroups, AgendaPanel, SectionHead, SourceIcon } from "meetings.slint";
+import { ContentNav, Dialog } from "../content/kit.slint";
+import { GranolaSettings } from "../content/granola.slint";
+import { AiKeySettings } from "../content/ai-key.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { KeysState } from "keys.slint";
+
+component KeyNotice inherits Rectangle {
+    property <string> title: "Não consegui conferir a chave deste computador";
+    property <string> detail: "Confira a internet e tente de novo.";
+    height: row.preferred-height;
+    border-radius: Brand.radius;
+    background: Brand.straw;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    accessible-description: root.detail;
+    row := HorizontalLayout {
+        padding: 16px;
+        spacing: 12px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.key;
+            tint: Brand.warn;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 4px;
+            Text {
+                text: root.title;
+                font-weight: 600;
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.detail;
+                color: Brand.ink-2;
+                wrap: word-wrap;
+            }
+        }
+        Btn {
+            y: (parent.height - self.height) / 2;
+            label: KeysState.status-busy ? "Conferindo" : "Tentar de novo";
+            kind: "primary";
+            enabled: !KeysState.status-busy;
+            clicked => { KeysState.retry(); }
+        }
+    }
+}
+
+component AiKeyNotice inherits Rectangle {
+    height: row.preferred-height;
+    border-radius: Brand.radius;
+    background: Brand.warn-soft;
+    accessible-role: groupbox;
+    accessible-label: "Sua chave de IA parou de funcionar";
+    row := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.warn;
+            tint: Brand.warn;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: "Sua chave de IA parou de funcionar";
+                font-weight: 600;
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                text: "As notas continuam saindo normalmente. Arrume a chave para elas voltarem a sair pela sua conta.";
+                color: Brand.ink-2;
+                wrap: word-wrap;
+            }
+        }
+        Btn {
+            y: (parent.height - self.height) / 2;
+            label: "Ver a chave";
+            size: "sm";
+            clicked => { ContentNav.navigate("configuracoes", "chave-de-ia"); }
+        }
+        IconBtn {
+            y: (parent.height - self.height) / 2;
+            glyph: Glyph.close;
+            label: "Fechar o aviso";
+            clicked => { AiKeySettings.dismiss-notice(); }
+        }
+    }
+}
+
+component GranolaInvite inherits Rectangle {
+    callback open-site(string);
+    property <bool> invite: GranolaSettings.notice-kind == "invite";
+    property <string> title: root.invite ? "Traga suas reuniões do Granola" : GranolaSettings.notice-title;
+    height: row.preferred-height;
+    border-radius: Brand.r-lg;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: Brand.paper;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    row := HorizontalLayout {
+        padding-top: 16px;
+        padding-bottom: 16px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 12px;
+        SourceIcon {
+            y: (parent.height - self.height) / 2;
+            glyph: Glyph.download;
+            green: true;
+        }
+        Text {
+            text: root.title;
+            font-weight: 600;
+            color: Brand.ink;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            if root.invite: Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Trazer";
+                kind: "primary";
+                size: "xs";
+                clicked => { ContentNav.navigate("configuracoes", "granola"); }
+            }
+            if !root.invite && GranolaSettings.notice-connected: Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Continuar";
+                kind: "primary";
+                size: "xs";
+                enabled: !GranolaSettings.busy;
+                clicked => { GranolaSettings.resume-from-notice(); }
+            }
+            if !root.invite && !GranolaSettings.notice-connected: Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Entrar no Granola";
+                kind: "primary";
+                size: "xs";
+                glyph: Glyph.external;
+                glyph-after: true;
+                clicked => { root.open-site("/configuracoes/granola"); }
+            }
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Dispensar";
+                kind: "ghost";
+                size: "xs";
+                clicked => { GranolaSettings.dismiss-notice(); }
+            }
+        }
+    }
+}
+
+export component HomePage inherits Rectangle {
+    in property <string> heading;
+    in property <string> summary;
+    in property <bool> shows-agenda;
+    in property <string> agenda-state;
+    in property <string> agenda-day;
+    in property <string> agenda-month;
+    in property <string> agenda-label;
+    in property <bool> agenda-has-next;
+    in property <AgendaRow> agenda-next;
+    in property <[AgendaRow]> agenda;
+    in property <int> agenda-rest;
+    in property <string> agenda-empty;
+    in property <bool> agenda-can-back;
+    in property <bool> agenda-can-forward;
+    in property <bool> agenda-invite-dismissed;
+    in property <[DayGroup]> groups;
+    in property <bool> loading;
+    in property <string> message;
+    in property <string> empty;
+    in property <string> empty-detail;
+    in property <string> empty-glyph;
+    in property <bool> has-more;
+    in property <bool> row-actions: true;
+    in property <bool> shows-heading: true;
+    in property <bool> shows-list: true;
+    in property <bool> deleting;
+    in-out property <MeetingRow> confirming;
+    callback open(MeetingRow);
+    callback share(MeetingRow);
+    callback copy-link(MeetingRow);
+    callback remove(MeetingRow);
+    callback join(AgendaRow);
+    callback agenda-step(int);
+    callback dismiss-agenda-invite();
+    callback more();
+    callback open-site(string);
+    Scroller {
+        width: parent.width;
+        height: parent.height;
+        HorizontalLayout {
+            padding-top: 26px;
+            padding-bottom: 110px;
+            padding-left: 28px;
+            padding-right: 28px;
+            alignment: center;
+            VerticalLayout {
+                width: min(Brand.column, root.width - 56px);
+                alignment: start;
+                if root.shows-heading: Heading {
+                    text: root.heading;
+                    min-height: 39px;
+                    vertical-alignment: center;
+                }
+                @children
+                if root.summary != "": VerticalLayout {
+                    padding-top: 6px;
+                    Muted {
+                        text: root.summary;
+                        min-height: 21px;
+                        vertical-alignment: center;
+                    }
+                }
+                if root.shows-agenda && KeysState.active && KeysState.stage == "" && KeysState.status == "failed": VerticalLayout {
+                    padding-top: 18px;
+                    KeyNotice { }
+                }
+                if root.shows-agenda && AiKeySettings.show-notice: VerticalLayout {
+                    padding-top: 18px;
+                    AiKeyNotice { }
+                }
+                if root.shows-agenda && GranolaSettings.notice-kind != "": VerticalLayout {
+                    padding-top: 30px;
+                    GranolaInvite {
+                        open-site(path) => { root.open-site(path); }
+                    }
+                }
+                if root.shows-agenda: AgendaPanel {
+                    state: root.agenda-state;
+                    day: root.agenda-day;
+                    month: root.agenda-month;
+                    label: root.agenda-label;
+                    has-next: root.agenda-has-next;
+                    next: root.agenda-next;
+                    rows: root.agenda;
+                    rest: root.agenda-rest;
+                    empty: root.agenda-empty;
+                    can-back: root.agenda-can-back;
+                    can-forward: root.agenda-can-forward;
+                    join(row) => { root.join(row); }
+                    step(delta) => { root.agenda-step(delta); }
+                    open-site(path) => { root.open-site(path); }
+                    invite-dismissed: root.agenda-invite-dismissed;
+                    dismiss-invite => { root.dismiss-agenda-invite(); }
+                }
+                if root.shows-list && root.message != "": VerticalLayout {
+                    padding-top: 16px;
+                    Notice { text: root.message; danger: true; }
+                }
+                if root.shows-list: VerticalLayout {
+                    padding-top: root.shows-agenda ? 40px : 24px;
+                    if root.shows-agenda && root.groups.length > 0: SectionHead { label: "Notas"; }
+                    if root.loading && root.groups.length == 0: SkeletonRows { }
+                    if !root.loading && root.groups.length == 0 && root.message == "": EmptyState {
+                        glyph: root.empty-glyph == "search" ? Glyph.search : root.empty-glyph == "trash" ? Glyph.trash : root.empty-glyph == "people" ? Glyph.people : root.empty-glyph == "folder" ? Glyph.folder : Glyph.notes;
+                        title: root.empty;
+                        detail: root.empty-detail;
+                    }
+                    MeetingGroups {
+                        groups: root.groups;
+                        actions: root.row-actions;
+                        open(row) => { root.open(row); }
+                        share(row) => { root.share(row); }
+                        copy-link(row) => { root.copy-link(row); }
+                        remove(row) => { root.confirming = row; }
+                    }
+                }
+                if root.shows-list && root.has-more: HorizontalLayout {
+                    padding-top: 16px;
+                    alignment: center;
+                    Btn {
+                        label: root.loading ? "Carregando" : "Mostrar mais";
+                        enabled: !root.loading;
+                        clicked => { root.more(); }
+                    }
+                }
+            }
+        }
+    }
+    if root.confirming.id != "": Dialog {
+        title: "Excluir esta reunião?";
+        description: "\"" + (root.confirming.title == "" ? "Sem título" : root.confirming.title) + "\" sai da sua lista e da de quem tinha acesso. Ela fica na lixeira, de onde você pode restaurar.";
+        dialog-width: 440px;
+        close => { root.confirming = { }; }
+        HorizontalLayout {
+            padding-top: 18px;
+            spacing: 8px;
+            alignment: end;
+            Btn {
+                label: "Cancelar";
+                kind: "ghost";
+                clicked => { root.confirming = { }; }
+            }
+            Btn {
+                label: root.deleting ? "Excluindo" : "Excluir reunião";
+                kind: "del";
+                enabled: !root.deleting;
+                clicked => { root.remove(root.confirming); }
+            }
+        }
+    }
+}

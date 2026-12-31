@@ -1,0 +1,76 @@
+import { Brand } from "../theme.slint";
+import { Logo } from "../icons.slint";
+import { Btn, Card, Caption, Field, Heading, Notice } from "../widgets.slint";
+
+export component ConnectPage inherits Rectangle {
+    in property <string> error;
+    in property <bool> busy;
+    in-out property <string> server;
+    in-out property <string> token;
+    callback connect(string, string);
+    callback open-connections(string);
+    background: Brand.paper;
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(520px, root.width - 56px);
+                spacing: 18px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Logo { size: 34px; }
+                    Text {
+                        text: "ZumZum";
+                        font-family: Brand.font-display;
+                        font-size: 30px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                }
+                Heading { text: "Conecte sua conta"; }
+                Text {
+                    text: "Digite o endereço do seu ZumZum e clique em Conectar pelo site. O site abre no navegador e devolve a conexão para o app. Se preferir, cole o token que a página mostra.";
+                    wrap: word-wrap;
+                    color: Brand.ink-3;
+                }
+                Card {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        Caption { text: "ENDEREÇO DO ZUMZUM"; }
+                        Field {
+                            placeholder: "https://zumzum.exemplo.com";
+                            text <=> root.server;
+                        }
+                        Caption { text: "TOKEN DO APP"; }
+                        Field {
+                            placeholder: "Cole o token";
+                            password: true;
+                            text <=> root.token;
+                            accepted => { root.connect(root.server, root.token); }
+                        }
+                        Notice { text: root.error; danger: true; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Btn {
+                                label: "Conectar pelo site";
+                                kind: "primary";
+                                enabled: root.server != "";
+                                clicked => { root.open-connections(root.server); }
+                            }
+                            Btn {
+                                label: root.busy ? "Conectando" : "Conectar com o token";
+                                enabled: !root.busy && root.server != "" && root.token != "";
+                                clicked => { root.connect(root.server, root.token); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

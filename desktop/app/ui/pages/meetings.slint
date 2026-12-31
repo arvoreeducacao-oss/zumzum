@@ -1,0 +1,829 @@
+import { Brand, MeetingRow, DayGroup, AgendaRow, FaceAvatar } from "../theme.slint";
+import { Icon, Glyph } from "../icons.slint";
+import { Btn, IconBtn, SkeletonRows, MenuOption } from "../widgets.slint";
+import { FolderChoices, FolderPicker } from "../content/folders.slint";
+
+global Tones {
+    public pure function background(tone: string) -> color {
+        return tone == "me" ? Brand.accent-soft : tone == "c1" ? Brand.sky-soft : tone == "c2" ? Brand.plum-soft : tone == "c3" ? Brand.lake-soft : tone == "c4" ? Brand.warn-soft : Brand.oat;
+    }
+    public pure function ink(tone: string) -> color {
+        return tone == "me" ? Brand.accent-text : tone == "c1" ? Brand.sky : tone == "c2" ? Brand.plum : tone == "c3" ? Brand.lake : tone == "c4" ? Brand.warn : Brand.ink-2;
+    }
+}
+
+export component FaceDot inherits Rectangle {
+    in property <string> initials;
+    in property <string> tone;
+    in property <image> picture;
+    in property <length> size;
+    in property <length> font;
+    in property <int> weight: 700;
+    in property <length> ring;
+    in property <color> ring-color;
+    width: size + 2 * ring;
+    height: size + 2 * ring;
+    border-radius: self.width / 2;
+    background: ring > 0 ? ring-color : transparent;
+    Rectangle {
+        x: root.ring;
+        y: root.ring;
+        width: root.size;
+        height: root.size;
+        border-radius: root.size / 2;
+        background: Tones.background(root.tone);
+        clip: true;
+        Text {
+            text: root.initials;
+            font-size: root.font;
+            font-weight: root.weight;
+            color: Tones.ink(root.tone);
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.picture.width > 0: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.picture;
+            image-fit: cover;
+        }
+    }
+}
+
+export component GroupFace inherits Rectangle {
+    in property <[FaceAvatar]> people;
+    in property <int> rest;
+    in property <length> g: 52px;
+    in property <color> backdrop: Brand.straw;
+    property <int> count: max(1, root.people.length + (root.rest > 0 ? 1 : 0));
+    property <length> dot: root.count == 1 ? root.g : root.count == 2 ? root.g * 0.44 : root.g * 0.38;
+    property <length> font: root.count == 1 ? root.g / 2.9 : root.count == 2 ? root.g / 5.4 : root.g / 6.2;
+    property <length> ring: root.count == 1 ? 0px : 1.5px;
+    pure function left(index: int) -> float {
+        if root.count == 1 { return 0; }
+        if root.count == 2 { return index == 0 ? 0.14 : 0.42; }
+        if root.count == 3 { return index == 0 ? 0.15 : index == 1 ? 0.47 : 0.31; }
+        return mod(index, 2) == 0 ? 0.15 : 0.47;
+    }
+    pure function top(index: int) -> float {
+        if root.count == 1 { return 0; }
+        if root.count == 2 { return index == 0 ? 0.14 : 0.42; }
+        if root.count == 3 { return index == 2 ? 0.5 : 0.19; }
+        return index < 2 ? 0.15 : 0.47;
+    }
+    width: g;
+    height: g;
+    border-radius: g / 2;
+    background: root.count == 1 ? transparent : root.backdrop;
+    for person[index] in root.people: FaceDot {
+        x: root.g * root.left(index) - root.ring;
+        y: root.g * root.top(index) - root.ring;
+        initials: person.initials;
+        tone: person.tone;
+        picture: person.picture;
+        size: root.dot;
+        font: root.font;
+        ring: root.ring;
+        ring-color: root.backdrop;
+    }
+    if root.rest > 0: FaceDot {
+        x: root.g * root.left(root.people.length) - root.ring;
+        y: root.g * root.top(root.people.length) - root.ring;
+        initials: "+" + root.rest;
+        tone: "rest";
+        size: root.dot;
+        font: root.font;
+        ring: root.ring;
+        ring-color: root.backdrop;
+    }
+}
+
+export component PeopleStack inherits Rectangle {
+    in property <[FaceAvatar]> people;
+    in property <int> rest;
+    in property <color> backdrop: Brand.paper;
+    in property <length> face: 26px;
+    property <length> step: root.face - 4px;
+    property <int> count: root.people.length + (root.rest > 0 ? 1 : 0);
+    width: root.count == 0 ? 0px : root.step * (root.count - 1) + root.face + 4px;
+    height: root.face + 4px;
+    for person[index] in root.people: FaceDot {
+        x: root.step * index;
+        y: 0;
+        initials: person.initials;
+        tone: person.tone;
+        picture: person.picture;
+        size: root.face;
+        font: root.face * 10 / 26;
+        weight: 600;
+        ring: 2px;
+        ring-color: root.backdrop;
+    }
+    if root.rest > 0: FaceDot {
+        x: root.step * root.people.length;
+        y: 0;
+        initials: "+" + root.rest;
+        tone: "rest";
+        size: root.face;
+        font: root.face * 10 / 26;
+        weight: 600;
+        ring: 2px;
+        ring-color: root.backdrop;
+    }
+}
+
+export component SectionHead inherits HorizontalLayout {
+    in property <string> label;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-bottom: 12px;
+    Text {
+        text: root.label;
+        font-weight: 600;
+        color: Brand.ink;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+}
+
+component NotesDay inherits HorizontalLayout {
+    in property <string> label;
+    in property <bool> first;
+    padding-top: root.first ? 0px : 28px;
+    padding-bottom: 6px;
+    padding-left: 8px;
+    padding-right: 8px;
+    Text {
+        text: root.label;
+        font-size: 13px;
+        font-weight: 600;
+        color: Brand.ink-2;
+        min-height: 20px;
+        vertical-alignment: center;
+        accessible-role: AccessibleRole.text;
+    }
+}
+
+component MenuRule inherits Rectangle {
+    height: 9px;
+    Rectangle {
+        x: 2px;
+        y: 4px;
+        width: parent.width - 4px;
+        height: 1px;
+        background: Brand.straw;
+    }
+}
+
+component RowMenu inherits PopupWindow {
+    in property <MeetingRow> meeting;
+    in property <bool> filing;
+    callback file();
+    callback unfile();
+    callback share();
+    callback copy-link();
+    callback remove();
+    property <bool> copied;
+    width: 310px;
+    close-policy: close-on-click-outside;
+    Timer {
+        interval: 1200ms;
+        running: root.copied;
+        triggered => {
+            root.copied = false;
+            root.close();
+        }
+    }
+    VerticalLayout {
+        if root.filing: Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            VerticalLayout {
+                padding-top: 6px;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 8px;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        IconBtn {
+                            glyph: Glyph.back;
+                            label: "Voltar às opções";
+                            clicked => { root.unfile(); }
+                        }
+                    }
+                    Text {
+                        text: "Guardar em pasta";
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                }
+                if FolderPicker.loading: HorizontalLayout {
+                    padding: 14px;
+                    Text {
+                        text: "Carregando suas pastas";
+                        font-size: 13px;
+                        color: Brand.ink-3;
+                    }
+                }
+                if !FolderPicker.loading: FolderChoices { }
+            }
+        }
+        if !root.filing: Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 8px;
+                    padding-bottom: 6px;
+                    spacing: 10px;
+                    if root.meeting.menu-people.length > 0: VerticalLayout {
+                        alignment: center;
+                        GroupFace {
+                            people: root.meeting.menu-people;
+                            rest: root.meeting.menu-rest;
+                            g: 40px;
+                        }
+                    }
+                    if root.meeting.menu-people.length == 0: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 32px;
+                            height: 32px;
+                            border-radius: 16px;
+                            background: Brand.straw;
+                            Icon {
+                                data: root.meeting.menu-kind == "link" ? Glyph.link : Glyph.lock;
+                                size: 16px;
+                                tint: Brand.ink-2;
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        Text {
+                            text: root.meeting.menu-label;
+                            font-weight: 600;
+                            color: Brand.ink;
+                            overflow: elide;
+                        }
+                        if root.meeting.menu-detail != "": Text {
+                            text: root.meeting.menu-detail;
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                            overflow: elide;
+                        }
+                    }
+                }
+                MenuRule { }
+                if root.meeting.can-share: MenuOption {
+                    glyph: Glyph.share;
+                    label: "Compartilhar";
+                    clicked => {
+                        root.share();
+                        root.close();
+                    }
+                }
+                MenuOption {
+                    glyph: Glyph.link;
+                    label: root.copied ? "Link copiado" : "Copiar link";
+                    clicked => {
+                        root.copy-link();
+                        root.copied = true;
+                    }
+                }
+                MenuOption {
+                    glyph: Glyph.folder;
+                    label: "Guardar em pasta";
+                    clicked => {
+                        FolderPicker.opened("row", root.meeting.id);
+                        root.file();
+                    }
+                }
+                if root.meeting.mine: MenuRule { }
+                if root.meeting.mine: MenuOption {
+                    glyph: Glyph.trash;
+                    label: "Excluir";
+                    danger: true;
+                    clicked => {
+                        root.remove();
+                        root.close();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component RowMore inherits Rectangle {
+    in property <MeetingRow> meeting;
+    in property <bool> lit;
+    out property <bool> hovered: more-touch.has-hover;
+    out property <bool> open: menu.is-open;
+    property <bool> filing;
+    callback share();
+    callback copy-link();
+    callback remove();
+    width: 28px;
+    more := Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        background: more-touch.has-hover ? Brand.straw : transparent;
+        opacity: root.lit ? 1 : 0;
+        accessible-role: button;
+        accessible-label: "Opções da nota " + (root.meeting.title == "" ? "Sem título" : root.meeting.title);
+        accessible-action-default => {
+            root.filing = false;
+            menu.show();
+        }
+        for index in 3: Rectangle {
+            x: 8px + index * 4.5px;
+            y: 12.5px;
+            width: 3px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: Brand.ink;
+        }
+        more-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.filing = false;
+                menu.show();
+            }
+        }
+        menu := RowMenu {
+            x: more.width - self.width;
+            y: -self.preferred-height - 6px;
+            meeting: root.meeting;
+            filing: root.filing;
+            file => { root.filing = true; }
+            unfile => { root.filing = false; }
+            share => { root.share(); }
+            copy-link => { root.copy-link(); }
+            remove => { root.remove(); }
+        }
+    }
+}
+
+export component MeetingItem inherits Rectangle {
+    in property <MeetingRow> meeting;
+    in property <bool> actions: true;
+    callback open(MeetingRow);
+    callback share(MeetingRow);
+    callback copy-link(MeetingRow);
+    callback remove(MeetingRow);
+    property <bool> more-hover;
+    property <bool> menu-open;
+    property <bool> lit: touch.has-hover || root.more-hover || root.menu-open;
+    height: 56px;
+    border-radius: Brand.radius;
+    background: root.lit ? Brand.straw : transparent;
+    accessible-role: list-item;
+    accessible-label: (root.meeting.title == "" ? "Sem título" : root.meeting.title) + (root.meeting.people-line == "" ? "" : ", com " + root.meeting.people-line) + ", " + root.meeting.clock + ", " + root.meeting.access-label;
+    accessible-action-default => { root.open(root.meeting); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(root.meeting); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            GroupFace {
+                people: root.meeting.people;
+                rest: root.meeting.rest;
+                g: 40px;
+                backdrop: root.lit ? Brand.paper : Brand.straw;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                Text {
+                    text: root.meeting.title == "" ? "Sem título" : root.meeting.title;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    overflow: elide;
+                    min-height: 20px;
+                    vertical-alignment: center;
+                }
+                if root.meeting.thermometer != "": VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: root.meeting.thermometer == "risk" ? Brand.rec : root.meeting.thermometer == "attention" ? Brand.warn : Brand.lake;
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: root.meeting.thermometer-label;
+                    }
+                }
+            }
+            if root.meeting.people-line != "": Text {
+                text: root.meeting.people-line;
+                font-size: 13px;
+                color: Brand.ink-3;
+                overflow: elide;
+                min-height: 18px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: root.meeting.access == "team" || root.meeting.access == "people" ? Glyph.people : root.meeting.access == "link" ? Glyph.link : Glyph.lock;
+                size: root.meeting.access == "link" ? 14px : 16px;
+                tint: Brand.ink-3;
+            }
+        }
+        Text {
+            text: root.meeting.clock;
+            font-size: 13px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+        }
+        if root.actions: RowMore {
+            meeting: root.meeting;
+            lit: root.lit;
+            changed hovered => { root.more-hover = self.hovered; }
+            changed open => { root.menu-open = self.open; }
+            share => { root.share(root.meeting); }
+            copy-link => { root.copy-link(root.meeting); }
+            remove => { root.remove(root.meeting); }
+        }
+    }
+}
+
+export component MeetingGroups inherits VerticalLayout {
+    in property <[DayGroup]> groups;
+    in property <bool> actions: true;
+    callback open(MeetingRow);
+    callback share(MeetingRow);
+    callback copy-link(MeetingRow);
+    callback remove(MeetingRow);
+    for group[index] in root.groups: VerticalLayout {
+        NotesDay {
+            label: group.label;
+            first: index == 0;
+        }
+        for meeting in group.meetings: MeetingItem {
+            meeting: meeting;
+            actions: root.actions;
+            open(row) => { root.open(row); }
+            share(row) => { root.share(row); }
+            copy-link(row) => { root.copy-link(row); }
+            remove(row) => { root.remove(row); }
+        }
+    }
+}
+
+component DayButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback clicked;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: root.enabled && touch.has-hover ? Brand.straw : transparent;
+    opacity: root.enabled ? 1 : 0.35;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Icon {
+        data: root.glyph;
+        tint: root.enabled && touch.has-hover ? Brand.ink : Brand.ink-2;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component SourceIcon inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> green;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: green ? Brand.accent-soft : Brand.straw;
+    Icon {
+        data: root.glyph;
+        tint: root.green ? Brand.accent-text : Brand.ink-2;
+    }
+}
+
+component NextMeeting inherits Rectangle {
+    in property <AgendaRow> item;
+    callback join(AgendaRow);
+    border-radius: Brand.radius;
+    background: Brand.accent-soft;
+    border-width: touch.has-hover ? 1px : 0px;
+    border-color: Brand.accent.with-alpha(0.45);
+    accessible-role: button;
+    accessible-label: root.item.starts-in + ", " + root.item.title + ", " + root.item.range + ", abre a chamada";
+    accessible-action-default => { root.join(root.item); }
+    HorizontalLayout {
+        padding-top: 14px;
+        padding-bottom: 14px;
+        padding-left: 16px;
+        padding-right: 14px;
+        spacing: 16px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.item.starts-in;
+                font-size: 13px;
+                font-weight: 600;
+                color: Brand.accent-text;
+                min-height: 18px;
+            }
+            VerticalLayout {
+                padding-top: 2px;
+                Text {
+                    text: root.item.title;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    overflow: elide;
+                    height: 24px;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                text: root.item.range;
+                font-size: 13px;
+                color: Brand.ink-2;
+                min-height: 20px;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            PeopleStack {
+                people: root.item.people;
+                rest: root.item.rest;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.join(root.item); }
+    }
+}
+
+component AgendaLine inherits Rectangle {
+    in property <AgendaRow> item;
+    callback join(AgendaRow);
+    height: 40px;
+    border-radius: Brand.radius;
+    background: !root.item.past && touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-enabled: !root.item.past;
+    accessible-label: root.item.time + ", " + root.item.title + (root.item.past ? "" : ", abre a chamada");
+    accessible-action-default => { if !root.item.past { root.join(root.item); } }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 14px;
+        spacing: 12px;
+        Text {
+            width: 44px;
+            text: root.item.time;
+            font-size: 13px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.item.title;
+            font-weight: 500;
+            color: Brand.ink;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            PeopleStack {
+                people: root.item.people;
+                rest: root.item.rest;
+            }
+        }
+    }
+    touch := TouchArea {
+        enabled: !root.item.past;
+        mouse-cursor: root.item.past ? default : pointer;
+        clicked => { root.join(root.item); }
+    }
+}
+
+export component AgendaPanel inherits VerticalLayout {
+    in property <string> state;
+    in property <string> day;
+    in property <string> month;
+    in property <string> label;
+    in property <bool> has-next;
+    in property <AgendaRow> next;
+    in property <[AgendaRow]> rows;
+    in property <int> rest;
+    in property <string> empty;
+    in property <bool> can-back;
+    in property <bool> can-forward;
+    in property <bool> invite-dismissed;
+    callback join(AgendaRow);
+    callback step(int);
+    callback open-site(string);
+    callback dismiss-invite();
+    padding-top: 32px;
+    if root.state == "disconnected" && !root.invite-dismissed: Rectangle {
+        height: invite.preferred-height;
+        border-radius: Brand.r-lg;
+        border-width: 1px;
+        border-color: Brand.oat;
+        background: Brand.paper;
+        accessible-role: groupbox;
+        accessible-label: "Veja as reuniões de hoje aqui";
+        invite := HorizontalLayout {
+            padding-top: 16px;
+            padding-bottom: 16px;
+            padding-left: 18px;
+            padding-right: 18px;
+            spacing: 12px;
+            SourceIcon {
+                y: (parent.height - self.height) / 2;
+                glyph: Glyph.calendar;
+                green: true;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: "Veja as reuniões de hoje aqui";
+                    font-weight: 600;
+                    color: Brand.ink;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: "Conecte sua agenda do Google e entre em cada reunião com um clique. O ZumZum só lê os eventos, não muda nada.";
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    wrap: word-wrap;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: "Conectar agenda";
+                    kind: "primary";
+                    size: "xs";
+                    clicked => { root.open-site("/configuracoes/agenda"); }
+                }
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: "Agora não";
+                    size: "xs";
+                    clicked => { root.dismiss-invite(); }
+                }
+            }
+        }
+    }
+    if root.state != "disconnected" && root.state != "unavailable": VerticalLayout {
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-bottom: 8px;
+            spacing: 2px;
+            Text {
+                text: "Próximas reuniões";
+                font-weight: 600;
+                color: Brand.ink;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            DayButton {
+                glyph: Glyph.chevron-left;
+                label: "Dia anterior";
+                enabled: root.can-back;
+                clicked => { root.step(-1); }
+            }
+            DayButton {
+                glyph: Glyph.chevron-right;
+                label: "Próximo dia";
+                enabled: root.can-forward;
+                clicked => { root.step(1); }
+            }
+        }
+        Rectangle {
+            border-radius: Brand.r-lg;
+            background: Brand.paper;
+            border-width: 1px;
+            border-color: Brand.oat;
+            HorizontalLayout {
+                padding-top: 12px;
+                padding-bottom: 10px;
+                padding-left: 24px;
+                padding-right: 12px;
+                spacing: 8px;
+                HorizontalLayout {
+                    width: 150px;
+                    alignment: start;
+                    spacing: 10px;
+                    VerticalLayout {
+                        padding-top: 16px;
+                        alignment: start;
+                        Text {
+                            text: root.day;
+                            font-family: Brand.font-display;
+                            font-weight: 500;
+                            font-size: 34px;
+                            color: Brand.ink;
+                            letter-spacing: -0.8px;
+                            height: 40px;
+                            vertical-alignment: center;
+                        }
+                    }
+                    VerticalLayout {
+                        padding-top: 18px;
+                        alignment: start;
+                        Text {
+                            text: root.month;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Brand.ink;
+                            min-height: 19px;
+                        }
+                        Text {
+                            text: root.label;
+                            font-size: 13px;
+                            color: Brand.ink-2;
+                            min-height: 19px;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    if root.state == "": SkeletonRows { dense: true; count: 2; }
+                    if root.state == "failed" || (root.state == "ready" && !root.has-next && root.rows.length == 0): HorizontalLayout {
+                        padding-top: 26px;
+                        padding-bottom: 24px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        Text {
+                            text: root.state == "failed" ? "Não consegui ler sua agenda agora. Tente de novo em um minuto." : root.empty;
+                            color: Brand.ink-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if root.state == "ready" && root.has-next: VerticalLayout {
+                        padding-bottom: 6px;
+                        NextMeeting {
+                            item: root.next;
+                            join(row) => { root.join(row); }
+                        }
+                    }
+                    if root.state == "ready": VerticalLayout {
+                        for item in root.rows: AgendaLine {
+                            item: item;
+                            join(row) => { root.join(row); }
+                        }
+                    }
+                    if root.state == "ready" && root.rest > 0: HorizontalLayout {
+                        padding-top: 4px;
+                        padding-left: 16px;
+                        Text {
+                            text: "+" + root.rest + " ao longo do dia";
+                            font-size: 13px;
+                            font-weight: 500;
+                            color: Brand.ink-2;
+                            min-height: 20px;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

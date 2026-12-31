@@ -1,0 +1,793 @@
+import { Brand } from "theme.slint";
+import { Icon, Glyph } from "icons.slint";
+
+export component Caption inherits Text {
+    color: Brand.ink-3;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.66px;
+}
+
+export component Card inherits Rectangle {
+    background: Brand.paper;
+    border-color: Brand.oat;
+    border-width: 1px;
+    border-radius: Brand.r-lg;
+}
+
+component InfoTip inherits Rectangle {
+    in property <string> detail;
+    property <bool> dismissed;
+    property <bool> open: !root.dismissed && (hover.has-hover || focus.has-focus);
+    border-radius: self.height / 2;
+    border-width: focus.has-focus ? 2px : 0px;
+    border-color: Brand.ink-2;
+    accessible-role: button;
+    accessible-label: "Mais informações";
+    accessible-description: root.detail;
+    hover := TouchArea {
+        mouse-cursor: help;
+        changed has-hover => {
+            if !self.has-hover {
+                root.dismissed = false;
+            }
+        }
+        clicked => {
+            root.dismissed = false;
+            focus.focus();
+        }
+    }
+    focus := FocusScope {
+        changed has-focus => {
+            if self.has-focus {
+                root.dismissed = false;
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.dismissed = true;
+                self.clear-focus();
+                return accept;
+            }
+            reject
+        }
+    }
+    if root.open: Rectangle {
+        x: -8px;
+        y: -self.height - 8px;
+        width: 320px;
+        height: bubble.preferred-height + 16px;
+        background: Brand.ink;
+        border-radius: Brand.r-sm;
+        bubble := Text {
+            x: 10px;
+            y: 8px;
+            width: parent.width - 20px;
+            text: root.detail;
+            wrap: word-wrap;
+            color: Brand.paper;
+            font-size: 12px;
+        }
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> text;
+    in property <bool> danger;
+    in property <bool> good;
+    in property <bool> info;
+    in property <string> detail;
+    visible: text != "";
+    height: self.visible ? (info ? row.preferred-height : max(58px, row.preferred-height)) : 0;
+    background: info ? transparent : danger ? Brand.rec-soft : good ? Brand.accent-soft : Brand.warn-soft;
+    border-radius: Brand.radius;
+    property <color> tone-color: info ? Brand.ink-3 : danger ? Brand.rec : good ? Brand.accent-text : Brand.warn;
+    row := HorizontalLayout {
+        padding: root.info ? 0px : 12px;
+        spacing: root.info ? 8px : 12px;
+        VerticalLayout {
+            alignment: root.info ? start : center;
+            Rectangle {
+                width: root.info ? 18px : 34px;
+                height: root.info ? 18px : 34px;
+                Icon {
+                    x: root.info ? 1px : 9px;
+                    y: root.info ? 1px : 9px;
+                    data: root.info ? Glyph.info : root.good ? Glyph.check : root.danger ? Glyph.error : Glyph.warn;
+                    tint: root.tone-color;
+                }
+                if root.detail != "": InfoTip {
+                    width: parent.width;
+                    height: parent.height;
+                    detail: root.detail;
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: root.text;
+                wrap: word-wrap;
+                color: root.tone-color;
+                font-size: 13px;
+            }
+        }
+    }
+}
+
+export component Btn inherits Rectangle {
+    in property <string> label;
+    in property <string> kind: "default";
+    in property <string> size: "md";
+    in property <bool> enabled: true;
+    in property <bool> dot;
+    in property <string> glyph;
+    in property <bool> glyph-after;
+    callback clicked;
+    height: size == "lg" ? 42px : size == "sm" || size == "xs" ? 28px : 34px;
+    width: content.preferred-width + (size == "lg" ? 40px : 26px);
+    border-radius: self.height / 2;
+    border-width: 1px;
+    property <bool> hover: touch.has-hover && enabled;
+    property <bool> pressing: touch.pressed && enabled;
+    property <color> fill: kind == "primary" ? (pressing ? Brand.accent.mix(Brand.ink, 0.7) : hover ? Brand.accent.mix(Brand.ink, 0.85) : Brand.accent) : kind == "rec" ? (pressing ? Brand.rec.mix(Brand.ink, 0.7) : hover ? Brand.rec.mix(Brand.ink, 0.85) : Brand.rec) : kind == "del" ? (pressing ? Brand.rec-soft.mix(Brand.rec, 0.85) : hover ? Brand.rec-soft : Brand.paper) : kind == "soft" ? Brand.accent-soft : kind == "ghost" ? (pressing ? Brand.oat : hover ? Brand.straw : transparent) : (pressing ? Brand.oat : hover ? Brand.straw : Brand.paper);
+    border-color: kind == "primary" || kind == "rec" ? root.fill : kind == "del" ? Brand.rec : kind == "soft" ? (hover ? Brand.accent-line : Brand.accent-soft) : kind == "ghost" ? transparent : Brand.oat;
+    background: root.fill;
+    opacity: enabled ? 1.0 : 0.5;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-enabled: enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    content := HorizontalLayout {
+        alignment: center;
+        spacing: 7px;
+        if root.dot: Rectangle {
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            background: root.kind == "primary" ? Brand.accent-ink : Brand.on-color;
+        }
+        if root.glyph != "" && !root.glyph-after: Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            size: 14px;
+            tint: root.kind == "primary" ? Brand.accent-ink : root.kind == "rec" ? Brand.on-color : root.kind == "del" ? Brand.rec : root.kind == "soft" ? Brand.accent-text : Brand.ink-2;
+        }
+        Text {
+            text: root.label;
+            font-size: root.size == "lg" ? 14px : 13px;
+            font-weight: 500;
+            color: root.kind == "primary" ? Brand.accent-ink : root.kind == "rec" ? Brand.on-color : root.kind == "del" ? Brand.rec : root.kind == "soft" ? Brand.accent-text : root.kind == "ghost" ? Brand.ink-2 : Brand.ink;
+            vertical-alignment: center;
+        }
+        if root.glyph != "" && root.glyph-after: Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            size: 14px;
+            tint: root.kind == "primary" ? Brand.accent-ink : root.kind == "rec" ? Brand.on-color : root.kind == "del" ? Brand.rec : root.kind == "soft" ? Brand.accent-text : Brand.ink-2;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component IconBtn inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    callback clicked;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        data: root.glyph;
+        size: 12px;
+        tint: touch.has-hover ? Brand.ink : Brand.ink-3;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> label;
+    in property <string> tone;
+    in property <bool> dot;
+    height: 24px;
+    width: row.preferred-width + 18px;
+    border-radius: 12px;
+    background: tone == "g" ? Brand.accent-soft : tone == "r" ? Brand.rec-soft : tone == "w" ? Brand.warn-soft : Brand.straw;
+    accessible-role: text;
+    accessible-label: label;
+    row := HorizontalLayout {
+        alignment: center;
+        spacing: 6px;
+        if root.dot: Rectangle {
+            width: 8px;
+            height: 8px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 4px;
+            background: root.tone == "r" ? Brand.rec : root.tone == "w" ? Brand.warn : Brand.accent-text;
+        }
+        Text {
+            text: root.label;
+            font-size: 12px;
+            font-weight: 500;
+            color: root.tone == "g" ? Brand.accent-text : root.tone == "r" ? Brand.rec : root.tone == "w" ? Brand.warn : Brand.ink-2;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Avatar inherits Rectangle {
+    in property <string> initials;
+    in property <image> picture;
+    in property <length> size: 26px;
+    in property <length> initials-size: 11px;
+    width: size;
+    height: size;
+    border-radius: size / 2;
+    background: Brand.accent-soft;
+    clip: true;
+    Text {
+        text: root.initials;
+        font-size: root.initials-size;
+        font-weight: 600;
+        color: Brand.accent-text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.picture.width > 0: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.picture;
+        image-fit: cover;
+    }
+}
+
+export component Kbd inherits Rectangle {
+    in property <string> key;
+    in property <string> glyph;
+    height: 21px;
+    width: max(22px, label.preferred-width + 12px);
+    border-radius: Brand.r-sm;
+    background: Brand.oat;
+    Rectangle {
+        x: 1px;
+        y: 1px;
+        width: parent.width - 2px;
+        height: parent.height - 3px;
+        border-radius: Brand.r-sm - 1px;
+        background: Brand.paper;
+        label := Text {
+            visible: root.glyph == "";
+            text: root.key;
+            font-size: 11px;
+            font-weight: 600;
+            color: Brand.ink;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.glyph != "": Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            size: 11px;
+            tint: Brand.ink;
+        }
+    }
+}
+
+export component LineInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> label;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> read-only;
+    in property <length> font-size;
+    in property <int> font-weight;
+    out property <bool> has-focus: input.has-focus;
+    callback accepted();
+    callback edited();
+    callback key-pressed(KeyEvent) -> EventResult;
+    public function select-all() {
+        input.select-all();
+    }
+    min-width: 1px;
+    clip: true;
+    forward-focus: input;
+    input := TextInput {
+        property <length> scroll-x;
+        x: min(0px, max(parent.width - self.width - self.text-cursor-width, self.scroll-x));
+        width: max(parent.width - self.text-cursor-width, self.preferred-width);
+        height: 100%;
+        text <=> root.text;
+        color: Brand.ink;
+        vertical-alignment: center;
+        single-line: true;
+        read-only: root.read-only;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        input-type: root.input-type;
+        text-cursor-width: 2px;
+        selection-background-color: Brand.accent;
+        selection-foreground-color: Brand.accent-ink;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        cursor-position-changed(position) => {
+            if position.x + self.scroll-x < 0px {
+                self.scroll-x = -position.x;
+            } else if position.x + self.scroll-x > parent.width - self.text-cursor-width {
+                self.scroll-x = parent.width - position.x - self.text-cursor-width;
+            }
+        }
+        accepted => { root.accepted(); }
+        edited => { root.edited(); }
+        key-pressed(event) => { root.key-pressed(event) }
+    }
+}
+
+export component Field inherits Rectangle {
+    in property <string> placeholder;
+    in property <bool> password;
+    in-out property <string> text;
+    callback accepted();
+    callback edited();
+    height: 34px;
+    border-radius: Brand.radius;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Brand.accent-text : Brand.oat;
+    background: Brand.straw;
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-label: placeholder;
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        visible: root.text == "";
+        text: root.placeholder;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    input := LineInput {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text <=> root.text;
+        label: root.placeholder;
+        input-type: root.password ? InputType.password : InputType.text;
+        accepted => { root.accepted(); }
+        edited => { root.edited(); }
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback toggled();
+    width: 34px;
+    height: 20px;
+    border-radius: 10px;
+    background: checked ? Brand.accent : Brand.ink-3;
+    opacity: enabled ? 1.0 : 0.5;
+    accessible-role: switch;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-label: label;
+    accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
+    Rectangle {
+        x: root.checked ? 16px : 2px;
+        y: 2px;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        background: white;
+        animate x { duration: 120ms; }
+    }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.checked = !root.checked;
+            root.toggled();
+        }
+    }
+}
+
+export component Heading inherits Text {
+    font-family: Brand.font-display;
+    font-weight: 500;
+    font-size: 34px;
+    letter-spacing: -0.5px;
+    color: Brand.ink;
+    wrap: word-wrap;
+}
+
+export component Subheading inherits Text {
+    font-family: Brand.font-display;
+    font-weight: 500;
+    font-size: 22px;
+    color: Brand.ink;
+    wrap: word-wrap;
+}
+
+export component Muted inherits Text {
+    color: Brand.ink-3;
+    wrap: word-wrap;
+}
+
+export component Divider inherits Rectangle {
+    height: 1px;
+    background: Brand.straw;
+}
+
+export component Thinking inherits HorizontalLayout {
+    in property <string> label;
+    in property <color> tint: Brand.ink-2;
+    property <float> phase: Math.mod(animation-tick() / 1ms, 1200) / 1200;
+    spacing: 9px;
+    alignment: start;
+    accessible-role: text;
+    accessible-label: root.label;
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: center;
+        for index in 3: Rectangle {
+            property <float> wave: Math.mod(root.phase - index * 0.18 + 1, 1);
+            width: 6px;
+            height: 6px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 3px;
+            background: Brand.accent;
+            opacity: 0.25 + 0.75 * (1 - Math.abs(self.wave * 2 - 1));
+        }
+    }
+    if root.label != "": Text {
+        text: root.label;
+        color: root.tint;
+        vertical-alignment: center;
+    }
+}
+
+export struct AnswerLine {
+    text: string,
+    marker: string,
+    depth: int,
+    title: bool,
+    gap: bool,
+}
+
+export global Answer {
+    pure callback lines(string) -> [AnswerLine];
+    callback copy(string) -> bool;
+}
+
+component AnswerRow inherits HorizontalLayout {
+    in property <AnswerLine> line;
+    in property <color> tint;
+    padding-top: root.line.gap ? 10px : 0px;
+    padding-left: root.line.depth * 18px;
+    spacing: 6px;
+    if root.line.marker != "": Text {
+        text: root.line.marker;
+        color: root.tint;
+        vertical-alignment: top;
+    }
+    TextInput {
+        horizontal-stretch: 1;
+        text: root.line.text;
+        read-only: true;
+        single-line: false;
+        wrap: word-wrap;
+        color: root.line.title ? Brand.ink : root.tint;
+        font-weight: root.line.title ? 600 : 400;
+        text-cursor-width: 2px;
+        selection-background-color: Brand.accent;
+        selection-foreground-color: Brand.accent-ink;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.line.text;
+    }
+}
+
+export component AnswerText inherits VerticalLayout {
+    in property <string> text;
+    in property <color> tint: Brand.ink-2;
+    in property <bool> copyable;
+    property <bool> copied;
+    spacing: 8px;
+    changed text => { root.copied = false; }
+    VerticalLayout {
+        spacing: 2px;
+        for line in Answer.lines(root.text): AnswerRow {
+            line: line;
+            tint: root.tint;
+        }
+    }
+    if root.copyable: HorizontalLayout {
+        alignment: start;
+        Btn {
+            label: root.copied ? "Copiado" : "Copiar";
+            kind: "ghost";
+            size: "xs";
+            clicked => { root.copied = Answer.copy(root.text); }
+        }
+    }
+}
+
+export component Loading inherits Rectangle {
+    in property <string> label: "Carregando";
+    height: 40px;
+    HorizontalLayout {
+        alignment: center;
+        Thinking {
+            label: root.label;
+            tint: Brand.ink-3;
+        }
+    }
+}
+
+export component EmptyState inherits VerticalLayout {
+    in property <string> glyph;
+    in property <string> title;
+    in property <string> detail;
+    in property <string> action;
+    in property <bool> action-enabled: true;
+    in property <string> foot;
+    callback act;
+    padding-top: 28px;
+    Rectangle {
+        border-radius: Brand.r-lg;
+        border-width: 1px;
+        border-color: Brand.oat;
+        VerticalLayout {
+            padding-top: 44px;
+            padding-bottom: 40px;
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 6px;
+            alignment: center;
+            HorizontalLayout {
+                alignment: center;
+                padding-bottom: 8px;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 22px;
+                    background: Brand.straw;
+                    Icon {
+                        data: root.glyph;
+                        tint: Brand.ink-2;
+                        size: 18px;
+                    }
+                }
+            }
+            Text {
+                text: root.title;
+                font-family: Brand.font-display;
+                font-size: 22px;
+                font-weight: 500;
+                color: Brand.ink;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if root.detail != "": HorizontalLayout {
+                alignment: center;
+                Text {
+                    max-width: 400px;
+                    text: root.detail;
+                    color: Brand.ink-2;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            if root.action != "": HorizontalLayout {
+                alignment: center;
+                padding-top: 8px;
+                Btn {
+                    label: root.action;
+                    enabled: root.action-enabled;
+                    clicked => { root.act(); }
+                }
+            }
+            if root.foot != "": HorizontalLayout {
+                alignment: center;
+                padding-top: 4px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: Brand.accent;
+                    }
+                }
+                Text {
+                    text: root.foot;
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}
+
+export global Pulse {
+    out property <float> value: 0.55 + 0.45 * (1 - Math.abs(Math.mod(animation-tick() / 1ms, 1400) / 700 - 1));
+}
+
+export component SkeletonBar inherits Rectangle {
+    in property <length> long: 120px;
+    in property <length> thick: 11px;
+    width: root.long;
+    height: root.thick;
+    border-radius: root.thick / 2;
+    background: Brand.straw;
+}
+
+export component SkeletonRows inherits VerticalLayout {
+    in property <int> count: 5;
+    in property <bool> titled: true;
+    in property <bool> dense;
+    padding-top: root.titled ? 24px : 8px;
+    accessible-role: text;
+    accessible-label: "Carregando";
+    if root.titled: HorizontalLayout {
+        alignment: start;
+        padding-bottom: 12px;
+        SkeletonBar { long: 132px; thick: 12px; opacity: Pulse.value; }
+    }
+    for index in root.count: Rectangle {
+        height: root.dense ? 46px : 61px;
+        Rectangle {
+            y: 0;
+            height: 1px;
+            background: Brand.straw;
+        }
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 12px;
+            opacity: Pulse.value;
+            if !root.dense: Rectangle {
+                width: 34px;
+                height: 34px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 9px;
+                background: Brand.straw;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: start;
+                    SkeletonBar { long: Math.mod(index, 3) == 1 ? 180px : Math.mod(index, 3) == 2 ? 300px : 240px; }
+                }
+                if !root.dense: HorizontalLayout {
+                    alignment: start;
+                    SkeletonBar { long: Math.mod(index, 3) == 1 ? 260px : Math.mod(index, 3) == 2 ? 200px : 330px; thick: 9px; }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            SkeletonBar {
+                long: 74px;
+                thick: 9px;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+    }
+}
+
+export component SkeletonNote inherits VerticalLayout {
+    spacing: 14px;
+    alignment: start;
+    opacity: Pulse.value;
+    accessible-role: text;
+    accessible-label: "Carregando a reunião";
+    HorizontalLayout {
+        alignment: start;
+        SkeletonBar { long: 420px; thick: 26px; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        SkeletonBar { long: 110px; thick: 22px; }
+        SkeletonBar { long: 150px; thick: 22px; }
+        SkeletonBar { long: 80px; thick: 22px; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 16px;
+        padding-top: 10px;
+        padding-bottom: 12px;
+        SkeletonBar { long: 54px; thick: 12px; }
+        SkeletonBar { long: 84px; thick: 12px; }
+    }
+    for long[index] in [560px, 640px, 500px, 610px, 420px]: HorizontalLayout {
+        alignment: start;
+        SkeletonBar { long: long; thick: 12px; }
+    }
+    HorizontalLayout {
+        alignment: start;
+        padding-top: 14px;
+        SkeletonBar { long: 150px; thick: 14px; }
+    }
+    for long[index] in [600px, 480px, 540px]: HorizontalLayout {
+        alignment: start;
+        SkeletonBar { long: long; thick: 12px; }
+    }
+}
+
+export component SkeletonSide inherits VerticalLayout {
+    spacing: 16px;
+    padding-left: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    opacity: Pulse.value;
+    for long in [120px, 96px, 144px]: HorizontalLayout {
+        alignment: start;
+        spacing: 9px;
+        SkeletonBar { long: 8px; thick: 8px; y: 2px; }
+        SkeletonBar { long: long; thick: 11px; }
+    }
+}
+
+export component DragStrip inherits TouchArea {
+    callback drag-window();
+    moved => {
+        if self.pressed && (abs(self.mouse-x - self.pressed-x) > 3px || abs(self.mouse-y - self.pressed-y) > 3px) {
+            root.drag-window();
+        }
+    }
+}
+
+export component MenuOption inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: option-touch.has-hover && root.enabled ? Brand.straw : transparent;
+    opacity: root.enabled ? 1.0 : 0.5;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        alignment: start;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            size: 16px;
+            tint: root.danger ? Brand.rec : Brand.ink-2;
+        }
+        Text {
+            text: root.label;
+            font-size: 14px;
+            font-weight: 500;
+            color: root.danger ? Brand.rec : Brand.ink;
+            vertical-alignment: center;
+        }
+    }
+    option-touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}

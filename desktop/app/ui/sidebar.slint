@@ -1,0 +1,577 @@
+import { Scroller } from "scroller.slint";
+import { Brand, FolderLink } from "theme.slint";
+import { Icon, Glyph, Logo } from "icons.slint";
+import { Avatar, DragStrip, Kbd, SkeletonSide } from "widgets.slint";
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <length> glyph-size: 16px;
+    in property <string> count;
+    in property <bool> active;
+    in property <bool> muted;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: active ? Brand.oat : touch.has-hover ? Brand.paper : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-item-selected: active;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        if root.glyph != "": Rectangle {
+            width: 16px;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                data: root.glyph;
+                size: root.glyph-size;
+                tint: root.active ? Brand.ink : root.muted ? Brand.ink-3 : Brand.ink-2;
+            }
+        }
+        Text {
+            text: root.label;
+            horizontal-stretch: 1;
+            font-weight: 500;
+            color: root.active ? Brand.ink : root.muted ? Brand.ink-3 : Brand.ink-2;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.count != "": Text {
+            text: root.count;
+            font-size: 12px;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component SideCaption inherits Rectangle {
+    in property <string> text;
+    height: 36px;
+    Text {
+        x: 8px;
+        y: parent.height - self.height - 4px;
+        text: root.text;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.66px;
+        color: Brand.ink-3;
+    }
+}
+
+component SideCaptionAdd inherits Rectangle {
+    in property <string> text;
+    in property <string> action;
+    callback clicked();
+    height: 36px;
+    Text {
+        x: 8px;
+        y: parent.height - self.height - 4px;
+        text: root.text;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.66px;
+        color: Brand.ink-3;
+    }
+    Rectangle {
+        x: parent.width - self.width;
+        y: parent.height - self.height;
+        width: 24px;
+        height: 24px;
+        border-radius: Brand.r-sm;
+        background: add-touch.has-hover ? Brand.paper : transparent;
+        accessible-role: button;
+        accessible-label: root.action;
+        accessible-action-default => { root.clicked(); }
+        Icon {
+            data: Glyph.plus;
+            size: 14px;
+            tint: add-touch.has-hover ? Brand.ink : Brand.ink-2;
+        }
+        add-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+component SearchButton inherits Rectangle {
+    in property <string> shortcut;
+    callback clicked();
+    height: 34px;
+    border-radius: Brand.radius;
+    background: Brand.paper;
+    border-width: touch.has-hover ? 2px : 1px;
+    border-color: Brand.oat;
+    accessible-role: button;
+    accessible-label: "Buscar em notas e transcrições";
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 6px;
+        spacing: 9px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.search;
+            tint: Brand.ink-3;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: "Buscar";
+            font-weight: 500;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Kbd {
+            y: (parent.height - self.height) / 2;
+            key: root.shortcut;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component FootButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> active;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: active ? Brand.oat : touch.has-hover ? Brand.paper : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-item-selected: active;
+    accessible-action-default => { root.clicked(); }
+    Icon {
+        x: 8px;
+        y: 8px;
+        data: root.glyph;
+        tint: root.active || touch.has-hover ? Brand.ink : Brand.ink-2;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tooltip {
+        Rectangle {
+            background: Brand.ink;
+            border-radius: Brand.r-sm;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-top: 4px;
+                padding-bottom: 4px;
+                Text {
+                    text: root.label;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: Brand.paper;
+                }
+            }
+        }
+    }
+}
+
+component AccountMenuItem inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            tint: Brand.rec;
+        }
+        Text {
+            text: root.label;
+            horizontal-stretch: 1;
+            font-weight: 500;
+            color: Brand.rec;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Account inherits Rectangle {
+    in property <string> user-name;
+    in property <string> user-email;
+    in property <string> user-initials;
+    in property <image> user-picture;
+    callback sign-out();
+    property <length> menu-height: 106px;
+    height: 40px;
+    border-radius: Brand.r-sm;
+    background: touch.has-hover || menu.is-open ? Brand.paper : transparent;
+    accessible-role: button;
+    accessible-label: "Conta: " + root.user-name;
+    accessible-expandable: true;
+    accessible-expanded: menu.is-open;
+    accessible-action-default => { menu.show(); }
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 6px;
+        spacing: 9px;
+        Avatar {
+            y: (parent.height - self.height) / 2;
+            initials: root.user-initials;
+            picture: root.user-picture;
+        }
+        Text {
+            text: root.user-name;
+            horizontal-stretch: 1;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: menu.is-open ? Glyph.chevron-up : Glyph.chevron-down;
+            size: 14px;
+            tint: Brand.ink-3;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { menu.show(); }
+    }
+    menu := PopupWindow {
+        x: 2px;
+        y: -root.menu-height - 8px;
+        width: root.width + 6px;
+        height: root.menu-height;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-color: Brand.shadow;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                VerticalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 8px;
+                    padding-bottom: 6px;
+                    Text {
+                        text: root.user-name;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        overflow: elide;
+                    }
+                    if root.user-email != "" && root.user-email != root.user-name: Text {
+                        text: root.user-email;
+                        font-size: 13px;
+                        color: Brand.ink-3;
+                        overflow: elide;
+                    }
+                }
+                Rectangle {
+                    height: 9px;
+                    Rectangle {
+                        x: 2px;
+                        y: 4px;
+                        width: parent.width - 4px;
+                        height: 1px;
+                        background: Brand.straw;
+                    }
+                }
+                AccountMenuItem {
+                    label: "Sair";
+                    glyph: Glyph.sign-out;
+                    clicked => {
+                        root.sign-out();
+                        menu.close();
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <length> top-inset;
+    in property <string> page;
+    in property <string> page-arg;
+    in property <string> user-name;
+    in property <string> user-email;
+    in property <string> user-initials;
+    in property <image> user-picture;
+    in property <int> shared-count: -1;
+    in property <[FolderLink]> folders;
+    in property <[FolderLink]> other-folders;
+    in-out property <bool> others-open;
+    in property <[FolderLink]> personal-folders;
+    in property <[FolderLink]> other-personal-folders;
+    in-out property <bool> personal-open;
+    in property <bool> folders-loaded;
+    in property <bool> folders-failed;
+    in property <bool> admin;
+    in property <string> search-shortcut: "⌘K";
+    callback navigate(string, string);
+    callback open-site(string);
+    callback open-search();
+    callback new-folder();
+    callback sign-out();
+    callback drag-window();
+    property <bool> list-above: list.content-y < -1px;
+    property <bool> list-below: list.visible-height - list.content-y < list.content-height - 1px;
+    width: Brand.side-width;
+    background: Brand.straw;
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Brand.oat;
+    }
+    VerticalLayout {
+        padding-top: 14px + root.top-inset;
+        padding-left: 10px;
+        padding-right: 11px;
+        padding-bottom: 12px;
+        Rectangle {
+            height: 42px;
+            accessible-role: button;
+            accessible-label: "ZumZum, início";
+            accessible-action-default => { root.navigate("inicio", ""); }
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-top: 4px;
+                padding-bottom: 14px;
+                spacing: 8px;
+                Logo { size: 24px; }
+                VerticalLayout {
+                    padding-top: brand-name.font-size * 0.21;
+                    brand-name := Text {
+                        text: "ZumZum";
+                        font-family: Brand.font-display;
+                        font-size: 21px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.navigate("inicio", ""); }
+            }
+        }
+        SearchButton {
+            shortcut: root.search-shortcut;
+            clicked => { root.open-search(); }
+        }
+        Rectangle { height: 10px; }
+        Rectangle {
+            vertical-stretch: 1;
+            list := Scroller {
+                width: parent.width;
+                height: parent.height;
+                vertical-scrollbar-policy: always-off;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 2px;
+                    NavItem {
+                        label: "Início";
+                        glyph: Glyph.home;
+                        active: root.page == "inicio";
+                        clicked => { root.navigate("inicio", ""); }
+                    }
+                    NavItem {
+                        label: "Compartilhadas comigo";
+                        glyph: Glyph.inbox;
+                        count: root.shared-count >= 0 ? root.shared-count : "";
+                        active: root.page == "compartilhadas";
+                        clicked => { root.navigate("compartilhadas", ""); }
+                    }
+                    NavItem {
+                        label: "Minhas tarefas";
+                        glyph: Glyph.tasks;
+                        active: root.page == "tarefas";
+                        clicked => { root.navigate("tarefas", ""); }
+                    }
+                    NavItem {
+                        label: "Ditado";
+                        glyph: Glyph.mic;
+                        active: root.page == "ditado";
+                        clicked => { root.navigate("ditado", ""); }
+                    }
+                    SideCaptionAdd {
+                        text: "PASTAS";
+                        action: "Nova pasta";
+                        clicked => { root.new-folder(); }
+                    }
+                    for folder in root.personal-folders: NavItem {
+                        label: folder.name;
+                        glyph: Glyph.folder;
+                        glyph-size: 14px;
+                        count: folder.count;
+                        active: root.page == "pasta" && root.page-arg == folder.id;
+                        clicked => { root.navigate("pasta", folder.id); }
+                    }
+                    if root.personal-open: VerticalLayout {
+                        spacing: 2px;
+                        for folder in root.other-personal-folders: NavItem {
+                            label: folder.name;
+                            glyph: Glyph.folder;
+                            glyph-size: 14px;
+                            count: folder.count;
+                            active: root.page == "pasta" && root.page-arg == folder.id;
+                            clicked => { root.navigate("pasta", folder.id); }
+                        }
+                    }
+                    if root.other-personal-folders.length > 0: NavItem {
+                        label: root.personal-open ? "Mostrar menos" : root.other-personal-folders.length == 1 ? "Mais 1 pasta" : "Mais \{root.other-personal-folders.length} pastas";
+                        glyph: root.personal-open ? Glyph.chevron-up : Glyph.chevron-down;
+                        glyph-size: 14px;
+                        muted: true;
+                        accessible-expandable: true;
+                        accessible-expanded: root.personal-open;
+                        clicked => { root.personal-open = !root.personal-open; }
+                    }
+                    SideCaption { text: "TIMES"; }
+                    if !root.folders-loaded && !root.folders-failed: SkeletonSide { }
+                    if root.folders-failed && root.folders.length == 0: HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        Text {
+                            text: "Não consegui ler seus times agora.";
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if root.folders-loaded && root.folders.length == 0: HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        Text {
+                            text: "Você ainda não está em nenhum time.";
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                    for folder in root.folders: NavItem {
+                        label: folder.name;
+                        glyph: Glyph.people;
+                        glyph-size: 14px;
+                        count: folder.count;
+                        active: root.page == "time" && root.page-arg == folder.id;
+                        clicked => { root.navigate("time", folder.id); }
+                    }
+                    if root.others-open: VerticalLayout {
+                        spacing: 2px;
+                        for folder in root.other-folders: NavItem {
+                            label: folder.name;
+                            glyph: Glyph.people;
+                            glyph-size: 14px;
+                            count: folder.count;
+                            active: root.page == "time" && root.page-arg == folder.id;
+                            clicked => { root.navigate("time", folder.id); }
+                        }
+                    }
+                    if root.other-folders.length > 0: NavItem {
+                        label: root.others-open ? "Mostrar menos" : root.other-folders.length == 1 ? "Mais 1 time" : "Mais \{root.other-folders.length} times";
+                        glyph: root.others-open ? Glyph.chevron-up : Glyph.chevron-down;
+                        glyph-size: 14px;
+                        muted: true;
+                        accessible-expandable: true;
+                        accessible-expanded: root.others-open;
+                        clicked => { root.others-open = !root.others-open; }
+                    }
+                    if root.admin: NavItem {
+                        label: "Gerenciar times";
+                        muted: root.page != "times";
+                        active: root.page == "times";
+                        clicked => { root.navigate("times", ""); }
+                    }
+                }
+            }
+            if root.list-above: Rectangle {
+                y: 0;
+                height: 48px;
+                background: @linear-gradient(0deg, Brand.straw.transparentize(100%) 0%, Brand.straw 70%);
+            }
+            if root.list-below: Rectangle {
+                y: parent.height - self.height;
+                height: 48px;
+                background: @linear-gradient(180deg, Brand.straw.transparentize(100%) 0%, Brand.straw 70%);
+            }
+        }
+        HorizontalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            spacing: 2px;
+            alignment: start;
+            FootButton {
+                glyph: Glyph.notes;
+                label: "Modelos de nota";
+                clicked => { root.navigate("modelos", ""); }
+            }
+            FootButton {
+                glyph: Glyph.settings;
+                label: "Configurações";
+                clicked => { root.navigate("configuracoes", ""); }
+            }
+            FootButton {
+                glyph: Glyph.trash;
+                label: "Lixeira";
+                active: root.page == "lixeira";
+                clicked => { root.navigate("lixeira", ""); }
+            }
+            FootButton {
+                glyph: Glyph.help;
+                label: "Como o ZumZum funciona";
+                clicked => { root.open-site("/?tour=1"); }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Brand.oat;
+        }
+        Rectangle { height: 8px; }
+        Account {
+            user-name: root.user-name;
+            user-email: root.user-email;
+            user-initials: root.user-initials;
+            user-picture: root.user-picture;
+            sign-out => { root.sign-out(); }
+        }
+    }
+    if root.top-inset > 0: DragStrip {
+        y: 0;
+        height: root.top-inset + 8px;
+        drag-window => { root.drag-window(); }
+    }
+}

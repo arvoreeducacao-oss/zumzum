@@ -1,0 +1,56 @@
+export struct AssistantRow {
+    id: string,
+    name: string,
+    detail: string,
+    by-login: bool,
+    end-to-end: bool,
+}
+
+export struct ConnectorAsk {
+    id: string,
+    title: string,
+    host: string,
+    code: string,
+}
+
+export global AssistantSettings {
+    in property <bool> loading;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <string> error;
+    in property <string> status-label;
+    in property <bool> has-rows;
+    in property <string> endpoint;
+    in property <string> token-command;
+    in property <string> config;
+    in property <string> fresh-token;
+    in property <[AssistantRow]> rows;
+    in property <bool> creating;
+    in property <string> copied;
+    in property <bool> copy-failed;
+    in-out property <bool> more-open;
+    in-out property <string> label;
+    in property <[AssistantRow]> local-rows;
+    in property <bool> has-local-rows;
+    in property <string> local-command;
+    in property <string> local-config;
+    in property <bool> local-fresh;
+    in property <string> local-error;
+    in-out property <string> local-label;
+    in property <[ConnectorAsk]> requests;
+    in property <bool> has-requests;
+    in property <string> answering;
+    in property <string> request-error;
+    callback copy(string);
+    callback create();
+    callback remove(string);
+    callback retry();
+    callback create-local();
+    callback remove-local(string);
+    callback approve(string);
+    callback deny(string);
+
+    public pure function copy-label(key: string) -> string {
+        return root.copied != key ? "Copiar" : root.copy-failed ? "Não consegui copiar" : "Copiado";
+    }
+}

@@ -1,0 +1,2602 @@
+import { Scroller } from "../scroller.slint";
+import { Brand, FaceAvatar, Organization } from "../theme.slint";
+import { Btn, Chip, Avatar, IconBtn, Field, LineInput, EmptyState, SkeletonNote, SkeletonRows, Thinking, DragStrip, MenuOption } from "../widgets.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { FaceDot, PeopleStack } from "../pages/meetings.slint";
+import { NoteSection, ThermoGroup, ProgressRow, TaskRow, TranscriptRow, PersonRow, SpeakerRow, VoiceExcerptRow, PeopleRow, ChoiceRow, ParticipantRow, ContentNav, LinkText, Notice, Dialog, TaskLine, TranscriptLine, Select, AskBar, AskTurn, ShotRow, ShotThumb, ShotChip, ResumeMark } from "kit.slint";
+import { FolderChip, FolderPicker } from "folders.slint";
+import { RecordingState, LivePanel, RecordingDock, OfflineCopy } from "recording-dock.slint";
+import { NotesEditor, NotesFormat } from "notes-editor.slint";
+
+export global NoteState {
+    in property <string> id;
+    in property <bool> loading;
+    in property <string> load-error;
+    in property <string> waiting-title;
+    in property <string> waiting-detail;
+    in property <string> waiting-checked;
+    in property <bool> waiting-busy;
+    in property <string> crumb-label;
+    in property <string> crumb-page;
+    in property <string> crumb-arg;
+    in-out property <string> title;
+    in property <bool> owner;
+    in property <bool> can-edit;
+    in property <bool> can-share;
+    in property <bool> can-continue;
+    in property <bool> app-recording;
+    in property <bool> in-trash;
+    in property <string> shared-by;
+    in property <string> started-label;
+    in property <[ParticipantRow]> participants;
+    in property <[FaceAvatar]> participant-faces;
+    in property <int> participant-rest;
+    in property <bool> can-edit-participants;
+    in property <string> folder-label: "Pasta";
+    in property <string> folder-hint;
+    in property <bool> folder-held;
+    in-out property <string> participant-query;
+    in property <[PeopleRow]> participant-suggestions;
+    in property <string> participant-typed-email;
+    in property <string> participant-note;
+    in property <string> participant-error;
+    in property <bool> participant-busy;
+    in property <[PersonRow]> audience;
+    in property <int> audience-extra;
+    in property <string> state;
+    in property <string> ended-reason;
+    in property <string> progress-title;
+    in property <string> progress-detail;
+    in property <[ProgressRow]> progress;
+    in-out property <bool> progress-retry;
+    in property <int> inactivity-minutes;
+    in property <string> failure-title;
+    in property <string> failure-detail;
+    in property <bool> failure-retry;
+    in property <string> summary;
+    in property <string> thermometer-level;
+    in property <string> thermometer-label;
+    in property <string> thermometer-reason;
+    in property <[ThermoGroup]> thermometer-groups;
+    in property <[NoteSection]> sections;
+    in property <[TaskRow]> tasks;
+    in property <bool> has-generated;
+    in property <string> my-notes;
+    in-out property <bool> showing-notes;
+    in property <bool> can-read-transcript;
+    in property <bool> sealed;
+    in property <string> transcript-blocked;
+    in property <int> pending-chunks;
+    in property <[TranscriptRow]> lines;
+    in property <[FaceAvatar]> speaker-faces;
+    in property <int> speaker-rest;
+    in property <[ShotRow]> shots;
+    in-out property <int> open-shot: -1;
+    in property <image> open-picture;
+    in property <bool> open-loading;
+    in property <[ChoiceRow]> templates;
+    in property <int> template-index;
+    in property <bool> busy;
+    in property <string> error;
+    in property <string> panel-error;
+    in property <string> copied;
+    in-out property <string> panel;
+    in-out property <bool> confirming-delete;
+    in-out property <bool> sharing;
+    in property <[ChoiceRow]> share-folders;
+    in-out property <string> share-visibility;
+    in-out property <int> share-folder-index;
+    in property <string> share-link;
+    in property <string> share-error;
+    in property <bool> share-saving;
+    in property <bool> share-people-available;
+    in property <bool> share-add-only;
+    in property <string> share-description;
+    in property <int> share-locked;
+    in property <[PeopleRow]> share-people;
+    in-out property <string> share-query;
+    in property <[PeopleRow]> share-suggestions;
+    in property <bool> share-searched;
+    in-out property <bool> follow-up-open;
+    in property <bool> follow-up-busy;
+    in property <string> follow-up-subject;
+    in property <string> follow-up-body;
+    in property <string> follow-up-error;
+    in property <bool> follow-up-copied;
+    in property <[AskTurn]> ask-turns;
+    in property <bool> ask-busy;
+    in property <[ChoiceRow]> recipes;
+    in-out property <string> ask-question;
+    in-out property <string> ask-notice;
+    in property <[SpeakerRow]> speakers;
+    in property <bool> can-name-speakers;
+    in property <int> unnamed-speakers;
+    in property <bool> notes-renamed;
+    in-out property <string> naming;
+    in-out property <bool> naming-outside;
+    in-out property <string> naming-query;
+    in-out property <string> naming-name;
+    in-out property <string> naming-email;
+    in property <[PeopleRow]> naming-people;
+    in property <[SpeakerRow]> naming-voices;
+    in-out property <string> naming-merge;
+    in property <string> naming-merge-kept;
+    in property <bool> naming-searched;
+    in property <bool> naming-busy;
+    in property <string> naming-error;
+    in property <bool> naming-searching;
+    in property <bool> naming-loading;
+    in property <bool> naming-failed;
+    in property <string> naming-source;
+    in property <string> naming-window;
+    in property <int> naming-line-count;
+    in property <string> naming-first-key;
+    in property <[VoiceExcerptRow]> naming-excerpts;
+    in property <int> naming-repeats;
+    in property <string> naming-repeats-from;
+    in property <[PeopleRow]> naming-invitees;
+    in-out property <bool> naming-dropping;
+    in-out property <string> focus-line;
+    callback rename(string);
+    callback continue-recording();
+    callback copy();
+    callback copy-transcript();
+    callback trash();
+    callback restore();
+    callback pick-template(int);
+    callback regenerate();
+    callback toggle-task(TaskRow);
+    callback save-share();
+    callback open-share();
+    callback search-share-people(string);
+    callback add-share-person(int);
+    callback remove-share-person(int);
+    callback copy-link();
+    callback write-follow-up();
+    callback copy-follow-up();
+    callback ask(string);
+    callback clear-conversation();
+    callback save-recipe(string);
+    callback load-recipes();
+    callback retry-load();
+    callback retry-transcription();
+    callback pick-speaker(string);
+    callback search-people(string);
+    callback choose-person(string);
+    callback save-outside();
+    callback ask-merge(string);
+    callback merge-speaker();
+    callback close-naming();
+    callback drop-repeats();
+    callback choose-invitee(int);
+    callback regenerate-after-rename();
+    callback show-shot(int);
+    callback search-participants(string);
+    callback add-participant(string, string);
+    callback remove-participant(string);
+}
+
+component SectionTitle inherits Text {
+    font-weight: 600;
+    color: Brand.ink;
+}
+
+component ThermometerDot inherits Rectangle {
+    in property <string> level;
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background: level == "risk" ? Brand.rec : level == "attention" ? Brand.warn : Brand.lake;
+}
+
+component ThermometerBlock inherits Rectangle {
+    height: thermo.preferred-height;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: Brand.paper;
+    accessible-role: AccessibleRole.text;
+    accessible-label: "Termômetro: " + NoteState.thermometer-label + ". " + NoteState.thermometer-reason;
+    thermo := VerticalLayout {
+        padding: 12px;
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                ThermometerDot { level: NoteState.thermometer-level; }
+            }
+            SectionTitle { text: "Termômetro:"; }
+            Text {
+                text: NoteState.thermometer-label;
+                font-weight: 600;
+                color: NoteState.thermometer-level == "risk" ? Brand.rec : NoteState.thermometer-level == "attention" ? Brand.warn : Brand.lake;
+            }
+        }
+        if NoteState.thermometer-reason != "": Text {
+            text: NoteState.thermometer-reason;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+        for group in NoteState.thermometer-groups: VerticalLayout {
+            padding-top: 6px;
+            spacing: 2px;
+            Text {
+                text: group.title;
+                font-size: 12px;
+                font-weight: 600;
+                color: Brand.ink-3;
+            }
+            for item in group.items: HorizontalLayout {
+                spacing: 8px;
+                padding-left: 6px;
+                Text {
+                    text: "•";
+                    color: Brand.ink-3;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: item;
+                    color: Brand.ink-2;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+export component NoteNotice inherits Rectangle {
+    in property <string> tone;
+    in property <string> mark;
+    in property <string> icon;
+    in property <string> title;
+    in property <string> detail;
+    in property <[ProgressRow]> steps;
+    in property <string> foot;
+    in property <string> action;
+    in property <bool> action-enabled: true;
+    callback act;
+    property <color> tint: root.tone == "error" ? Brand.rec : root.tone == "ok" ? Brand.accent-text : root.tone == "info" ? Brand.ink-2 : Brand.warn;
+    property <float> phase: Math.mod(animation-tick() / 1ms, 1600) / 1600;
+    height: max(58px, row.preferred-height);
+    border-radius: Brand.radius;
+    background: root.tone == "error" ? Brand.rec-soft : root.tone == "ok" ? Brand.accent-soft : root.tone == "info" ? Brand.straw : Brand.warn-soft;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.detail == "" ? root.title : root.title + ". " + root.detail;
+    row := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 34px;
+            if root.mark == "": Icon {
+                data: root.icon != "" ? root.icon : root.tone == "ok" ? Glyph.check : root.tone == "error" ? Glyph.error : Glyph.warn;
+                size: 16px;
+                tint: root.tint;
+            }
+            if root.mark == "dots": HorizontalLayout {
+                spacing: 3px;
+                alignment: center;
+                for index in 3: Rectangle {
+                    property <float> wave: Math.mod(root.phase * 1.33 - index * 0.15 + 1, 1);
+                    width: 5px;
+                    height: 5px;
+                    y: (parent.height - self.height) / 2;
+                    border-radius: 2.5px;
+                    background: root.tint;
+                    opacity: 0.25 + 0.75 * (1 - Math.abs(self.wave * 2 - 1));
+                }
+            }
+            if root.mark == "rec": Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Brand.rec;
+                opacity: 0.45 + 0.55 * (1 - Math.abs(root.phase * 2 - 1));
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.title;
+                font-size: 13px;
+                font-weight: 600;
+                color: root.tint;
+                wrap: word-wrap;
+            }
+            if root.detail != "": Text {
+                text: root.detail;
+                font-size: 13px;
+                color: root.tint;
+                wrap: word-wrap;
+            }
+            if root.steps.length > 0: HorizontalLayout {
+                padding-top: 8px;
+                spacing: 14px;
+                alignment: start;
+                for step in root.steps: HorizontalLayout {
+                    spacing: 6px;
+                    accessible-role: AccessibleRole.text;
+                    accessible-label: step.label + (step.state == "done" ? " (feito)" : step.state == "now" ? " (agora)" : " (depois)");
+                    Rectangle {
+                        width: 12px;
+                        height: 12px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px;
+                        border-width: 1.5px;
+                        border-color: step.state == "next" ? Brand.ink-3 : step.state == "done" ? Brand.accent : Brand.accent-text;
+                        background: step.state == "done" ? Brand.accent : transparent;
+                        if step.state == "done": Icon {
+                            data: Glyph.check;
+                            size: 8px;
+                            tint: Brand.accent-ink;
+                        }
+                        if step.state == "now": Rectangle {
+                            width: 5px;
+                            height: 5px;
+                            border-radius: 2.5px;
+                            background: Brand.accent-text;
+                        }
+                    }
+                    Text {
+                        text: step.label;
+                        font-size: 12px;
+                        font-weight: step.state == "now" ? 600 : 400;
+                        color: step.state == "now" ? Brand.ink : step.state == "done" ? Brand.ink-2 : Brand.ink-3;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            if root.foot != "": VerticalLayout {
+                padding-top: 6px;
+                Text {
+                    text: root.foot;
+                    font-size: 12px;
+                    color: Brand.ink-3;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Btn {
+                label: root.action;
+                enabled: root.action-enabled;
+                clicked => { root.act(); }
+            }
+        }
+    }
+}
+
+component Segmented inherits Rectangle {
+    in property <[string]> labels;
+    in property <int> current;
+    in property <string> label;
+    callback picked(int);
+    height: 36px;
+    width: segments.preferred-width + 6px;
+    border-radius: Brand.radius;
+    background: Brand.straw;
+    accessible-role: tab-list;
+    accessible-label: root.label;
+    segments := HorizontalLayout {
+        x: 3px;
+        y: 3px;
+        height: 30px;
+        spacing: 2px;
+        for label[index] in root.labels: Rectangle {
+            width: segment-text.preferred-width + 32px;
+            border-radius: 7px;
+            background: index == root.current ? Brand.paper : transparent;
+            border-width: index == root.current ? 1px : 0px;
+            border-color: Brand.oat;
+            drop-shadow-blur: index == root.current ? 2px : 0px;
+            drop-shadow-offset-y: 1px;
+            drop-shadow-color: Brand.shadow;
+            accessible-role: tab;
+            accessible-label: label;
+            accessible-item-selected: index == root.current;
+            accessible-action-default => { root.picked(index); }
+            segment-text := Text {
+                text: label;
+                font-size: 14px;
+                font-weight: 500;
+                color: index == root.current ? Brand.ink : Brand.ink-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.picked(index); }
+            }
+        }
+    }
+}
+
+export component MoreMenu inherits Rectangle {
+    in property <string> copy-label;
+    in property <bool> can-copy;
+    in property <bool> copied;
+    in property <bool> can-delete;
+    in property <bool> delete-blocked;
+    callback copy();
+    callback remove();
+    changed copied => {
+        if !self.copied {
+            menu.close();
+        }
+    }
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background: more-touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: "Mais opções";
+    accessible-action-default => { menu.show(); }
+    for index in 3: Rectangle {
+        x: 11px + index * 4.5px;
+        y: 15.5px;
+        width: 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: more-touch.has-hover ? Brand.ink : Brand.ink-2;
+    }
+    more-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { menu.show(); }
+    }
+    menu := PopupWindow {
+        x: root.width - 240px;
+        y: root.height + 4px;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                MenuOption {
+                    glyph: Glyph.copy;
+                    label: root.copied ? "Copiado" : root.copy-label;
+                    enabled: root.can-copy;
+                    clicked => { root.copy(); }
+                }
+                if root.can-delete: Rectangle {
+                    height: 9px;
+                    Rectangle {
+                        x: 2px;
+                        y: 4px;
+                        width: parent.width - 4px;
+                        height: 1px;
+                        background: Brand.straw;
+                    }
+                }
+                if root.can-delete: MenuOption {
+                    glyph: Glyph.trash;
+                    label: "Excluir";
+                    danger: true;
+                    enabled: !root.delete-blocked;
+                    clicked => {
+                        root.remove();
+                        menu.close();
+                    }
+                }
+                if root.can-delete && root.delete-blocked: Text {
+                    x: 8px;
+                    text: "Pare a gravação antes de excluir";
+                    font-size: 12px;
+                    color: Brand.ink-3;
+                }
+            }
+        }
+    }
+}
+
+component ParticipantLine inherits HorizontalLayout {
+    in property <ParticipantRow> person;
+    in property <bool> removable;
+    in property <bool> busy;
+    callback remove();
+    padding-left: 8px;
+    padding-right: 4px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    spacing: 10px;
+    min-height: 40px;
+    VerticalLayout {
+        alignment: center;
+        FaceDot {
+            initials: root.person.initials;
+            tone: root.person.tone;
+            picture: root.person.picture;
+            size: 26px;
+            font: 10px;
+            weight: 600;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text {
+            text: root.person.name;
+            font-weight: 500;
+            color: Brand.ink;
+            overflow: elide;
+        }
+        if root.person.email != "": Text {
+            text: root.person.email;
+            font-size: 12px;
+            color: Brand.ink-3;
+            overflow: elide;
+        }
+        if root.person.received != "": Text {
+            text: root.person.received;
+            font-size: 12px;
+            color: Brand.ink-3;
+            overflow: elide;
+        }
+    }
+    if root.person.recorded: Text {
+        text: "gravou";
+        font-size: 12px;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+    }
+    if root.person.added: Text {
+        text: "adicionada";
+        font-size: 12px;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+    }
+    if root.removable: Rectangle {
+        width: 26px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 26px;
+                border-radius: 6px;
+                background: drop-touch.has-hover && !root.busy ? Brand.straw : transparent;
+                opacity: root.busy ? 0.5 : 1;
+                accessible-role: button;
+                accessible-label: "Tirar " + root.person.name + " da lista";
+                accessible-enabled: !root.busy;
+                accessible-action-default => { if !root.busy { root.remove(); } }
+                Icon {
+                    data: Glyph.close;
+                    size: 14px;
+                    tint: drop-touch.has-hover ? Brand.ink : Brand.ink-3;
+                }
+                drop-touch := TouchArea {
+                    enabled: !root.busy;
+                    mouse-cursor: pointer;
+                    clicked => { root.remove(); }
+                }
+            }
+        }
+    }
+}
+
+component ParticipantPick inherits Rectangle {
+    in property <string> name;
+    in property <string> email;
+    in property <string> initials;
+    in property <string> tone;
+    in property <image> picture;
+    in property <bool> typed;
+    in property <bool> busy;
+    callback picked();
+    height: pick-row.preferred-height;
+    border-radius: 6px;
+    background: pick-touch.has-hover && !root.busy ? Brand.straw : transparent;
+    opacity: root.busy ? 0.5 : 1;
+    accessible-role: button;
+    accessible-label: root.typed ? "Adicionar " + root.email : "Adicionar " + root.name;
+    accessible-enabled: !root.busy;
+    accessible-action-default => { if !root.busy { root.picked(); } }
+    pick-touch := TouchArea {
+        enabled: !root.busy;
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+    pick-row := HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 10px;
+        min-height: 40px;
+        if !root.typed: VerticalLayout {
+            alignment: center;
+            FaceDot {
+                initials: root.initials;
+                tone: root.tone;
+                picture: root.picture;
+                size: 26px;
+                font: 10px;
+                weight: 600;
+            }
+        }
+        if root.typed: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: Brand.straw;
+                Icon {
+                    data: Glyph.plus;
+                    size: 14px;
+                    tint: Brand.ink-2;
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.typed ? "Adicionar " + root.email : root.name;
+                font-weight: 500;
+                color: Brand.ink;
+                overflow: elide;
+            }
+            if !root.typed: Text {
+                text: root.email;
+                font-size: 12px;
+                color: Brand.ink-3;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+export component ParticipantsPill inherits Rectangle {
+    in property <[ParticipantRow]> people;
+    in property <[FaceAvatar]> faces;
+    in property <int> rest;
+    in property <bool> upcoming;
+    in property <bool> live;
+    in property <bool> can-manage;
+    in-out property <string> query;
+    in property <[PeopleRow]> suggestions;
+    in property <string> typed-email;
+    in property <string> search-note;
+    in property <string> manage-error;
+    in property <bool> busy;
+    in property <length> bottom-edge;
+    callback search(string);
+    callback add(string, string);
+    callback remove(string);
+    property <length> list-room: max(200px, root.bottom-edge - root.absolute-position.y - root.height - 20px);
+    property <string> caption: root.live ? (root.people.length == 1 ? "1 PESSOA NA REUNIÃO" : root.people.length + " PESSOAS NA REUNIÃO") : root.upcoming ? (root.people.length == 1 ? "1 PESSOA VAI PARTICIPAR" : root.people.length + " PESSOAS VÃO PARTICIPAR") : (root.people.length == 1 ? "1 PESSOA PARTICIPOU" : root.people.length + " PESSOAS PARTICIPARAM");
+    height: 34px;
+    width: pill-row.preferred-width + 12px;
+    border-radius: 17px;
+    background: pill-touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: (root.live ? "Quem está na reunião: " : root.upcoming ? "Quem vai participar: " : "Quem participou: ") + root.caption.to-lowercase();
+    accessible-action-default => { list.show(); }
+    pill-row := HorizontalLayout {
+        x: 4px;
+        spacing: 6px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            PeopleStack {
+                people: root.faces;
+                rest: root.rest;
+                backdrop: pill-touch.has-hover ? Brand.straw : Brand.paper;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: Glyph.chevron-down;
+                size: 14px;
+                tint: Brand.ink-2;
+            }
+        }
+    }
+    pill-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { list.show(); }
+    }
+    list := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: 320px;
+        property <bool> crowded;
+        height: min(frame.preferred-height, root.list-room);
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            frame := VerticalLayout {
+                padding: 6px;
+                spacing: 2px;
+                init => { list.crowded = self.preferred-height > root.list-room; }
+                changed preferred-height => { list.crowded = self.preferred-height > root.list-room; }
+                HorizontalLayout {
+                    vertical-stretch: 0;
+                    padding-left: 8px;
+                    padding-top: 4px;
+                    padding-bottom: 4px;
+                    Text {
+                        text: root.caption;
+                        font-size: 11px;
+                        font-weight: 600;
+                        letter-spacing: 0.66px;
+                        color: Brand.ink-3;
+                    }
+                }
+                Scroller {
+                    vertical-stretch: 1;
+                    min-height: min(people-column.preferred-height, 84px);
+                    preferred-height: people-column.preferred-height;
+                    people-column := VerticalLayout {
+                        spacing: 2px;
+                        padding-right: list.crowded ? 12px : 0px;
+                        for person in root.people: ParticipantLine {
+                            person: person;
+                            removable: root.can-manage && (person.added || person.invited) && person.email != "";
+                            busy: root.busy;
+                            remove => { root.remove(person.email); }
+                        }
+                    }
+                }
+                if root.can-manage: VerticalLayout {
+                    vertical-stretch: 0;
+                    spacing: 2px;
+                    Rectangle {
+                        height: 9px;
+                        Rectangle {
+                            y: 4px;
+                            height: 1px;
+                            background: Brand.straw;
+                        }
+                    }
+                    Rectangle {
+                        height: 36px;
+                        border-radius: 6px;
+                        border-width: 1px;
+                        border-color: add-input.has-focus ? Brand.accent-text : Brand.oat;
+                        background: Brand.paper;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    data: Glyph.plus;
+                                    size: 14px;
+                                    tint: Brand.ink-3;
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                add-input := LineInput {
+                                    width: 100%;
+                                    height: 100%;
+                                    text <=> root.query;
+                                    label: "Adicionar pessoa pelo nome ou e-mail";
+                                    font-size: 13px;
+                                    read-only: root.busy;
+                                    edited => { root.search(self.text); }
+                                    accepted => {
+                                        if root.suggestions.length > 0 {
+                                            root.add(root.suggestions[0].email, root.suggestions[0].name);
+                                        } else if root.typed-email != "" {
+                                            root.add(root.typed-email, "");
+                                        }
+                                    }
+                                    key-pressed(event) => {
+                                        if event.text == Key.Escape && root.query != "" {
+                                            root.query = "";
+                                            root.search("");
+                                            return accept;
+                                        }
+                                        return reject;
+                                    }
+                                }
+                                if root.query == "": Text {
+                                    text: "Adicionar pessoa pelo nome ou e-mail";
+                                    font-size: 13px;
+                                    color: Brand.ink-3;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                    for person in root.suggestions: ParticipantPick {
+                        name: person.name;
+                        email: person.email;
+                        initials: person.initials;
+                        tone: person.tone;
+                        picture: person.picture;
+                        busy: root.busy;
+                        picked => { root.add(person.email, person.name); }
+                    }
+                    if root.typed-email != "": ParticipantPick {
+                        email: root.typed-email;
+                        typed: true;
+                        busy: root.busy;
+                        picked => { root.add(root.typed-email, ""); }
+                    }
+                    if root.search-note != "" || root.manage-error != "": HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        padding-top: 6px;
+                        padding-bottom: 6px;
+                        Text {
+                            text: root.manage-error != "" ? root.manage-error : root.search-note;
+                            font-size: 12px;
+                            color: root.manage-error != "" ? Brand.rec : Brand.ink-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component NoteBody inherits VerticalLayout {
+    alignment: start;
+    spacing: 0;
+    if NoteState.summary != "": VerticalLayout {
+        padding-top: 20px;
+        Text {
+            text: NoteState.summary;
+            color: Brand.ink;
+            wrap: word-wrap;
+            font-size: 15px;
+        }
+    }
+    if NoteState.thermometer-level != "": VerticalLayout {
+        padding-top: 16px;
+        ThermometerBlock { }
+    }
+    for section in NoteState.sections: VerticalLayout {
+        padding-top: 22px;
+        spacing: 6px;
+        SectionTitle { text: section.title; }
+        for item in section.items: HorizontalLayout {
+            spacing: 8px;
+            padding-left: 6px;
+            Text {
+                text: "•";
+                color: Brand.ink;
+                font-size: 15px;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                height: item-text.preferred-height + (item.you ? 6px : 0px);
+                border-radius: 6px;
+                background: item.you ? Brand.accent-soft : transparent;
+                accessible-role: AccessibleRole.text;
+                accessible-label: item.plain;
+                item-text := StyledText {
+                    x: item.you ? 8px : 0px;
+                    y: item.you ? 3px : 0px;
+                    width: parent.width - self.x * 2;
+                    text: item.text;
+                    default-color: Brand.ink;
+                    default-font-size: 15px;
+                    link-color: Brand.accent-text;
+                }
+            }
+            if item.shot-index >= 0: VerticalLayout {
+                alignment: start;
+                ShotChip {
+                    picture: item.shot;
+                    time: item.shot-time;
+                    clicked => { NoteState.show-shot(item.shot-index); }
+                }
+            }
+        }
+    }
+    if NoteState.shots.length > 0: VerticalLayout {
+        padding-top: 22px;
+        spacing: 8px;
+        SectionTitle { text: NoteState.shots.length == 1 ? "1 print da reunião" : NoteState.shots.length + " prints da reunião"; }
+        Flickable {
+            height: shot-row.preferred-height;
+            content-width: shot-row.preferred-width;
+            shot-row := HorizontalLayout {
+                spacing: 10px;
+                alignment: start;
+                for shot[index] in NoteState.shots: ShotThumb {
+                    shot: shot;
+                    clicked => { NoteState.show-shot(index); }
+                }
+            }
+        }
+    }
+    if NoteState.tasks.length > 0: VerticalLayout {
+        padding-top: 28px;
+        spacing: 4px;
+        SectionTitle { text: "Tarefas"; }
+        for task in NoteState.tasks: VerticalLayout {
+            if task.header != "": HorizontalLayout {
+                padding-top: 8px;
+                spacing: 6px;
+                Text {
+                    text: task.header;
+                    font-weight: 600;
+                    font-size: 13px;
+                    color: Brand.ink;
+                }
+                Text {
+                    text: task.group-hint;
+                    font-size: 13px;
+                    color: Brand.ink-3;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            TaskLine {
+                task: task;
+                toggle(row) => { NoteState.toggle-task(row); }
+            }
+        }
+        Text {
+            text: "Marcar como feita vale só para você.";
+            font-size: 13px;
+            color: Brand.ink-3;
+        }
+    }
+    if !NoteState.in-trash && !NoteState.sealed: HorizontalLayout {
+        padding-top: 24px;
+        alignment: start;
+        Btn {
+            label: "Rascunho de e-mail";
+            size: "xs";
+            clicked => {
+                NoteState.follow-up-open = true;
+                NoteState.write-follow-up();
+            }
+        }
+    }
+}
+
+component SpeakerList inherits VerticalLayout {
+    spacing: 6px;
+    if NoteState.can-name-speakers: Text {
+        text: "Confira quem é cada voz. Escolha a pessoa da " + Organization.name + ", escreva o nome de quem é de fora ou junte duas vozes da mesma pessoa.";
+        font-size: 13px;
+        color: Brand.ink-3;
+        wrap: word-wrap;
+    }
+    for row in NoteState.speakers: HorizontalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Avatar { initials: row.initials; picture: row.picture; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                Text {
+                    text: row.speaker;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    vertical-alignment: center;
+                }
+                Chip {
+                    label: row.status;
+                    tone: row.tone;
+                }
+            }
+            if row.detail != "" && row.source == "": VerticalLayout {
+                Text {
+                    text: row.detail;
+                    font-size: 13px;
+                    color: Brand.ink-3;
+                    wrap: word-wrap;
+                }
+            }
+            if row.detail != "" && row.source != "": HorizontalLayout {
+                spacing: 6px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        data: row.source == "call" ? Glyph.camera : Glyph.mic;
+                        size: 14px;
+                        tint: Brand.ink-3;
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: row.detail;
+                    font-size: 13px;
+                    color: Brand.ink-3;
+                    overflow: elide;
+                }
+            }
+        }
+        if NoteState.can-name-speakers: VerticalLayout {
+            alignment: center;
+            Btn {
+                label: row.anonymous ? "Dizer quem é" : "Corrigir";
+                size: "sm";
+                clicked => { NoteState.pick-speaker(row.speaker); }
+            }
+        }
+    }
+}
+
+component TranscriptPanel inherits Rectangle {
+    property <bool> voices: NoteState.panel == "voices";
+    property <bool> can-copy: NoteState.can-read-transcript && NoteState.lines.length > 0;
+    background: Brand.paper;
+    border-width: 1px;
+    border-color: Brand.oat;
+    border-radius: Brand.r-lg;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: Brand.shadow;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.voices ? "Quem falou" : "Transcrição";
+    TouchArea { }
+    VerticalLayout {
+        Rectangle {
+            height: 52px;
+            HorizontalLayout {
+                padding-left: root.voices ? 10px : 20px;
+                padding-right: 10px;
+                spacing: 6px;
+                if root.voices: VerticalLayout {
+                    alignment: center;
+                    IconBtn {
+                        glyph: Glyph.chevron-left;
+                        label: "Voltar para a transcrição";
+                        clicked => { NoteState.panel = "transcript"; }
+                    }
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.voices ? "Quem falou" : "Transcrição";
+                    font-weight: 600;
+                    color: Brand.ink;
+                    vertical-alignment: center;
+                }
+                if !root.voices && root.can-copy: VerticalLayout {
+                    alignment: center;
+                    Btn {
+                        label: NoteState.copied == "transcript" ? "Copiado" : "Copiar";
+                        kind: "ghost";
+                        size: "xs";
+                        glyph: Glyph.copy;
+                        clicked => { NoteState.copy-transcript(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconBtn {
+                        glyph: Glyph.close;
+                        label: "Fechar a transcrição";
+                        clicked => { NoteState.panel = ""; }
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+        }
+        if !root.voices && NoteState.can-read-transcript && NoteState.speakers.length > 0: Rectangle {
+            height: 44px;
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 16px;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    PeopleStack {
+                        face: 22px;
+                        people: NoteState.speaker-faces;
+                        rest: NoteState.speaker-rest;
+                        backdrop: Brand.paper;
+                    }
+                }
+                Text {
+                    text: NoteState.speakers.length == 1 ? "1 pessoa falou" : NoteState.speakers.length + " pessoas falaram";
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    vertical-alignment: center;
+                }
+                if NoteState.unnamed-speakers > 0: VerticalLayout {
+                    alignment: center;
+                    Chip {
+                        label: NoteState.unnamed-speakers + " sem nome";
+                        tone: "w";
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if NoteState.can-name-speakers: HorizontalLayout {
+                    spacing: 2px;
+                    alignment: end;
+                    LinkText {
+                        text: "Corrigir nomes";
+                        font-size: 13px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        clicked => { NoteState.panel = "voices"; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            data: Glyph.chevron-right;
+                            size: 14px;
+                            tint: Brand.ink-2;
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+        }
+        transcript := Scroller {
+            property <bool> follow: true;
+            vertical-stretch: 1;
+            changed content-height => {
+                if self.follow && NoteState.state == "recording" {
+                    self.content-y = min(0px, self.visible-height - self.content-height);
+                }
+            }
+            scrolled => {
+                self.follow = self.content-y <= self.visible-height - self.content-height + 48px;
+            }
+            VerticalLayout {
+                padding-top: 18px;
+                padding-bottom: 6px;
+                padding-left: 24px;
+                padding-right: 24px;
+                spacing: 14px;
+                alignment: start;
+                if NoteState.panel-error != "": Text {
+                    text: NoteState.panel-error;
+                    font-size: 13px;
+                    color: Brand.rec;
+                    wrap: word-wrap;
+                }
+                if root.voices: SpeakerList { }
+                if !root.voices && !NoteState.can-read-transcript: Text {
+                    text: NoteState.transcript-blocked;
+                    font-size: 13px;
+                    color: Brand.ink-3;
+                    wrap: word-wrap;
+                }
+                if !root.voices && NoteState.can-read-transcript && NoteState.pending-chunks > 0 && NoteState.state != "summarizing": NoteNotice {
+                    tone: "error";
+                    title: "Parte do áudio ainda não virou texto";
+                    detail: "O som está guardado, nada se perdeu";
+                    action: NoteState.can-edit ? "Tentar de novo" : "";
+                    action-enabled: !NoteState.busy && NoteState.state != "summarizing";
+                    act => { NoteState.regenerate(); }
+                }
+                if !root.voices && NoteState.can-read-transcript && NoteState.lines.length == 0: EmptyState {
+                    glyph: Glyph.mic;
+                    title: NoteState.state == "summarizing" ? NoteState.progress-title : "Sem transcrição";
+                    detail: NoteState.state == "summarizing" ? "A transcrição aparece aqui sozinha quando ficar pronta." : "Esta reunião não tem falas guardadas.";
+                }
+                if !root.voices && NoteState.can-read-transcript: VerticalLayout {
+                    spacing: 12px;
+                    for line in NoteState.lines: VerticalLayout {
+                        if line.mark: ResumeMark {
+                            text: line.text;
+                        }
+                        if line.shot-index < 0 && !line.mark: said := Rectangle {
+                            property <bool> focused: line.key == NoteState.focus-line;
+                            property <bool> revealed;
+                            border-radius: 6px;
+                            background: self.focused ? Brand.warn-soft : transparent;
+                            VerticalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+                                TranscriptLine { line: line; }
+                            }
+                            Timer {
+                                interval: 60ms;
+                                running: said.focused && !said.revealed;
+                                triggered => {
+                                    said.revealed = true;
+                                    transcript.follow = false;
+                                    transcript.content-y = clamp(transcript.visible-height / 2 - (said.absolute-position.y - transcript.absolute-position.y - transcript.content-y) - said.height / 2, min(0px, transcript.visible-height - transcript.content-height), 0px);
+                                }
+                            }
+                        }
+                        if line.shot-index >= 0 && line.shot-index < NoteState.shots.length: HorizontalLayout {
+                            alignment: start;
+                            padding-left: 6px;
+                            ShotThumb {
+                                shot: NoteState.shots[line.shot-index];
+                                clicked => { NoteState.show-shot(line.shot-index); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ShotDialog inherits Dialog {
+    property <ShotRow> shot: NoteState.open-shot >= 0 && NoteState.open-shot < NoteState.shots.length ? NoteState.shots[NoteState.open-shot] : { id: "", time: "", app: "", place: "" };
+    title: "Print das " + root.shot.time;
+    description: root.shot.place;
+    dialog-width: 1100px;
+    close => { NoteState.open-shot = -1; }
+    VerticalLayout {
+        padding-top: 10px;
+        spacing: 12px;
+        Rectangle {
+            height: min(620px, max(240px, root.height - 220px));
+            border-radius: Brand.radius;
+            background: Brand.straw;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: NoteState.open-loading ? root.shot.picture : NoteState.open-picture;
+                image-fit: contain;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            Btn {
+                label: "Fechar";
+                kind: "ghost";
+                clicked => { NoteState.open-shot = -1; }
+            }
+        }
+    }
+}
+
+component PersonChoice inherits HorizontalLayout {
+    in property <PeopleRow> person;
+    callback chosen();
+    spacing: 12px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    VerticalLayout {
+        alignment: center;
+        Avatar { initials: root.person.initials; picture: root.person.picture; }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        Text {
+            text: root.person.name;
+            font-weight: 600;
+            color: Brand.ink;
+            overflow: elide;
+        }
+        Text {
+            text: root.person.email;
+            font-size: 13px;
+            color: Brand.ink-3;
+            overflow: elide;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Btn {
+            label: "É esta";
+            size: "sm";
+            enabled: !NoteState.naming-busy;
+            clicked => { root.chosen(); }
+        }
+    }
+}
+
+component VoiceEvidence inherits VerticalLayout {
+    property <bool> ready: !NoteState.naming-failed && !NoteState.naming-loading;
+    spacing: 12px;
+    alignment: start;
+    if NoteState.naming-failed: Text {
+        text: "Não consegui trazer as falas desta voz.";
+        font-size: 13px;
+        color: Brand.ink-3;
+        wrap: word-wrap;
+    }
+    if !NoteState.naming-failed && NoteState.naming-loading: Text {
+        text: "Buscando as falas desta voz";
+        font-size: 13px;
+        color: Brand.ink-3;
+    }
+    if root.ready: HorizontalLayout {
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: NoteState.naming-source == "call" ? Glyph.camera : Glyph.mic;
+                size: 14px;
+                tint: Brand.ink-3;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: (NoteState.naming-source == "call" ? "Da chamada" : "Do seu microfone") + " · " + NoteState.naming-window;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+    }
+    if root.ready && NoteState.naming-repeats > 0: NoteNotice {
+        tone: "warn";
+        title: "Parece o som da chamada";
+        detail: (NoteState.naming-repeats == 1 ? "1 fala repete" : NoteState.naming-repeats + " falas repetem") + " o que " + NoteState.naming-repeats-from + " disse logo antes.";
+        action: NoteState.naming-repeats == 1 ? "Tirar a fala" : "Tirar as " + NoteState.naming-repeats + " falas";
+        action-enabled: !NoteState.naming-busy;
+        act => { NoteState.naming-dropping = true; }
+    }
+    if root.ready && NoteState.naming-excerpts.length > 0: VerticalLayout {
+        accessible-role: list;
+        accessible-label: "O que " + NoteState.naming + " disse";
+        for excerpt[index] in NoteState.naming-excerpts: VerticalLayout {
+            if index > 0: Rectangle {
+                height: 1px;
+                background: Brand.straw;
+            }
+            HorizontalLayout {
+                padding-top: index == 0 ? 2px : 9px;
+                padding-bottom: 9px;
+                spacing: 8px;
+                Text {
+                    width: 40px;
+                    text: excerpt.time;
+                    font-size: 12px;
+                    color: Brand.ink-3;
+                    vertical-alignment: top;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    if excerpt.before-speaker != "": Text {
+                        text: excerpt.before-speaker;
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: Brand.ink-3;
+                    }
+                    if excerpt.before-speaker != "": Text {
+                        text: excerpt.before-text;
+                        font-size: 13px;
+                        color: Brand.ink-3;
+                        wrap: word-wrap;
+                    }
+                    VerticalLayout {
+                        padding-top: excerpt.before-speaker != "" ? 4px : 0px;
+                        Text {
+                            text: NoteState.naming;
+                            font-size: 12px;
+                            font-weight: 600;
+                            color: Brand.ink;
+                        }
+                    }
+                    Text {
+                        text: excerpt.text;
+                        color: Brand.ink;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+    if root.ready && NoteState.naming-first-key != "": HorizontalLayout {
+        alignment: start;
+        LinkText {
+            text: "Ver na transcrição";
+            font-size: 13px;
+            clicked => {
+                NoteState.focus-line = NoteState.naming-first-key;
+                NoteState.close-naming();
+                NoteState.panel = "transcript";
+            }
+        }
+    }
+}
+
+component NamingChoices inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+    Field {
+        placeholder: "Busque pelo nome ou e-mail";
+        text <=> NoteState.naming-query;
+        edited => { NoteState.search-people(self.text); }
+        init => { self.focus(); }
+    }
+    for person in NoteState.naming-people: PersonChoice {
+        person: person;
+        chosen => { NoteState.choose-person(person.user-id); }
+    }
+    if NoteState.naming-searched && NoteState.naming-people.length == 0: Text {
+        text: "Ninguém da " + Organization.name + " com esse nome no ZumZum.";
+        font-size: 13px;
+        color: Brand.ink-3;
+        wrap: word-wrap;
+    }
+    if !NoteState.naming-searching && NoteState.naming-invitees.length > 0: VerticalLayout {
+        padding-top: 2px;
+        accessible-role: list;
+        accessible-label: "Convidados sem voz nesta reunião";
+        Text {
+            text: "Convidados sem voz nesta reunião";
+            font-size: 13px;
+            color: Brand.ink-3;
+        }
+        for invitee[index] in NoteState.naming-invitees: PersonChoice {
+            person: invitee;
+            chosen => { NoteState.choose-invitee(index); }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Btn {
+            label: "É alguém de fora da " + Organization.name;
+            kind: "ghost";
+            size: "sm";
+            clicked => {
+                NoteState.naming-name = NoteState.naming-query;
+                NoteState.naming-outside = true;
+            }
+        }
+    }
+    if NoteState.naming-voices.length > 0: VerticalLayout {
+        padding-top: 6px;
+        spacing: 4px;
+        Rectangle {
+            height: 1px;
+            background: Brand.oat;
+        }
+        Text {
+            text: "É a mesma pessoa de outra voz?";
+            font-size: 13px;
+            color: Brand.ink-3;
+            wrap: word-wrap;
+        }
+        for voice in NoteState.naming-voices: HorizontalLayout {
+            spacing: 12px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            VerticalLayout {
+                alignment: center;
+                Avatar { initials: voice.initials; picture: voice.picture; }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 6px;
+                Text {
+                    vertical-alignment: center;
+                    text: voice.speaker;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    overflow: elide;
+                }
+                if voice.recorder: VerticalLayout {
+                    alignment: center;
+                    Chip { label: "gravou"; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Btn {
+                    label: "Juntar";
+                    size: "sm";
+                    enabled: !NoteState.naming-busy;
+                    clicked => { NoteState.ask-merge(voice.speaker); }
+                }
+            }
+        }
+    }
+}
+
+component SpeakerDialog inherits Dialog {
+    property <bool> merging: NoteState.naming-merge != "";
+    property <bool> dropping: !root.merging && NoteState.naming-dropping && NoteState.naming-repeats > 0;
+    property <int> kept-lines: NoteState.naming-line-count - NoteState.naming-repeats;
+    property <length> choices-width: 300px;
+    property <length> column-gap: 28px;
+    title: root.merging ? "Juntar " + NoteState.naming + " e " + NoteState.naming-merge + "?" : root.dropping ? (NoteState.naming-repeats == 1 ? "Tirar 1 fala repetida?" : "Tirar " + NoteState.naming-repeats + " falas repetidas?") : "Quem é " + NoteState.naming + "?";
+    description: root.merging || root.dropping ? "" : "A troca vale para a transcrição e para as notas.";
+    dialog-width: root.merging || root.dropping ? 480px : 800px;
+    close => { NoteState.close-naming(); }
+    VerticalLayout {
+        padding-top: 12px;
+        spacing: 10px;
+        if root.merging: VerticalLayout {
+            spacing: 14px;
+            Text {
+                text: "As falas de " + (NoteState.naming-merge-kept == NoteState.naming ? NoteState.naming-merge : NoteState.naming) + " passam a ser de " + NoteState.naming-merge-kept + ", na transcrição e na nota. Depois não dá para separar de novo.";
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    label: "Voltar";
+                    kind: "ghost";
+                    size: "sm";
+                    enabled: !NoteState.naming-busy;
+                    clicked => { NoteState.naming-merge = ""; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Btn {
+                    label: NoteState.naming-busy ? "Juntando" : "Juntar as vozes";
+                    kind: "primary";
+                    enabled: !NoteState.naming-busy;
+                    clicked => { NoteState.merge-speaker(); }
+                }
+            }
+        }
+        if root.dropping: VerticalLayout {
+            spacing: 14px;
+            Text {
+                text: (NoteState.naming-repeats == 1 ? "Ela sai" : "Elas saem") + " da transcrição desta reunião" + (root.kept-lines <= 0 ? ", e " + NoteState.naming + " sai da lista de quem falou." : root.kept-lines == 1 ? ". A outra fala de " + NoteState.naming + " fica." : ". As outras " + root.kept-lines + " falas de " + NoteState.naming + " ficam.");
+                color: Brand.ink-2;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    label: "Voltar";
+                    kind: "ghost";
+                    size: "sm";
+                    enabled: !NoteState.naming-busy;
+                    clicked => { NoteState.naming-dropping = false; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Btn {
+                    label: NoteState.naming-busy ? "Tirando" : "Tirar as falas";
+                    kind: "del";
+                    enabled: !NoteState.naming-busy;
+                    clicked => { NoteState.drop-repeats(); }
+                }
+            }
+        }
+        if !root.merging && !root.dropping && !NoteState.naming-outside: HorizontalLayout {
+            padding-top: 4px;
+            spacing: root.column-gap;
+            VoiceEvidence {
+                horizontal-stretch: 1;
+                preferred-width: root.content-width - root.column-gap - root.choices-width;
+            }
+            NamingChoices {
+                min-width: root.choices-width;
+                max-width: root.choices-width;
+            }
+        }
+        if !root.merging && !root.dropping && NoteState.naming-outside: VerticalLayout {
+            spacing: 8px;
+            Field {
+                placeholder: "Nome";
+                text <=> NoteState.naming-name;
+                init => { self.focus(); }
+            }
+            Field {
+                placeholder: "E-mail, se souber";
+                text <=> NoteState.naming-email;
+                accepted => { NoteState.save-outside(); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Btn {
+                    label: "Buscar na " + Organization.name;
+                    kind: "ghost";
+                    size: "sm";
+                    clicked => { NoteState.naming-outside = false; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Btn {
+                    label: NoteState.naming-busy ? "Salvando" : "Salvar";
+                    kind: "primary";
+                    enabled: !NoteState.naming-busy && NoteState.naming-name != "";
+                    clicked => { NoteState.save-outside(); }
+                }
+            }
+        }
+        if NoteState.naming-error != "": Notice {
+            tone: "red";
+            text: NoteState.naming-error;
+        }
+    }
+}
+
+component ShareOption inherits Rectangle {
+    in property <string> value;
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> enabled: true;
+    property <bool> selected: NoteState.share-visibility == value;
+    height: option.preferred-height;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: selected ? Brand.accent-line : Brand.oat;
+    background: !enabled ? Brand.straw : selected ? Brand.accent-soft : Brand.paper;
+    opacity: enabled ? 1.0 : 0.6;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: selected;
+    accessible-label: title + ". " + hint;
+    accessible-action-default => { if root.enabled { NoteState.share-visibility = root.value; } }
+    TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { NoteState.share-visibility = root.value; }
+    }
+    option := HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 2px;
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                border-width: root.selected ? 5px : 1.5px;
+                border-color: root.selected ? Brand.accent-text : Brand.ink-3;
+                background: Brand.paper;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                font-weight: 600;
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.hint;
+                font-size: 13px;
+                color: Brand.ink-3;
+                wrap: word-wrap;
+            }
+            @children
+        }
+    }
+}
+
+component SharePersonChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> removable: true;
+    callback remove;
+    height: 24px;
+    width: chip.preferred-width + 20px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: Brand.paper;
+    chip := HorizontalLayout {
+        x: 10px;
+        width: self.preferred-width;
+        spacing: 6px;
+        Text {
+            text: root.label;
+            font-size: 12px;
+            font-weight: 500;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        if root.removable: Rectangle {
+            width: 12px;
+            accessible-role: button;
+            accessible-label: "Tirar " + root.label;
+            accessible-action-default => { root.remove(); }
+            Icon {
+                data: Glyph.close;
+                size: 12px;
+                tint: remove-touch.has-hover ? Brand.ink : Brand.ink-3;
+            }
+            remove-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+component ShareSuggestion inherits Rectangle {
+    in property <PeopleRow> person;
+    in property <bool> first;
+    callback picked;
+    height: row.preferred-height;
+    border-radius: 6px;
+    background: touch.has-hover || root.first ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: "Escolher " + (person.name != "" ? person.name : person.email);
+    accessible-action-default => { root.picked(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+    row := HorizontalLayout {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            FaceDot {
+                initials: root.person.initials;
+                tone: root.person.tone;
+                picture: root.person.picture;
+                size: 24px;
+                font: 10px;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text {
+                text: root.person.name != "" ? root.person.name : root.person.email;
+                font-weight: 500;
+                color: Brand.ink;
+                overflow: elide;
+            }
+            if root.person.name != "": Text {
+                text: root.person.email;
+                font-size: 12px;
+                color: Brand.ink-3;
+                overflow: elide;
+            }
+        }
+    }
+}
+
+component SharePeoplePicker inherits VerticalLayout {
+    padding-top: 10px;
+    spacing: 4px;
+    Rectangle {
+        height: max(38px, people-flow.preferred-height);
+        border-radius: Brand.radius;
+        border-width: 1px;
+        border-color: people-input.has-focus ? Brand.accent-text : Brand.oat;
+        background: Brand.paper;
+        people-flow := FlexboxLayout {
+            padding-top: 6px;
+            padding-bottom: 6px;
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 6px;
+            alignment: stretch;
+            cross-axis-alignment: center;
+            for person[index] in NoteState.share-people: SharePersonChip {
+                horizontal-stretch: 0;
+                label: person.name != "" ? person.name : person.email;
+                removable: index >= NoteState.share-locked;
+                remove => { NoteState.remove-share-person(index); }
+            }
+            Rectangle {
+                height: 26px;
+                min-width: 180px;
+                horizontal-stretch: 1;
+                if NoteState.share-query == "": Text {
+                    x: 2px;
+                    width: parent.width - 4px;
+                    height: parent.height;
+                    text: "Busque pelo nome ou e-mail";
+                    color: Brand.ink-3;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                people-input := LineInput {
+                    x: 2px;
+                    width: parent.width - 4px;
+                    label: "Busque pelo nome ou e-mail";
+                    text <=> NoteState.share-query;
+                    edited => { NoteState.search-share-people(self.text); }
+                    accepted => {
+                        if NoteState.share-suggestions.length > 0 {
+                            NoteState.add-share-person(0);
+                        }
+                    }
+                }
+            }
+        }
+        if NoteState.share-suggestions.length > 0: Rectangle {
+            x: 0;
+            y: parent.height + 4px;
+            width: parent.width;
+            height: min(suggestions.preferred-height, 160px);
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            background: Brand.paper;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            drop-shadow-offset-y: 6px;
+            TouchArea { }
+            Scroller {
+                suggestions := VerticalLayout {
+                    padding: 6px;
+                    spacing: 2px;
+                    for person[index] in NoteState.share-suggestions: ShareSuggestion {
+                        person: person;
+                        first: index == 0;
+                        picked => { NoteState.add-share-person(index); }
+                    }
+                }
+            }
+        }
+    }
+    if NoteState.share-searched && NoteState.share-suggestions.length == 0: Text {
+        text: "Ninguém da organização com esse nome ou e-mail.";
+        font-size: 13px;
+        color: Brand.ink-3;
+    }
+}
+
+component ShareDialog inherits Dialog {
+    title: "Quem pode ver esta reunião";
+    description: NoteState.share-description;
+    close => { NoteState.sharing = false; }
+    VerticalLayout {
+        padding-top: 6px;
+        spacing: 10px;
+        if !NoteState.share-add-only: ShareOption {
+            value: "private";
+            title: "Só você";
+            hint: "Ninguém mais acha, nem pela busca.";
+        }
+        if !NoteState.share-add-only: ShareOption {
+            value: "folder";
+            title: "Um time";
+            enabled: NoteState.share-folders.length > 0;
+            hint: NoteState.share-folders.length == 0 ? "Você ainda não está em nenhum time. Peça para quem administra o ZumZum." : NoteState.share-folders[NoteState.share-folder-index].hint;
+            if NoteState.share-folders.length > 0: HorizontalLayout {
+                padding-top: 10px;
+                Select {
+                    size: "lg";
+                    square: true;
+                    fill: true;
+                    glyph: Glyph.people;
+                    label: "Time";
+                    menu-width: 360px;
+                    choices: NoteState.share-folders;
+                    selected: NoteState.share-folder-index;
+                    picked(index) => {
+                        NoteState.share-folder-index = index;
+                        NoteState.share-visibility = "folder";
+                    }
+                }
+            }
+        }
+        if NoteState.share-people-available || NoteState.share-visibility == "people": ShareOption {
+            value: "people";
+            z: 1;
+            title: "Pessoas específicas";
+            hint: "Só quem você escolher. A nota aparece em Compartilhadas comigo de cada uma.";
+            if NoteState.share-visibility == "people": SharePeoplePicker { }
+        }
+        if !NoteState.share-add-only: ShareOption {
+            value: "link";
+            title: "Quem tem o link, dentro da organização";
+            hint: "Abre com o login do Google da organização. Não aparece em busca de ninguém.";
+        }
+        if NoteState.share-error != "": NoteNotice {
+            tone: "error";
+            title: NoteState.share-error;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-top: 8px;
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 34px;
+                border-radius: Brand.radius;
+                border-width: 1px;
+                border-color: Brand.oat;
+                background: Brand.paper;
+                Text {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    text: NoteState.share-link;
+                    color: Brand.ink-2;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    height: parent.height;
+                }
+            }
+            Btn {
+                label: NoteState.copied == "link" ? "Link copiado" : "Copiar link";
+                clicked => { NoteState.copy-link(); }
+            }
+            Btn {
+                label: NoteState.share-saving ? "Salvando" : "Salvar";
+                kind: "primary";
+                enabled: !NoteState.share-saving && (NoteState.share-visibility != "folder" || NoteState.share-folders.length > 0) && (NoteState.share-visibility != "people" || NoteState.share-people.length > 0);
+                clicked => { NoteState.save-share(); }
+            }
+        }
+    }
+}
+
+component FollowUpDialog inherits Dialog {
+    title: "Rascunho de e-mail";
+    description: "Escrito a partir das notas. Revise antes de mandar: o ZumZum não envia nada.";
+    dialog-width: 620px;
+    close => { NoteState.follow-up-open = false; }
+    VerticalLayout {
+        padding-top: 10px;
+        spacing: 10px;
+        if NoteState.follow-up-busy: Thinking { label: "Escrevendo o rascunho"; }
+        if NoteState.follow-up-error != "": Notice {
+            tone: "red";
+            text: NoteState.follow-up-error;
+        }
+        if !NoteState.follow-up-busy && NoteState.follow-up-body != "": VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Assunto";
+                font-size: 13px;
+                font-weight: 600;
+                color: Brand.ink;
+            }
+            Rectangle {
+                height: subject.preferred-height + 16px;
+                border-radius: Brand.radius;
+                border-width: 1px;
+                border-color: Brand.oat;
+                subject := Text {
+                    x: 10px;
+                    width: parent.width - 20px;
+                    text: NoteState.follow-up-subject;
+                    wrap: word-wrap;
+                    color: Brand.ink;
+                }
+            }
+            Text {
+                text: "Corpo";
+                font-size: 13px;
+                font-weight: 600;
+                color: Brand.ink;
+            }
+            Rectangle {
+                height: min(300px, body.preferred-height + 16px);
+                border-radius: Brand.radius;
+                border-width: 1px;
+                border-color: Brand.oat;
+                Scroller {
+                    body := Text {
+                        x: 10px;
+                        width: parent.width - 30px;
+                        text: NoteState.follow-up-body;
+                        wrap: word-wrap;
+                        color: Brand.ink;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-top: 6px;
+            Btn {
+                label: NoteState.follow-up-copied ? "Rascunho copiado" : "Copiar rascunho";
+                kind: "primary";
+                enabled: !NoteState.follow-up-busy && NoteState.follow-up-body != "";
+                clicked => { NoteState.copy-follow-up(); }
+            }
+            Btn {
+                label: "Escrever de novo";
+                enabled: !NoteState.follow-up-busy;
+                clicked => { NoteState.write-follow-up(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Btn {
+                label: "Fechar";
+                kind: "ghost";
+                clicked => { NoteState.follow-up-open = false; }
+            }
+        }
+    }
+}
+
+component DeleteDialog inherits Dialog {
+    title: "Excluir esta reunião?";
+    description: "\"" + NoteState.title + "\" sai da sua lista e da de quem tinha acesso. Ela fica na lixeira, de onde você pode restaurar.";
+    dialog-width: 440px;
+    close => { NoteState.confirming-delete = false; }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            clicked => { NoteState.confirming-delete = false; }
+        }
+        Btn {
+            label: NoteState.busy ? "Excluindo" : "Excluir reunião";
+            kind: "del";
+            enabled: !NoteState.busy;
+            clicked => { NoteState.trash(); }
+        }
+    }
+}
+
+export component TitleField inherits Rectangle {
+    in property <bool> editable;
+    in-out property <string> text;
+    callback commit(string);
+    height: max(field.preferred-height, 40px);
+    accessible-role: text-input;
+    accessible-label: "Título da reunião";
+    accessible-value: root.text;
+    save-after-pause := Timer {
+        interval: 800ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if root.editable {
+                root.commit(root.text);
+            }
+        }
+    }
+    field := TextInput {
+        width: 100%;
+        text <=> root.text;
+        read-only: !root.editable;
+        wrap: word-wrap;
+        single-line: false;
+        font-family: Brand.font-display;
+        font-size: 34px;
+        font-weight: 500;
+        color: Brand.ink;
+        text-cursor-width: 2px;
+        selection-background-color: Brand.accent;
+        selection-foreground-color: Brand.accent-ink;
+        edited => {
+            save-after-pause.running = true;
+            save-after-pause.restart();
+        }
+        changed has-focus => {
+            if !self.has-focus && root.editable {
+                save-after-pause.running = false;
+                root.commit(root.text);
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                self.clear-focus();
+                return accept;
+            }
+            if event.text == Key.Escape {
+                self.clear-focus();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if root.text == "": Text {
+        text: "Sem título";
+        font-family: Brand.font-display;
+        font-size: 34px;
+        color: Brand.ink-3;
+    }
+}
+
+export component NotePage inherits Rectangle {
+    in property <string> status-label;
+    in property <string> status-tone;
+    in property <bool> status-dot;
+    in property <bool> live-transcript: true;
+    callback status-clicked();
+    callback drag-window();
+    property <bool> live: RecordingState.active && RecordingState.meeting-id != "" && RecordingState.meeting-id == NoteState.id;
+    property <bool> panel-open: NoteState.panel != "" && NoteState.id != "" && !root.live;
+    property <bool> waiting: NoteState.waiting-title != "";
+    property <bool> shows-switch: NoteState.owner && !root.waiting;
+    property <bool> notes-view: NoteState.showing-notes && root.shows-switch;
+    property <bool> live-notes: root.live && root.notes-view;
+    property <bool> shows-recording-notice: NoteState.state == "recording" && !root.live-notes && !root.waiting;
+    property <bool> has-live-notices: root.live && (RecordingState.microphone-notice != "" || RecordingState.warning != "" || RecordingState.offline || RecordingState.error != "");
+    property <bool> has-own-notes: NoteState.my-notes != "";
+    property <bool> shows-model: !root.waiting && NoteState.can-edit && NoteState.templates.length > 0 && (!root.notes-view || root.live);
+    property <bool> summarizing: NoteState.state == "summarizing" && !root.waiting;
+    property <bool> shows-renamed: NoteState.notes-renamed && NoteState.can-edit;
+    property <bool> shows-unnamed: NoteState.can-name-speakers && NoteState.can-read-transcript && NoteState.unnamed-speakers > 0;
+    property <bool> has-notices: NoteState.error != "" || NoteState.ended-reason == "too-long" || NoteState.ended-reason == "inactivity" || root.shows-recording-notice || root.has-live-notices || root.summarizing || NoteState.state == "summary-failed" || root.shows-renamed || root.shows-unnamed;
+    property <length> dock-width: min(760px, root.width - 56px);
+    background: Brand.paper;
+    forward-focus: scope;
+    scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.live && RecordingState.panel-open {
+                RecordingState.panel-open = false;
+                return accept;
+            }
+            if event.text == Key.Escape && NoteState.sharing {
+                NoteState.sharing = false;
+                return accept;
+            }
+            if event.text == Key.Escape && NoteState.naming != "" {
+                NoteState.close-naming();
+                return accept;
+            }
+            if event.text == Key.Escape && NoteState.panel != "" {
+                NoteState.panel = "";
+                return accept;
+            }
+            if event.text == Key.Escape && ask.conversing {
+                NoteState.clear-conversation();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    VerticalLayout {
+        Rectangle {
+            height: 57px;
+            DragStrip {
+                drag-window => { root.drag-window(); }
+            }
+            HorizontalLayout {
+                padding-left: 28px;
+                padding-right: 28px;
+                spacing: 8px;
+                HorizontalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    alignment: start;
+                    if NoteState.crumb-label != "": LinkText {
+                        text: NoteState.crumb-label;
+                        vertical-alignment: center;
+                        clicked => { ContentNav.navigate(NoteState.crumb-page, NoteState.crumb-arg); }
+                    }
+                    if NoteState.crumb-label != "": Text {
+                        text: " / ";
+                        color: Brand.ink-2;
+                        vertical-alignment: center;
+                    }
+                    if NoteState.id != "": Text {
+                        text: NoteState.title == "" ? "Sem título" : NoteState.title;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        max-width: 360px;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: -6px;
+                    alignment: center;
+                    for person[index] in NoteState.audience: VerticalLayout {
+                        alignment: center;
+                        Avatar {
+                            initials: person.initials;
+                            picture: person.picture;
+                        }
+                    }
+                    if NoteState.audience-extra > 0: VerticalLayout {
+                        alignment: center;
+                        Avatar {
+                            initials: "+" + NoteState.audience-extra;
+                        }
+                    }
+                }
+                if root.status-label != "" && !root.live: Rectangle {
+                    width: status-chip.width;
+                    status-chip := Chip {
+                        y: (parent.height - self.height) / 2;
+                        label: root.status-label;
+                        tone: root.status-tone;
+                        dot: root.status-dot;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.status-clicked(); }
+                    }
+                }
+                if root.live: VerticalLayout {
+                    alignment: center;
+                    Select {
+                        label: "Quem vê ao terminar";
+                        choices: RecordingState.on-end-choices;
+                        selected: RecordingState.on-end-index;
+                        picked(index) => { RecordingState.pick-on-end(index); }
+                    }
+                }
+                if NoteState.can-share && !NoteState.in-trash && !root.waiting: VerticalLayout {
+                    alignment: center;
+                    Btn {
+                        label: "Compartilhar";
+                        kind: "primary";
+                        clicked => { NoteState.open-share(); }
+                    }
+                }
+                if NoteState.id != "": VerticalLayout {
+                    alignment: center;
+                    MoreMenu {
+                        copy-label: root.live ? "Copiar aviso" : root.notes-view ? "Copiar notas" : "Copiar resumo";
+                        can-copy: root.live || (root.notes-view ? root.has-own-notes : NoteState.has-generated);
+                        copied: root.live ? RecordingState.consent-copied : NoteState.copied == "note";
+                        can-delete: NoteState.owner && NoteState.can-edit && !NoteState.in-trash;
+                        delete-blocked: NoteState.state == "recording";
+                        copy => {
+                            if root.live {
+                                RecordingState.copy-consent();
+                            } else {
+                                NoteState.copy();
+                            }
+                        }
+                        remove => { NoteState.confirming-delete = true; }
+                    }
+                }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Brand.straw;
+            }
+        }
+        Scroller {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 30px;
+                padding-bottom: 110px;
+                padding-left: 28px;
+                padding-right: 28px;
+                VerticalLayout {
+                    max-width: 760px;
+                    min-width: min(760px, root.width - 56px);
+                    alignment: start;
+                    if NoteState.loading && NoteState.id == "": SkeletonNote { }
+                    if NoteState.load-error != "": Notice {
+                        tone: "red";
+                        text: NoteState.load-error;
+                        action: "Tentar de novo";
+                        act => { NoteState.retry-load(); }
+                    }
+                    if NoteState.in-trash: VerticalLayout {
+                        padding-bottom: 18px;
+                        NoteNotice {
+                            tone: "warn";
+                            title: "Esta reunião está na lixeira";
+                            detail: "Só você vê, e nada foi apagado";
+                            action: NoteState.owner ? "Restaurar" : "";
+                            action-enabled: !NoteState.busy;
+                            act => { NoteState.restore(); }
+                        }
+                    }
+                    if NoteState.shared-by != "": VerticalLayout {
+                        padding-bottom: 6px;
+                        Text {
+                            text: NoteState.shared-by;
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                        }
+                    }
+                    if NoteState.id != "": TitleField {
+                        text <=> NoteState.title;
+                        editable: NoteState.can-edit && !NoteState.in-trash;
+                        commit(value) => { NoteState.rename(value); }
+                    }
+                    if NoteState.id != "": HorizontalLayout {
+                        padding-top: 12px;
+                        spacing: 8px;
+                        alignment: start;
+                        if NoteState.started-label != "": Text {
+                            text: NoteState.started-label;
+                            font-size: 14px;
+                            color: Brand.ink-2;
+                            vertical-alignment: center;
+                        }
+                        if NoteState.started-label != "": Rectangle { width: 6px; }
+                        if NoteState.participants.length > 0: ParticipantsPill {
+                            bottom-edge: root.absolute-position.y + root.height;
+                            people: NoteState.participants;
+                            faces: NoteState.participant-faces;
+                            rest: NoteState.participant-rest;
+                            live: root.live;
+                            can-manage: NoteState.can-edit-participants && !NoteState.in-trash;
+                            query <=> NoteState.participant-query;
+                            suggestions: NoteState.participant-suggestions;
+                            typed-email: NoteState.participant-typed-email;
+                            search-note: NoteState.participant-note;
+                            manage-error: NoteState.participant-error;
+                            busy: NoteState.participant-busy;
+                            search(text) => { NoteState.search-participants(text); }
+                            add(email, name) => { NoteState.add-participant(email, name); }
+                            remove(email) => { NoteState.remove-participant(email); }
+                        }
+                        if !NoteState.in-trash: VerticalLayout {
+                            alignment: center;
+                            FolderChip {
+                                label: NoteState.folder-label;
+                                hint: NoteState.folder-hint;
+                                held: NoteState.folder-held;
+                                opened => { FolderPicker.opened("note", NoteState.id); }
+                            }
+                        }
+                    }
+                    if NoteState.id != "" && root.waiting: EmptyState {
+                        glyph: Glyph.lock;
+                        title: NoteState.waiting-title;
+                        detail: NoteState.waiting-detail;
+                        action: NoteState.waiting-busy ? "Conferindo…" : "Conferir agora";
+                        action-enabled: !NoteState.waiting-busy;
+                        foot: NoteState.waiting-checked;
+                        act => { NoteState.retry-load(); }
+                    }
+                    if NoteState.id != "" && !root.waiting: VerticalLayout {
+                        padding-top: 24px;
+                        if root.shows-switch || root.shows-model: HorizontalLayout {
+                            padding-bottom: 16px;
+                            spacing: 10px;
+                            alignment: start;
+                            if root.shows-switch: Segmented {
+                                label: "O que a nota mostra";
+                                labels: ["Notas", "Resumo"];
+                                current: root.notes-view ? 0 : 1;
+                                picked(index) => { NoteState.showing-notes = index == 0; }
+                            }
+                            if root.shows-model: VerticalLayout {
+                                alignment: center;
+                                Select {
+                                    size: "pill";
+                                    glyph: Glyph.notes;
+                                    prefix: "Modelo:";
+                                    label: "Modelo do resumo";
+                                    choices: NoteState.templates;
+                                    selected: NoteState.template-index;
+                                    enabled: !NoteState.busy && !root.summarizing;
+                                    picked(index) => { NoteState.pick-template(index); }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            height: 1px;
+                            background: Brand.straw;
+                        }
+                    }
+                    if NoteState.id != "" && root.has-notices: VerticalLayout {
+                        padding-top: 20px;
+                        spacing: 10px;
+                        if root.live && RecordingState.microphone-notice != "": NoteNotice {
+                            tone: "warn";
+                            title: RecordingState.microphone-notice;
+                            detail: RecordingState.microphone-detail;
+                            action: RecordingState.microphone-blocked ? "Abrir Ajustes" : "";
+                            act => { RecordingState.open-microphone-settings(); }
+                        }
+                        if root.live && RecordingState.warning != "": NoteNotice {
+                            tone: "warn";
+                            title: RecordingState.warning;
+                            detail: RecordingState.warning-detail;
+                        }
+                        if root.live && RecordingState.offline: NoteNotice {
+                            tone: "info";
+                            icon: Glyph.laptop;
+                            title: OfflineCopy.title;
+                            detail: OfflineCopy.detail;
+                        }
+                        if root.live && RecordingState.error != "": NoteNotice {
+                            tone: "error";
+                            title: RecordingState.error;
+                        }
+                        if NoteState.error != "": NoteNotice {
+                            tone: "error";
+                            title: NoteState.error;
+                        }
+                        if NoteState.ended-reason == "too-long": NoteNotice {
+                            tone: "warn";
+                            title: "A gravação parou sozinha em 3 horas, o limite do ZumZum";
+                            detail: "Se a reunião continua, comece outra gravação para o resto";
+                        }
+                        if NoteState.ended-reason == "inactivity": NoteNotice {
+                            tone: "warn";
+                            title: NoteState.inactivity-minutes <= 0 ? "A gravação parou sozinha depois de um tempo sem som" : NoteState.inactivity-minutes == 1 ? "A gravação parou sozinha depois de 1 minuto sem som" : "A gravação parou sozinha depois de " + NoteState.inactivity-minutes + " minutos sem som";
+                            detail: "Se a reunião continua, comece outra gravação para o resto";
+                            action: NoteState.owner ? "Mudar o tempo" : "";
+                            act => { ContentNav.navigate("configuracoes", ""); }
+                        }
+                        if root.shows-recording-notice: NoteNotice {
+                            tone: "info";
+                            mark: "rec";
+                            title: "Esta reunião ainda está sendo gravada";
+                            detail: "O resumo aparece aqui quando a gravação parar";
+                        }
+                        if root.summarizing: NoteNotice {
+                            tone: "warn";
+                            mark: "dots";
+                            title: NoteState.progress-title;
+                            detail: NoteState.progress-detail;
+                            steps: NoteState.progress;
+                            foot: "A nota aparece aqui sozinha quando ficar pronta.";
+                            action: NoteState.progress-retry && NoteState.owner ? "Tentar agora" : "";
+                            act => { NoteState.retry-transcription(); }
+                        }
+                        if NoteState.state == "summary-failed": NoteNotice {
+                            tone: "error";
+                            title: NoteState.failure-title;
+                            detail: NoteState.failure-detail;
+                            action: NoteState.failure-retry ? "Tentar de novo" : "";
+                            action-enabled: !NoteState.busy;
+                            act => { NoteState.regenerate(); }
+                        }
+                        if root.shows-renamed: NoteNotice {
+                            tone: "ok";
+                            title: "O nome novo já aparece na nota";
+                            detail: "Se o resumo ainda citar o nome antigo, gere o resumo de novo";
+                            action: "Gerar o resumo de novo";
+                            action-enabled: !NoteState.busy;
+                            act => { NoteState.regenerate-after-rename(); }
+                        }
+                        if root.shows-unnamed: NoteNotice {
+                            tone: "warn";
+                            title: NoteState.unnamed-speakers == 1 ? "1 voz ficou sem nome" : NoteState.unnamed-speakers + " vozes ficaram sem nome";
+                            detail: "Diga quem é cada uma para a nota mostrar o nome certo";
+                            action: "Dar nome às vozes";
+                            act => { NoteState.panel = "voices"; }
+                        }
+                    }
+                    if NoteState.id != "" && root.live-notes: VerticalLayout {
+                        padding-top: 20px;
+                        spacing: 8px;
+                        NotesEditor {
+                            text <=> RecordingState.my-notes;
+                            edited(value) => { RecordingState.notes-edited(value); }
+                        }
+                        if RecordingState.save-state != "": Text {
+                            text: RecordingState.save-state;
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if NoteState.id != "" && root.notes-view && !root.live && !root.has-own-notes: VerticalLayout {
+                        padding-top: 20px;
+                        spacing: 4px;
+                        Text {
+                            text: "Você não escreveu notas nesta reunião";
+                            font-size: 15px;
+                            font-weight: 600;
+                            color: Brand.ink;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "O que você escrever enquanto grava aparece aqui.";
+                            font-size: 14px;
+                            color: Brand.ink-2;
+                            wrap: word-wrap;
+                        }
+                    }
+                    if NoteState.id != "" && root.notes-view && !root.live && root.has-own-notes: VerticalLayout {
+                        padding-top: 20px;
+                        StyledText {
+                            text: NotesFormat.render(NoteState.my-notes);
+                            default-color: Brand.ink;
+                            default-font-size: 15px;
+                            link-color: Brand.accent-text;
+                            accessible-role: AccessibleRole.text;
+                            accessible-label: NoteState.my-notes;
+                        }
+                    }
+                    if NoteState.id != "" && !root.notes-view && root.summarizing: VerticalLayout {
+                        padding-top: 20px;
+                        SkeletonRows { titled: false; dense: true; count: 4; }
+                    }
+                    if NoteState.id != "" && !root.notes-view && NoteState.has-generated: NoteBody { }
+                }
+            }
+        }
+    }
+    if root.panel-open || ask.conversing: Rectangle {
+        background: Brand.paper.with-alpha(0.7);
+        TouchArea {
+            clicked => {
+                if NoteState.panel != "" {
+                    NoteState.panel = "";
+                } else {
+                    NoteState.clear-conversation();
+                }
+            }
+        }
+    }
+    if root.panel-open: TranscriptPanel {
+        x: (root.width - self.width) / 2;
+        width: root.dock-width;
+        height: min(560px, root.height - 160px);
+        y: root.height - 84px - self.height;
+    }
+    if root.live && RecordingState.panel-open: LivePanel {
+        live-transcript: root.live-transcript;
+        x: (root.width - self.width) / 2;
+        width: root.dock-width;
+        height: min(330px, root.height - 160px);
+        y: root.height - 84px - self.height;
+    }
+    if root.live: RecordingDock {
+        x: (root.width - self.preferred-width) / 2;
+        y: root.height - 50px - 22px;
+        width: self.preferred-width;
+        height: 50px;
+    }
+    ask := AskBar {
+        visible: NoteState.id != "" && !root.live && !root.waiting;
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 22px;
+        width: root.dock-width;
+        placeholder: "Pergunte sobre esta reunião";
+        title: "Pergunta sobre esta reunião";
+        thinking-label: "Lendo a reunião";
+        empty-answer: "Não achei resposta. Tente perguntar de outro jeito.";
+        leading-label: "Transcrição";
+        leading-open: root.panel-open;
+        leading-action: NoteState.can-continue && !NoteState.app-recording ? "Continuar gravação" : "";
+        leading-action-enabled: !NoteState.busy;
+        hide-panels: root.panel-open;
+        panel-max-height: min(560px, root.height - 160px);
+        turns: NoteState.ask-turns;
+        busy: NoteState.ask-busy;
+        recipes: NoteState.recipes;
+        notice: NoteState.ask-notice;
+        question <=> NoteState.ask-question;
+        ask(text) => {
+            NoteState.panel = "";
+            NoteState.ask-notice = "";
+            NoteState.ask(text);
+        }
+        dismiss => { NoteState.clear-conversation(); }
+        leading => { NoteState.panel = root.panel-open ? "" : "transcript"; }
+        leading-act => { NoteState.continue-recording(); }
+        save-recipe(text) => { NoteState.save-recipe(text); }
+        focused => {
+            NoteState.ask-notice = "";
+            NoteState.load-recipes();
+        }
+        close-notice => { NoteState.ask-notice = ""; }
+    }
+}
+
+export component NoteDialogs inherits Rectangle {
+    if NoteState.confirming-delete: DeleteDialog {
+        width: root.width;
+        height: root.height;
+    }
+    if NoteState.sharing: ShareDialog {
+        width: root.width;
+        height: root.height;
+    }
+    if NoteState.follow-up-open: FollowUpDialog {
+        width: root.width;
+        height: root.height;
+    }
+    if NoteState.naming != "": SpeakerDialog {
+        width: root.width;
+        height: root.height;
+    }
+    if NoteState.open-shot >= 0: ShotDialog {
+        width: root.width;
+        height: root.height;
+    }
+}

@@ -1,0 +1,35 @@
+export struct UsageTileView {
+    key: string,
+    label: string,
+    value: string,
+    detail: string,
+    tip: string,
+}
+
+export struct UsageColumnView {
+    label: string,
+    tip: string,
+}
+
+export struct UsageRowView {
+    month: string,
+    current: bool,
+    notes: string,
+    transcription: string,
+    total: string,
+    meetings: string,
+    people: string,
+}
+
+export global UsageSettings {
+    in property <bool> allowed;
+    in property <bool> loading;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <string> warning;
+    in property <[UsageTileView]> cost-tiles;
+    in property <[UsageTileView]> usage-tiles;
+    in property <[UsageColumnView]> columns;
+    in property <[UsageRowView]> rows;
+    callback retry();
+}

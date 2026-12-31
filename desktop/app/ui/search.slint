@@ -1,0 +1,384 @@
+import { Brand, MatchText, SearchGroupRow, SearchHitRow } from "theme.slint";
+import { Icon, Glyph } from "icons.slint";
+import { Kbd, LineInput } from "widgets.slint";
+
+export component MatchLine inherits HorizontalLayout {
+    in property <MatchText> text;
+    in property <length> font-size: 14px;
+    in property <int> font-weight: 400;
+    in property <color> color: Brand.ink;
+    alignment: start;
+    if root.text.before != "": Text {
+        text: root.text.before;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.color;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    if root.text.matched != "": Rectangle {
+        width: matched.preferred-width + 2px;
+        background: Brand.warn-soft;
+        border-radius: 3px;
+        matched := Text {
+            x: 1px;
+            text: root.text.matched;
+            font-size: root.font-size;
+            font-weight: root.font-weight;
+            color: root.color;
+            vertical-alignment: center;
+        }
+    }
+    if root.text.after != "": Text {
+        horizontal-stretch: 1;
+        text: root.text.after;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        color: root.color;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}
+
+export component HitIcon inherits Rectangle {
+    in property <string> source;
+    in property <bool> raised;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: raised ? Brand.paper : Brand.straw;
+    Icon {
+        data: root.source == "captions" ? Glyph.camera : root.source == "granola" ? Glyph.download : Glyph.mic;
+        tint: Brand.ink-2;
+    }
+}
+
+export component HitText inherits VerticalLayout {
+    in property <SearchHitRow> hit;
+    alignment: center;
+    horizontal-stretch: 1;
+    MatchLine {
+        text: root.hit.title;
+        font-weight: 600;
+        min-height: 21px;
+    }
+    if root.hit.snippet.before != "" || root.hit.snippet.matched != "": MatchLine {
+        text: root.hit.snippet;
+        font-size: 13px;
+        color: Brand.ink-2;
+        min-height: 20px;
+    }
+}
+
+component QuickOption inherits Rectangle {
+    in property <bool> active;
+    callback chosen();
+    callback hovered();
+    callback reveal(length, length);
+    border-radius: Brand.radius;
+    background: active ? Brand.straw : transparent;
+    accessible-role: list-item;
+    accessible-item-selected: active;
+    accessible-action-default => { root.chosen(); }
+    changed active => {
+        if self.active {
+            root.reveal(self.absolute-position.y, self.height);
+        }
+    }
+    @children
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+        changed has-hover => {
+            if self.has-hover {
+                root.hovered();
+            }
+        }
+    }
+}
+
+component Cap inherits Text {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06 * 11px;
+    color: Brand.ink-3;
+}
+
+component QuickResults inherits Rectangle {
+    in property <string> query;
+    in property <[SearchGroupRow]> groups;
+    in property <int> total;
+    in property <bool> limited;
+    in property <string> state;
+    in-out property <int> active;
+    callback pick(int);
+    property <bool> nothing: root.state == "ready" && root.total == 0;
+    preferred-height: list.preferred-height;
+    min-height: 0;
+    changed query => { flick.content-y = 0; }
+    flick := Flickable {
+        width: parent.width;
+        height: parent.height;
+        content-height: list.preferred-height;
+        list := VerticalLayout {
+            width: flick.width;
+            padding: 8px;
+            padding-bottom: 10px;
+            if root.nothing: HorizontalLayout {
+                padding: 10px;
+                Text {
+                    text: "Nada encontrado para “" + root.query + "”. Tente outras palavras ou um nome de pessoa.";
+                    color: Brand.ink-2;
+                    wrap: word-wrap;
+                }
+            }
+            if !root.nothing: QuickOption {
+                height: 44px;
+                active: root.active == 0;
+                chosen => { root.pick(0); }
+                hovered => { root.active = 0; }
+                reveal(y, h) => { root.reveal(y, h); }
+                accessible-label: all-label.text;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 12px;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        data: Glyph.search;
+                        tint: Brand.ink-2;
+                    }
+                    all-label := Text {
+                        horizontal-stretch: 1;
+                        text: root.total < 0 ? "Ver todos os resultados de “" + root.query + "”" : root.limited ? "Ver mais de " + root.total + " resultados de “" + root.query + "”" : root.total == 1 ? "Ver o resultado de “" + root.query + "”" : "Ver os " + root.total + " resultados de “" + root.query + "”";
+                        font-weight: 500;
+                        color: Brand.ink;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    Kbd {
+                        y: (parent.height - self.height) / 2;
+                        glyph: Glyph.enter;
+                    }
+                }
+            }
+            if root.state == "failed": HorizontalLayout {
+                padding: 10px;
+                Text {
+                    text: "A busca não respondeu. Aperte Enter para abrir a página de busca.";
+                    color: Brand.ink-2;
+                    wrap: word-wrap;
+                }
+            }
+            for group in root.groups: VerticalLayout {
+                padding-top: 8px;
+                Rectangle {
+                    height: 9px;
+                    Rectangle {
+                        y: 0;
+                        height: 1px;
+                        background: Brand.straw;
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    Cap {
+                        text: group.label;
+                        height: 30px;
+                        vertical-alignment: center;
+                    }
+                }
+                for hit in group.hits: QuickOption {
+                    min-height: 52px;
+                    active: root.active == hit.index;
+                    chosen => { root.pick(hit.index); }
+                    hovered => { root.active = hit.index; }
+                    reveal(y, h) => { root.reveal(y, h); }
+                    accessible-label: hit.title.before + hit.title.matched + hit.title.after;
+                    HorizontalLayout {
+                        padding-top: 7px;
+                        padding-bottom: 7px;
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 12px;
+                        HitIcon {
+                            y: (parent.height - self.height) / 2;
+                            source: hit.source;
+                            raised: root.active == hit.index;
+                        }
+                        HitText { hit: hit; }
+                        Text {
+                            text: hit.date;
+                            font-size: 12px;
+                            color: Brand.ink-3;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    function reveal(y: length, h: length) {
+        if y - flick.absolute-position.y < 0 {
+            flick.content-y += flick.absolute-position.y - y;
+        } else if y - flick.absolute-position.y + h > flick.height {
+            flick.content-y -= y - flick.absolute-position.y + h - flick.height;
+        }
+    }
+}
+
+component FootHint inherits HorizontalLayout {
+    in property <[string]> keys;
+    in property <string> glyph;
+    in property <string> label;
+    spacing: 4px;
+    for key in root.keys: Kbd {
+        y: (parent.height - self.height) / 2;
+        key: key;
+    }
+    if root.glyph != "": Kbd {
+        y: (parent.height - self.height) / 2;
+        glyph: root.glyph;
+    }
+    Text {
+        text: root.label;
+        font-size: 12px;
+        color: Brand.ink-3;
+        vertical-alignment: center;
+    }
+}
+
+export component QuickSearch inherits Rectangle {
+    in-out property <string> query;
+    in property <[SearchGroupRow]> groups;
+    in property <int> total: -1;
+    in property <bool> limited;
+    in property <string> state: "blank";
+    in property <int> options;
+    in-out property <int> active;
+    callback edited(string);
+    callback pick(int);
+    callback close();
+    background: Brand.scrim;
+    init => { input.focus(); }
+    TouchArea {
+        clicked => { root.close(); }
+    }
+    card := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 72px;
+        width: min(660px, parent.width - 32px);
+        height: min(body.preferred-height, parent.height - 88px);
+        background: Brand.paper;
+        border-radius: Brand.r-lg;
+        border-width: 1px;
+        border-color: Brand.oat;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: Brand.shadow;
+        drop-shadow-offset-y: 8px;
+        clip: true;
+        accessible-role: groupbox;
+        accessible-label: "Busca rápida";
+        TouchArea { }
+        body := VerticalLayout {
+            height: parent.height;
+            Rectangle {
+                height: 58px;
+                HorizontalLayout {
+                    padding-left: 18px;
+                    padding-right: 14px;
+                    spacing: 10px;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        data: Glyph.search;
+                        size: 20px;
+                        tint: Brand.ink-3;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        Text {
+                            width: parent.width;
+                            height: parent.height;
+                            visible: root.query == "";
+                            text: "Buscar em notas e transcrições";
+                            font-size: 15px;
+                            color: Brand.ink-3;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        input := LineInput {
+                            width: parent.width;
+                            height: parent.height;
+                            text <=> root.query;
+                            label: "Buscar em notas e transcrições";
+                            edited => {
+                                root.active = 0;
+                                root.edited(root.query);
+                            }
+                            key-pressed(event) => {
+                                if event.text == Key.Escape {
+                                    root.close();
+                                    return accept;
+                                }
+                                if event.text == Key.DownArrow {
+                                    if root.options > 0 {
+                                        root.active = min(root.active + 1, root.options - 1);
+                                    }
+                                    return accept;
+                                }
+                                if event.text == Key.UpArrow {
+                                    root.active = max(root.active - 1, 0);
+                                    return accept;
+                                }
+                                if event.text == Key.Return {
+                                    if root.options > 0 {
+                                        root.pick(min(root.active, root.options - 1));
+                                    }
+                                    return accept;
+                                }
+                                reject
+                            }
+                        }
+                    }
+                    Kbd {
+                        y: (parent.height - self.height) / 2;
+                        key: "esc";
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Brand.straw;
+                }
+            }
+            if root.state != "blank": QuickResults {
+                vertical-stretch: 1;
+                query: root.query;
+                groups: root.groups;
+                total: root.total;
+                limited: root.limited;
+                state: root.state;
+                active <=> root.active;
+                pick(index) => { root.pick(index); }
+            }
+            Rectangle {
+                height: 41px;
+                Rectangle {
+                    y: 0;
+                    height: 1px;
+                    background: Brand.straw;
+                }
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 16px;
+                    alignment: start;
+                    FootHint { keys: ["↑", "↓"]; label: "escolher"; }
+                    FootHint { glyph: Glyph.enter; label: "abrir"; }
+                    FootHint { keys: ["esc"]; label: "fechar"; }
+                }
+            }
+        }
+    }
+}

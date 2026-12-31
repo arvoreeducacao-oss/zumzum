@@ -1,0 +1,193 @@
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Btn, Chip, Loading } from "../widgets.slint";
+import { Dialog, Notice } from "../content/kit.slint";
+import { KeysState, LinkedDeviceRow } from "keys.slint";
+import { Rule, Section } from "settings-parts.slint";
+
+component StateLine inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> hint;
+    in property <bool> good;
+    spacing: 12px;
+    Icon {
+        y: (parent.height - self.height) / 2;
+        data: root.good ? Glyph.check : Glyph.warn;
+        size: 16px;
+        tint: root.good ? Brand.accent-text : Brand.warn;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.title;
+            font-weight: 600;
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+component DeviceLine inherits HorizontalLayout {
+    in property <LinkedDeviceRow> device;
+    spacing: 12px;
+    Icon {
+        y: (parent.height - self.height) / 2;
+        data: root.device.browser ? Glyph.globe : Glyph.laptop;
+        size: 16px;
+        tint: Brand.ink-2;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.device.label;
+            font-weight: 600;
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.device.detail;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+    }
+    if root.device.current: Chip {
+        y: (parent.height - self.height) / 2;
+        label: "Este computador";
+    }
+    if !root.device.current: Btn {
+        y: (parent.height - self.height) / 2;
+        label: "Desligar";
+        kind: "del";
+        size: "sm";
+        accessible-label: "Desligar " + root.device.label;
+        clicked => { KeysState.ask-unlink(root.device.id); }
+    }
+}
+
+component DevicesSection inherits Section {
+    title: "Computadores e navegadores";
+    hint: "Os aparelhos que abrem as suas reuniões cifradas.";
+    if !KeysState.devices-loaded && KeysState.devices-error == "": Loading { }
+    if KeysState.devices-error != "": Notice {
+        tone: "red";
+        title: "Não consegui carregar os aparelhos";
+        text: KeysState.devices-error;
+        action: KeysState.devices-busy ? "Carregando" : "Tentar de novo";
+        action-enabled: !KeysState.devices-busy;
+        act => { KeysState.load-devices(); }
+    }
+    if KeysState.devices-loaded: VerticalLayout {
+        spacing: 12px;
+        for device[index] in KeysState.devices: VerticalLayout {
+            spacing: 12px;
+            if index > 0: Rule { }
+            DeviceLine { device: device; }
+        }
+    }
+}
+
+export component UnlinkDeviceDialog inherits Dialog {
+    title: "Desligar " + KeysState.unlink-label + "?";
+    description: "Ele perde o acesso às suas reuniões cifradas na próxima vez que abrir o ZumZum.";
+    dialog-width: 440px;
+    close => { if !KeysState.unlink-busy { KeysState.keep-device(); } }
+    if KeysState.unlink-error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            title: KeysState.unlink-error;
+        }
+    }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            enabled: !KeysState.unlink-busy;
+            clicked => { KeysState.keep-device(); }
+        }
+        Btn {
+            label: KeysState.unlink-busy ? "Desligando" : "Desligar";
+            kind: "del";
+            enabled: !KeysState.unlink-busy;
+            clicked => { KeysState.unlink-device(); }
+        }
+    }
+}
+
+export component KeysPane inherits VerticalLayout {
+    spacing: 14px;
+    if KeysState.status == "" && KeysState.status-busy: Loading { }
+    if KeysState.status == "failed": Notice {
+        tone: "red";
+        title: "Não consegui conferir a chave deste computador";
+        text: KeysState.status-error;
+        action: KeysState.status-busy ? "Conferindo" : "Tentar de novo";
+        action-enabled: !KeysState.status-busy;
+        act => { KeysState.retry(); }
+    }
+    if KeysState.status == "ready": Section {
+        StateLine {
+            good: true;
+            title: "Este computador abre as suas reuniões";
+            hint: "A chave fica guardada no cofre de senhas deste computador.";
+        }
+        Rule { }
+        StateLine {
+            good: KeysState.codes-left > 3;
+            title: KeysState.codes-left == 0 ? "Nenhum código de recuperação sobrando" : KeysState.codes-left == 1 ? "Sobra 1 de 10 códigos de recuperação" : "Sobram " + KeysState.codes-left + " de 10 códigos de recuperação";
+            hint: "Gere códigos novos se você perdeu os antigos ou usou quase todos. Os antigos deixam de valer.";
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: KeysState.status-busy ? "Gerando" : "Gerar códigos novos";
+                enabled: !KeysState.status-busy;
+                clicked => { KeysState.renew(); }
+            }
+        }
+        if KeysState.status-error != "": Notice {
+            tone: "red";
+            text: KeysState.status-error;
+        }
+    }
+    if KeysState.status == "recover" || KeysState.status == "replaced": Section {
+        StateLine {
+            good: false;
+            title: "Este computador ainda não abre as suas reuniões";
+            hint: KeysState.status == "replaced" ? "A chave da sua conta mudou em outro computador. Aprove este computador pelo outro ou use um código de recuperação." : "Você já usa o ZumZum em outro computador. Aprove este computador pelo outro ou use um código de recuperação.";
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Abrir as reuniões";
+                kind: "primary";
+                clicked => { KeysState.open-stage(KeysState.status); }
+            }
+        }
+    }
+    if KeysState.status == "missing": Section {
+        StateLine {
+            good: false;
+            title: "A sua chave ainda não foi criada";
+            hint: "Sem ela, as reuniões novas não ficam trancadas neste computador.";
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Criar a chave";
+                kind: "primary";
+                clicked => { KeysState.open-stage("intro"); }
+            }
+        }
+    }
+    if KeysState.status != "" && KeysState.status != "failed": DevicesSection { }
+}

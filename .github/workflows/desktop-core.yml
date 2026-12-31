@@ -1,0 +1,65 @@
+name: App no computador (núcleo)
+
+on:
+  pull_request:
+    paths:
+      - "desktop/core/**"
+      - "desktop/e2e/**"
+      - "desktop/Cargo.toml"
+      - "desktop/Cargo.lock"
+      - "desktop/sysaudio-mac/**"
+      - ".github/workflows/desktop-core.yml"
+  push:
+    branches: [main]
+    paths:
+      - "desktop/core/**"
+      - "desktop/e2e/**"
+      - "desktop/sysaudio-mac/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Dependências do Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libdbus-1-dev pkg-config
+      - run: cargo clippy -p aveia-core --all-targets -- -D warnings
+        working-directory: desktop
+      - run: cargo test -p aveia-core
+        working-directory: desktop
+      - run: cargo clippy -p aveia-e2e --all-targets -- -D warnings
+        working-directory: desktop
+      - run: cargo test -p aveia-e2e
+        working-directory: desktop
+      - name: Print de verdade (Linux, X11)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y xvfb imagemagick
+          xvfb-run -a cargo test -p aveia-core screenshot -- --ignored
+        working-directory: desktop
+      - name: Print de verdade
+        if: runner.os != 'Linux'
+        run: cargo test -p aveia-core screenshot -- --ignored
+        working-directory: desktop
+      - name: Auxiliar de som do sistema
+        if: runner.os == 'macOS'
+        run: |
+          swiftc -O -target "$(uname -m)-apple-macosx13.0" \
+            -framework AppKit -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework CoreAudio -framework AudioToolbox \
+            -o "$RUNNER_TEMP/aveia-sysaudio" desktop/sysaudio-mac/main.swift

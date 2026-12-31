@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aveia
+      POSTGRES_PASSWORD: aveia
+      POSTGRES_DB: aveia
+    ports:
+      - "${AVEIA_PG_PORT:-5544}:5432"
+    volumes:
+      - aveia-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aveia -d aveia"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  aveia-pg:

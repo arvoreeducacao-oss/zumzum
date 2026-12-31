@@ -1,0 +1,1073 @@
+import { Scroller } from "../scroller.slint";
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Btn, LineInput, SkeletonRows, Toggle } from "../widgets.slint";
+import { Dialog, Notice } from "kit.slint";
+
+export struct TemplateRow {
+    header: string,
+    id: string,
+    name: string,
+    hint: string,
+}
+
+export struct TemplateSectionRow {
+    title: string,
+    instruction: string,
+}
+
+export struct TeamRow {
+    id: string,
+    name: string,
+}
+
+export global TemplatesState {
+    in property <bool> open;
+    in property <bool> loading;
+    in property <string> message;
+    in property <[TemplateRow]> rows;
+    in-out property <string> filter;
+    in property <string> current-id;
+    in property <bool> creating;
+    in property <bool> shown;
+    in-out property <string> name;
+    in-out property <string> context;
+    in-out property <bool> thermometer;
+    in property <[string]> keywords;
+    in property <[TemplateSectionRow]> sections;
+    in property <string> folder-id;
+    in property <string> folder-name;
+    in property <[TeamRow]> teams;
+    in property <bool> editable;
+    in property <bool> builtin;
+    in property <bool> from-granola;
+    in property <bool> missing-instructions;
+    in property <string> save-state;
+    in property <bool> confirming-delete;
+    in property <bool> busy;
+    in property <string> action-error;
+    in property <int> focus-section: -1;
+    in property <int> grip-section: -1;
+    in property <int> grip-request;
+    callback refresh();
+    callback close();
+    callback pick(string);
+    callback create();
+    callback filter-edited(string);
+    callback changed();
+    callback add-keyword(string);
+    callback remove-keyword(int);
+    callback pick-folder(string);
+    callback add-section();
+    callback remove-section(int);
+    callback move-section(int, int);
+    callback duplicate();
+    callback ask-delete();
+    callback cancel-delete();
+    callback confirm-delete();
+}
+
+component Dot inherits Rectangle {
+    width: 2.4px;
+    height: 2.4px;
+    border-radius: 1.2px;
+}
+
+component MoreDots inherits Rectangle {
+    in property <color> tint;
+    width: 16px;
+    height: 16px;
+    Dot { x: 2.3px; y: 6.8px; background: root.tint; }
+    Dot { x: 6.8px; y: 6.8px; background: root.tint; }
+    Dot { x: 11.3px; y: 6.8px; background: root.tint; }
+}
+
+component GripDots inherits Rectangle {
+    in property <color> tint;
+    width: 20px;
+    height: 24px;
+    Dot { x: 6.3px; y: 6.3px; background: root.tint; }
+    Dot { x: 11.3px; y: 6.3px; background: root.tint; }
+    Dot { x: 6.3px; y: 10.8px; background: root.tint; }
+    Dot { x: 11.3px; y: 10.8px; background: root.tint; }
+    Dot { x: 6.3px; y: 15.3px; background: root.tint; }
+    Dot { x: 11.3px; y: 15.3px; background: root.tint; }
+}
+
+component ListItem inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <string> glyph;
+    in property <bool> active;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: root.active ? Brand.oat : touch.has-hover ? Brand.straw : transparent;
+    accessible-role: list-item;
+    accessible-label: root.hint == "" ? root.label : root.label + ", " + root.hint;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        if root.glyph != "": Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            tint: Brand.ink-2;
+        }
+        Text {
+            text: root.label;
+            font-weight: 500;
+            color: root.glyph != "" && !root.active ? Brand.ink-2 : Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 12px;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component GroupCaption inherits Rectangle {
+    in property <string> text;
+    height: 36px;
+    Text {
+        x: 8px;
+        y: parent.height - self.height - 6px;
+        text: root.text;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.66px;
+        color: Brand.ink-3;
+    }
+}
+
+component FieldLabel inherits Text {
+    font-size: 13px;
+    font-weight: 600;
+    color: Brand.ink-2;
+}
+
+component RoundButton inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    @children
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component MenuItem inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <bool> danger;
+    in property <bool> checked;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        if root.glyph != "": Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            tint: root.danger ? Brand.rec : Brand.ink-2;
+        }
+        Text {
+            text: root.label;
+            font-weight: 500;
+            color: root.danger ? Brand.rec : Brand.ink;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.checked: Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.check;
+            tint: Brand.accent-text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Menu inherits Rectangle {
+    background: Brand.paper;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    drop-shadow-blur: 16px;
+    drop-shadow-color: Brand.shadow;
+    VerticalLayout {
+        padding: 6px;
+        spacing: 2px;
+        @children
+    }
+}
+
+component Keyword inherits Rectangle {
+    in property <string> word;
+    in property <bool> editable;
+    callback remove;
+    property <bool> show-remove: root.editable && (hover.has-hover || remove-touch.has-hover);
+    height: 24px;
+    width: row.preferred-width + 20px;
+    border-radius: 12px;
+    background: Brand.straw;
+    hover := TouchArea { }
+    row := HorizontalLayout {
+        x: 10px;
+        width: self.preferred-width;
+        spacing: root.show-remove ? 4px : 0px;
+        Text {
+            text: root.word;
+            font-size: 12px;
+            font-weight: 500;
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: root.show-remove ? 14px : 0px;
+            visible: root.editable;
+            accessible-role: button;
+            accessible-label: "Tirar a palavra " + root.word;
+            accessible-action-default => { root.remove(); }
+            Icon {
+                visible: root.show-remove;
+                data: Glyph.close;
+                size: 12px;
+                tint: remove-touch.has-hover ? Brand.ink : Brand.ink-3;
+            }
+            remove-touch := TouchArea {
+                enabled: root.editable;
+                mouse-cursor: pointer;
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
+
+component MultiLine inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> editable;
+    in property <length> text-size: 14px;
+    in property <brush> tint: Brand.ink-2;
+    in property <string> label;
+    out property <bool> has-focus: input.has-focus;
+    callback edited();
+    property <length> content-height: max(input.preferred-height, 21px);
+    min-height: root.content-height;
+    preferred-height: root.content-height;
+    if root.text == "" && !input.has-focus: Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        text: root.placeholder;
+        font-size: root.text-size;
+        color: Brand.ink-3;
+        wrap: word-wrap;
+    }
+    input := TextInput {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        text <=> root.text;
+        read-only: !root.editable;
+        single-line: false;
+        wrap: word-wrap;
+        font-size: root.text-size;
+        color: root.tint;
+        text-cursor-width: 2px;
+        selection-background-color: Brand.accent;
+        selection-foreground-color: Brand.accent-ink;
+        accessible-role: text-input;
+        accessible-label: root.label;
+        edited => { root.edited(); }
+    }
+}
+
+component SectionCard inherits Rectangle {
+    in-out property <string> title;
+    in-out property <string> instruction;
+    in property <int> index;
+    in property <int> count;
+    in property <bool> editable;
+    in property <bool> from-granola;
+    in property <bool> lifted;
+    callback edited();
+    callback remove();
+    callback move(int);
+    callback drag-start();
+    callback drag-move(length);
+    callback drag-end(length);
+    public function focus-title() {
+        title-input.focus();
+    }
+    public function focus-grip() {
+        grip-focus.focus();
+    }
+    property <bool> missing: root.from-granola && root.instruction == "";
+    property <bool> show-remove: root.editable && (hover.has-hover || title-input.has-focus || instruction-input.has-focus || grip-focus.has-focus || remove-touch.has-hover);
+    height: body.preferred-height;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: root.missing ? Brand.warn : grip-focus.has-focus ? Brand.accent-text : Brand.oat;
+    background: Brand.paper;
+    drop-shadow-blur: root.lifted ? 16px : 0px;
+    drop-shadow-color: Brand.shadow;
+    hover := TouchArea { }
+    body := HorizontalLayout {
+        padding-top: 10px;
+        padding-bottom: 12px;
+        padding-left: root.editable ? 8px : 16px;
+        padding-right: 16px;
+        spacing: root.editable ? 8px : 0px;
+        VerticalLayout {
+            alignment: start;
+            width: root.editable ? 20px : 0px;
+            visible: root.editable;
+            Rectangle {
+                height: 24px;
+                border-radius: 4px;
+                background: grip-focus.has-focus ? Brand.accent-soft : grip.has-hover ? Brand.straw : transparent;
+                accessible-role: button;
+                accessible-label: "Mudar a ordem da seção " + (root.index + 1) + ". Use as setas para cima e para baixo.";
+                GripDots {
+                    tint: grip-focus.has-focus ? Brand.accent-text : Brand.ink-3;
+                }
+                grip-focus := FocusScope {
+                    enabled: root.editable;
+                    key-pressed(event) => {
+                        if event.text == Key.UpArrow && root.index > 0 {
+                            root.move(root.index - 1);
+                            return accept;
+                        }
+                        if event.text == Key.DownArrow && root.index < root.count - 1 {
+                            root.move(root.index + 1);
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+                grip := TouchArea {
+                    enabled: root.editable;
+                    mouse-cursor: self.pressed ? grabbing : grab;
+                    pointer-event(event) => {
+                        if event.kind == PointerEventKind.down {
+                            grip-focus.focus();
+                            root.drag-start();
+                        }
+                        if event.kind == PointerEventKind.up {
+                            root.drag-end(self.mouse-y - self.pressed-y);
+                        }
+                    }
+                    moved => { root.drag-move(self.mouse-y - self.pressed-y); }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 2px;
+            HorizontalLayout {
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 24px;
+                    if root.title == "" && !title-input.has-focus: Text {
+                        x: 0;
+                        width: parent.width;
+                        text: "Título da seção";
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Brand.ink-3;
+                        vertical-alignment: center;
+                    }
+                    title-input := LineInput {
+                        label: "Título da seção " + (root.index + 1);
+                        read-only: !root.editable;
+                        font-size: 15px;
+                        font-weight: 600;
+                        text <=> root.title;
+                        edited => { root.edited(); }
+                    }
+                }
+                Rectangle {
+                    width: root.editable ? 24px : 0px;
+                    visible: root.editable;
+                    accessible-role: button;
+                    accessible-label: "Tirar a seção " + (root.index + 1);
+                    accessible-action-default => { root.remove(); }
+                    Icon {
+                        visible: root.show-remove;
+                        data: Glyph.close;
+                        size: 14px;
+                        tint: remove-touch.has-hover ? Brand.ink : Brand.ink-3;
+                    }
+                    remove-touch := TouchArea {
+                        enabled: root.show-remove;
+                        mouse-cursor: pointer;
+                        clicked => { root.remove(); }
+                    }
+                }
+            }
+            instruction-input := MultiLine {
+                label: "Instrução da seção " + (root.index + 1);
+                editable: root.editable;
+                placeholder: root.from-granola ? "Cole a instrução" : "O que o ZumZum deve registrar aqui.";
+                text <=> root.instruction;
+                edited => { root.edited(); }
+            }
+        }
+    }
+}
+
+export component TemplatesDialog inherits Rectangle {
+    callback closed();
+    property <int> dragging: -1;
+    property <length> drag-offset;
+    property <length> drag-step: 80px;
+    property <string> keyword-draft;
+    property <bool> adding-keyword;
+    property <string> status-text: TemplatesState.save-state == "saving" ? "Salvando" : TemplatesState.save-state == "saved" ? "Salvo" : TemplatesState.save-state == "failed" ? "Não consegui salvar" : TemplatesState.save-state == "needs-name" ? "Dê um nome para salvar" : TemplatesState.save-state == "needs-section" ? "Dê um título a uma seção para salvar" : "";
+    property <string> team-label: TemplatesState.folder-id == "" ? "Só você" : "Time " + TemplatesState.folder-name;
+
+    function close() {
+        TemplatesState.close();
+        root.closed();
+    }
+
+    function commit-keyword() {
+        if root.keyword-draft != "" {
+            TemplatesState.add-keyword(root.keyword-draft);
+        }
+        root.keyword-draft = "";
+    }
+
+    init => { keys.focus(); }
+
+    background: Brand.scrim;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if TemplatesState.confirming-delete {
+                    TemplatesState.cancel-delete();
+                } else {
+                    root.close();
+                }
+                return accept;
+            }
+            reject
+        }
+        TouchArea {
+            clicked => { root.close(); }
+        }
+        Rectangle {
+            width: min(1120px, root.width - 64px);
+            height: root.height - 64px;
+            x: (root.width - self.width) / 2;
+            y: 32px;
+            background: Brand.paper;
+            border-radius: Brand.r-lg;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Brand.shadow;
+            drop-shadow-offset-y: 8px;
+            clip: true;
+            accessible-role: groupbox;
+            accessible-label: "Modelos de nota";
+            TouchArea { }
+            VerticalLayout {
+                Rectangle {
+                    height: 60px;
+                    HorizontalLayout {
+                        padding-left: 24px;
+                        padding-right: 14px;
+                        spacing: 12px;
+                        Text {
+                            text: "Modelos de nota";
+                            font-family: Brand.font-display;
+                            font-size: 22px;
+                            font-weight: 500;
+                            color: Brand.ink;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        RoundButton {
+                            y: (parent.height - self.height) / 2;
+                            label: "Fechar";
+                            clicked => { root.close(); }
+                            Icon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                data: Glyph.close;
+                                tint: Brand.ink-2;
+                            }
+                        }
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        height: 1px;
+                        background: Brand.oat;
+                    }
+                }
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    Rectangle {
+                        width: 270px;
+                        Rectangle {
+                            x: parent.width - 1px;
+                            width: 1px;
+                            background: Brand.oat;
+                        }
+                        VerticalLayout {
+                            padding-top: 14px;
+                            padding-bottom: 14px;
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 2px;
+                            ListItem {
+                                label: "Novo modelo";
+                                glyph: Glyph.plus;
+                                active: TemplatesState.creating;
+                                clicked => { TemplatesState.create(); }
+                            }
+                            Rectangle {
+                                height: 50px;
+                                Rectangle {
+                                    y: 8px;
+                                    height: 34px;
+                                    border-radius: Brand.radius;
+                                    background: Brand.straw;
+                                    border-width: 1px;
+                                    border-color: search.has-focus ? Brand.accent-text : transparent;
+                                    HorizontalLayout {
+                                        padding-left: 12px;
+                                        padding-right: 12px;
+                                        spacing: 8px;
+                                        Icon {
+                                            y: (parent.height - self.height) / 2;
+                                            data: Glyph.search;
+                                            size: 14px;
+                                            tint: Brand.ink-3;
+                                        }
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            if TemplatesState.filter == "": Text {
+                                                x: 0;
+                                                width: parent.width;
+                                                text: "Buscar modelos";
+                                                color: Brand.ink-3;
+                                                vertical-alignment: center;
+                                            }
+                                            search := LineInput {
+                                                label: "Buscar modelos";
+                                                text <=> TemplatesState.filter;
+                                                edited => { TemplatesState.filter-edited(self.text); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if TemplatesState.loading && TemplatesState.rows.length == 0: SkeletonRows {
+                                dense: true;
+                                titled: false;
+                                count: 5;
+                            }
+                            Scroller {
+                                VerticalLayout {
+                                    alignment: start;
+                                    spacing: 2px;
+                                    for row in TemplatesState.rows: VerticalLayout {
+                                        spacing: 2px;
+                                        if row.header != "": GroupCaption { text: row.header; }
+                                        ListItem {
+                                            label: row.name;
+                                            hint: row.hint;
+                                            active: !TemplatesState.creating && row.id == TemplatesState.current-id;
+                                            clicked => { TemplatesState.pick(row.id); }
+                                        }
+                                    }
+                                    if !TemplatesState.loading && TemplatesState.rows.length == 0 && TemplatesState.filter != "": HorizontalLayout {
+                                        padding-left: 8px;
+                                        height: 40px;
+                                        Text {
+                                            text: "Nenhum modelo com esse nome.";
+                                            font-size: 13px;
+                                            color: Brand.ink-3;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        if TemplatesState.message != "": VerticalLayout {
+                            padding: 32px;
+                            alignment: start;
+                            Notice {
+                                tone: "red";
+                                text: TemplatesState.message;
+                                action: "Tentar de novo";
+                                act => { TemplatesState.refresh(); }
+                            }
+                        }
+                        if TemplatesState.message == "" && TemplatesState.shown: Scroller {
+                            VerticalLayout {
+                                padding-top: 20px;
+                                padding-bottom: 24px;
+                                padding-left: 32px;
+                                padding-right: 32px;
+                                alignment: start;
+                                if TemplatesState.action-error != "" && !TemplatesState.confirming-delete: VerticalLayout {
+                                    padding-bottom: 12px;
+                                    Notice {
+                                        tone: "red";
+                                        text: TemplatesState.action-error;
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: 40px;
+                                        if TemplatesState.name == "" && !name-input.has-focus: Text {
+                                            x: 0;
+                                            width: parent.width;
+                                            text: "Nome do modelo";
+                                            font-family: Brand.font-display;
+                                            font-size: 34px;
+                                            font-weight: 500;
+                                            color: Brand.ink-3;
+                                            vertical-alignment: center;
+                                        }
+                                        name-input := TextInput {
+                                            x: 0;
+                                            width: parent.width;
+                                            text <=> TemplatesState.name;
+                                            read-only: !TemplatesState.editable;
+                                            single-line: true;
+                                            font-family: Brand.font-display;
+                                            font-size: 34px;
+                                            font-weight: 500;
+                                            color: Brand.ink;
+                                            vertical-alignment: center;
+                                            text-cursor-width: 2px;
+                                            selection-background-color: Brand.accent;
+                                            selection-foreground-color: Brand.accent-ink;
+                                            accessible-role: text-input;
+                                            accessible-label: "Nome do modelo";
+                                            edited => { TemplatesState.changed(); }
+                                            accepted => { keys.focus(); }
+                                        }
+                                    }
+                                    if TemplatesState.editable && root.status-text != "": HorizontalLayout {
+                                        horizontal-stretch: 0;
+                                        spacing: 5px;
+                                        accessible-role: text;
+                                        accessible-label: root.status-text;
+                                        if TemplatesState.save-state == "saved": Icon {
+                                            y: (parent.height - self.height) / 2;
+                                            data: Glyph.check;
+                                            size: 14px;
+                                            tint: Brand.ink-3;
+                                        }
+                                        Text {
+                                            text: root.status-text;
+                                            font-size: 13px;
+                                            font-weight: TemplatesState.save-state == "failed" ? 600 : 400;
+                                            color: TemplatesState.save-state == "failed" ? Brand.rec : Brand.ink-3;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                    if !TemplatesState.creating: RoundButton {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Mais opções";
+                                        clicked => { more-menu.show(); }
+                                        MoreDots {
+                                            x: (parent.width - self.width) / 2;
+                                            y: (parent.height - self.height) / 2;
+                                            tint: Brand.ink-2;
+                                        }
+                                        more-menu := PopupWindow {
+                                            x: parent.width - 200px;
+                                            y: parent.height + 4px;
+                                            width: 200px;
+                                            Menu {
+                                                MenuItem {
+                                                    label: "Duplicar";
+                                                    glyph: Glyph.copy;
+                                                    clicked => {
+                                                        more-menu.close();
+                                                        TemplatesState.duplicate();
+                                                    }
+                                                }
+                                                if TemplatesState.editable: MenuItem {
+                                                    label: "Excluir";
+                                                    glyph: Glyph.trash;
+                                                    danger: true;
+                                                    clicked => {
+                                                        more-menu.close();
+                                                        TemplatesState.ask-delete();
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if TemplatesState.editable: Rectangle {
+                                    height: 34px;
+                                    Rectangle {
+                                        x: -8px;
+                                        y: 4px;
+                                        height: 28px;
+                                        width: who-row.preferred-width + 16px;
+                                        border-radius: 14px;
+                                        background: who-touch.has-hover ? Brand.straw : transparent;
+                                        accessible-role: combobox;
+                                        accessible-label: "Quem usa este modelo";
+                                        accessible-value: root.team-label;
+                                        accessible-action-default => { who-menu.show(); }
+                                        who-row := HorizontalLayout {
+                                            x: 8px;
+                                            width: self.preferred-width;
+                                            spacing: 6px;
+                                            Icon {
+                                                y: (parent.height - self.height) / 2;
+                                                data: TemplatesState.folder-id == "" ? Glyph.lock : Glyph.people;
+                                                size: 14px;
+                                                tint: Brand.ink-2;
+                                            }
+                                            Text {
+                                                text: root.team-label;
+                                                font-weight: 500;
+                                                color: Brand.ink-2;
+                                                vertical-alignment: center;
+                                            }
+                                            Icon {
+                                                y: (parent.height - self.height) / 2;
+                                                data: Glyph.chevron-down;
+                                                size: 14px;
+                                                tint: Brand.ink-2;
+                                            }
+                                        }
+                                        who-touch := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { who-menu.show(); }
+                                        }
+                                        who-menu := PopupWindow {
+                                            x: 0;
+                                            y: parent.height + 4px;
+                                            width: 260px;
+                                            Menu {
+                                                MenuItem {
+                                                    label: "Só você";
+                                                    glyph: Glyph.lock;
+                                                    checked: TemplatesState.folder-id == "";
+                                                    clicked => {
+                                                        who-menu.close();
+                                                        TemplatesState.pick-folder("");
+                                                    }
+                                                }
+                                                for team in TemplatesState.teams: MenuItem {
+                                                    label: "Time " + team.name;
+                                                    glyph: Glyph.people;
+                                                    checked: TemplatesState.folder-id == team.id;
+                                                    clicked => {
+                                                        who-menu.close();
+                                                        TemplatesState.pick-folder(team.id);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if !TemplatesState.editable: Text {
+                                    text: TemplatesState.builtin ? "Este modelo é do ZumZum e não muda. Duplique para ajustar do seu jeito." : "Este modelo é de outra pessoa do time. Duplique para ajustar do seu jeito.";
+                                    font-size: 14px;
+                                    color: Brand.ink-2;
+                                    wrap: word-wrap;
+                                    height: self.preferred-height + 8px;
+                                    vertical-alignment: bottom;
+                                }
+                                VerticalLayout {
+                                    padding-top: 6px;
+                                    padding-bottom: 16px;
+                                    FlexboxLayout {
+                                        spacing: 6px;
+                                        cross-axis-alignment: center;
+                                        Text {
+                                            text: "Usar sozinho quando o título da reunião tiver";
+                                            font-size: 13px;
+                                            color: Brand.ink-2;
+                                            height: 28px;
+                                            vertical-alignment: center;
+                                        }
+                                        for word[index] in TemplatesState.keywords: Keyword {
+                                            word: word;
+                                            editable: TemplatesState.editable;
+                                            remove => { TemplatesState.remove-keyword(index); }
+                                        }
+                                        if TemplatesState.keywords.length == 0 && !TemplatesState.editable: Keyword {
+                                            word: "nenhuma palavra";
+                                        }
+                                        if TemplatesState.editable && TemplatesState.keywords.length < 12 && !root.adding-keyword: Rectangle {
+                                            height: 24px;
+                                            width: add-word.preferred-width + 20px;
+                                            border-radius: 12px;
+                                            border-width: 1px;
+                                            border-color: add-touch.has-hover ? Brand.ink-2 : Brand.ink-3;
+                                            accessible-role: button;
+                                            accessible-label: "Nova palavra do título";
+                                            accessible-action-default => {
+                                                root.adding-keyword = true;
+                                            }
+                                            add-word := Text {
+                                                text: "+ palavra";
+                                                font-size: 12px;
+                                                font-weight: 500;
+                                                color: Brand.ink-3;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                            }
+                                            add-touch := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.adding-keyword = true; }
+                                            }
+                                        }
+                                        if root.adding-keyword && TemplatesState.keywords.length < 12: Rectangle {
+                                            height: 24px;
+                                            width: 140px;
+                                            border-radius: 12px;
+                                            border-width: 1px;
+                                            border-color: Brand.accent-line;
+                                            LineInput {
+                                                x: 10px;
+                                                width: parent.width - 20px;
+                                                label: "Nova palavra do título";
+                                                text <=> root.keyword-draft;
+                                                init => { self.focus(); }
+                                                accepted => { root.commit-keyword(); }
+                                                key-pressed(event) => {
+                                                    if event.text == Key.Escape {
+                                                        root.keyword-draft = "";
+                                                        root.adding-keyword = false;
+                                                        keys.focus();
+                                                        return accept;
+                                                    }
+                                                    reject
+                                                }
+                                                changed has-focus => {
+                                                    if !self.has-focus {
+                                                        root.commit-keyword();
+                                                        root.adding-keyword = false;
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Rectangle {
+                                    height: 1px;
+                                    background: Brand.straw;
+                                }
+                                if TemplatesState.missing-instructions: VerticalLayout {
+                                    padding-top: 16px;
+                                    Notice {
+                                        tone: "warn";
+                                        title: "Falta a instrução de cada seção";
+                                        text: "Copie do Granola: Settings, Templates, Show Advanced Options";
+                                    }
+                                }
+                                VerticalLayout {
+                                    padding-top: 20px;
+                                    spacing: 8px;
+                                    FieldLabel { text: "Contexto da reunião"; }
+                                    Rectangle {
+                                        height: context-input.preferred-height + 28px;
+                                        border-radius: Brand.radius;
+                                        border-width: 1px;
+                                        border-color: context-input.has-focus ? Brand.accent-text : Brand.oat;
+                                        context-input := MultiLine {
+                                            x: 16px;
+                                            y: 14px;
+                                            width: parent.width - 32px;
+                                            height: self.preferred-height;
+                                            label: "Contexto da reunião";
+                                            editable: TemplatesState.editable;
+                                            text-size: 15px;
+                                            tint: Brand.ink;
+                                            placeholder: "Quem é você, que reunião é esta e o que importa guardar dela.";
+                                            text <=> TemplatesState.context;
+                                            edited => { TemplatesState.changed(); }
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 16px;
+                                    spacing: 12px;
+                                    VerticalLayout {
+                                        alignment: start;
+                                        padding-top: 2px;
+                                        Toggle {
+                                            label: "Medir o termômetro da conversa";
+                                            enabled: TemplatesState.editable;
+                                            checked <=> TemplatesState.thermometer;
+                                            toggled => { TemplatesState.changed(); }
+                                        }
+                                    }
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        Text {
+                                            text: "Medir o termômetro da conversa";
+                                            font-weight: 600;
+                                            color: Brand.ink;
+                                            wrap: word-wrap;
+                                        }
+                                        Text {
+                                            text: "As notas dizem se a conversa está tranquila, pede atenção ou mostra risco, e separam a reclamação do que pode virar problema.";
+                                            font-size: 13px;
+                                            color: Brand.ink-2;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    padding-top: 20px;
+                                    padding-bottom: 8px;
+                                    spacing: 4px;
+                                    alignment: start;
+                                    FieldLabel { text: "Seções"; }
+                                    Text {
+                                        text: "· toda nota deste modelo sai com estas, nesta ordem";
+                                        font-size: 13px;
+                                        color: Brand.ink-3;
+                                    }
+                                }
+                                VerticalLayout {
+                                    spacing: 6px;
+                                    for section[index] in TemplatesState.sections: Rectangle {
+                                        property <int> grip-request: TemplatesState.grip-request;
+                                        init => {
+                                            if index == TemplatesState.focus-section {
+                                                card.focus-title();
+                                            }
+                                        }
+                                        changed grip-request => {
+                                            if index == TemplatesState.grip-section {
+                                                card.focus-grip();
+                                            }
+                                        }
+                                        height: card.height;
+                                        z: root.dragging == index ? 2 : 0;
+                                        card := SectionCard {
+                                            y: root.dragging == index ? root.drag-offset : 0px;
+                                            width: parent.width;
+                                            title <=> section.title;
+                                            instruction <=> section.instruction;
+                                            index: index;
+                                            count: TemplatesState.sections.length;
+                                            editable: TemplatesState.editable;
+                                            from-granola: TemplatesState.from-granola;
+                                            lifted: root.dragging == index;
+                                            edited => { TemplatesState.changed(); }
+                                            remove => { TemplatesState.remove-section(index); }
+                                            move(target) => { TemplatesState.move-section(index, target); }
+                                            drag-start => {
+                                                root.dragging = index;
+                                                root.drag-offset = 0px;
+                                                root.drag-step = self.height + 6px;
+                                            }
+                                            drag-move(delta) => {
+                                                if root.dragging == index {
+                                                    root.drag-offset += delta;
+                                                }
+                                            }
+                                            drag-end(delta) => {
+                                                if root.dragging == index {
+                                                    let travel = root.drag-offset + delta;
+                                                    root.dragging = -1;
+                                                    root.drag-offset = 0px;
+                                                    TemplatesState.move-section(index, max(0, min(TemplatesState.sections.length - 1, index + round(travel / root.drag-step))));
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if TemplatesState.editable && TemplatesState.sections.length < 12: HorizontalLayout {
+                                    padding-top: 8px;
+                                    alignment: start;
+                                    Btn {
+                                        label: "Nova seção";
+                                        kind: "ghost";
+                                        glyph: Glyph.plus;
+                                        clicked => { TemplatesState.add-section(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if TemplatesState.confirming-delete: Dialog {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            title: "Excluir este modelo?";
+            description: "As notas que já saíram com ele continuam como estão. O modelo não vai para a lixeira e não dá para desfazer.";
+            dialog-width: 440px;
+            close => { TemplatesState.cancel-delete(); }
+            if TemplatesState.action-error != "": VerticalLayout {
+                padding-top: 12px;
+                Notice {
+                    tone: "red";
+                    text: TemplatesState.action-error;
+                }
+            }
+            HorizontalLayout {
+                padding-top: 18px;
+                spacing: 8px;
+                alignment: end;
+                Btn {
+                    label: "Cancelar";
+                    kind: "ghost";
+                    clicked => { TemplatesState.cancel-delete(); }
+                }
+                Btn {
+                    label: TemplatesState.busy ? "Excluindo" : "Excluir modelo";
+                    kind: "del";
+                    enabled: !TemplatesState.busy;
+                    clicked => { TemplatesState.confirm-delete(); }
+                }
+            }
+        }
+    }
+}

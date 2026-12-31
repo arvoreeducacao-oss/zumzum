@@ -1,0 +1,45 @@
+import { ChoiceRow } from "kit.slint";
+
+export struct AppChip {
+    id: string,
+    name: string,
+    muted: bool,
+}
+
+export global SiteSettings {
+    in property <bool> loading;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <bool> saving;
+    in property <string> error;
+    in-out property <bool> detection-notify;
+    in-out property <bool> auto-start;
+    in property <[AppChip]> apps;
+    in property <[ChoiceRow]> stop-choices;
+    in property <int> stop-index;
+    in-out property <string> consent-draft;
+    in property <int> consent-count;
+    in property <int> consent-limit;
+    in property <bool> consent-changed;
+    in property <string> copy-label: "Copiar aviso";
+    in-out property <bool> paste-in-meet;
+    in property <[ChoiceRow]> team-choices;
+    in property <int> team-index;
+    in property <bool> has-teams;
+    in-out property <bool> recurring-same-team;
+    in property <bool> calendar-available;
+    in property <string> calendar-email;
+    in property <bool> calendar-has-photo;
+    in property <bool> calendar-busy;
+    in-out property <bool> agenda-reminder;
+    in property <bool> extension-connected;
+    callback set-switch(string, bool);
+    callback pick-stop(int);
+    callback pick-team(int);
+    callback toggle-app(string);
+    callback consent-edited(string);
+    callback save-consent();
+    callback copy-consent();
+    callback disconnect-calendar();
+    callback retry();
+}

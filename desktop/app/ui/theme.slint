@@ -1,0 +1,159 @@
+import { Palette } from "std-widgets.slint";
+import "fonts/Inter-400.ttf";
+import "fonts/Inter-500.ttf";
+import "fonts/Inter-600.ttf";
+import "fonts/Newsreader-500.ttf";
+import "fonts/Newsreader-600.ttf";
+
+export global Night {
+    out property <color> paper: #121210;
+    out property <color> straw: #1C1B18;
+    out property <color> ink: #F2F0E9;
+    out property <color> ink-2: #A8A49A;
+    out property <color> oat: #2A2823;
+    out property <color> accent: #FFC21A;
+    out property <color> rec: #F0958C;
+    out property <color> rec-soft: #C2372B3D;
+    out property <color> warn: #E9C77E;
+    out property <color> on-color: #1F1D18;
+}
+
+export global Organization {
+    in property <string> name: "empresa";
+    in property <string> email-example: "nome@exemplo.com";
+}
+
+export global Brand {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> paper: root.dark ? Night.paper : #FEFEFC;
+    out property <color> straw: root.dark ? Night.straw : #F4F4F2;
+    out property <color> float: root.dark ? Night.straw : #FEFEFC;
+    out property <color> ink: root.dark ? Night.ink : #1F1D18;
+    out property <color> ink-2: root.dark ? Night.ink-2 : #66635B;
+    out property <color> ink-3: root.dark ? Night.ink-2 : #66635B;
+    out property <color> oat: root.dark ? Night.oat : #ECEBE6;
+    out property <color> accent: Night.accent;
+    out property <color> accent-ink: #1F1D18;
+    out property <color> accent-text: root.dark ? #FFD15C : #805800;
+    out property <color> accent-soft: root.dark ? #FFC21A29 : #FFF3CC;
+    out property <color> accent-line: #E2A500;
+    out property <color> rec: root.dark ? Night.rec : #C2372B;
+    out property <color> rec-soft: root.dark ? Night.rec-soft : #FDECEC;
+    out property <color> warn: root.dark ? Night.warn : #7A5512;
+    out property <color> warn-soft: root.dark ? #3A2F17 : #F6EEDC;
+    out property <color> sky: root.dark ? #A9C6F7 : #1F4FA8;
+    out property <color> sky-soft: root.dark ? #2F6FE038 : #E8F0FD;
+    out property <color> plum: root.dark ? #E3A7E3 : #9A3E9A;
+    out property <color> plum-soft: root.dark ? #9A3E9A42 : #F6E9F6;
+    out property <color> lake: root.dark ? #8ED8CD : #0B6B60;
+    out property <color> lake-soft: root.dark ? #0E93843D : #E2F5F2;
+    out property <color> folder-b: root.plum;
+    out property <color> folder-c: root.lake;
+    out property <color> on-color: root.dark ? Night.on-color : #FEFEFC;
+    out property <color> shadow: root.dark ? #0000004C : #1F1D181A;
+    out property <color> scrim: root.dark ? #0000009E : #1F1D1861;
+    out property <string> font: "Inter";
+    out property <string> font-display: "Newsreader";
+    out property <length> type-title-size: 34px;
+    out property <length> type-section-size: 22px;
+    out property <length> type-note-size: 15px;
+    out property <length> type-body-size: 14px;
+    out property <length> type-small-size: 13px;
+    out property <length> type-chip-size: 12px;
+    out property <length> type-label-size: 11px;
+    out property <duration> motion-fast: 120ms;
+    out property <duration> motion-move: 180ms;
+    out property <length> r-sm: 6px;
+    out property <length> radius: 10px;
+    out property <length> r-lg: 16px;
+    out property <length> side-width: 244px;
+    out property <length> column: 760px;
+}
+
+export struct FaceAvatar {
+    initials: string,
+    tone: string,
+    picture: image,
+}
+
+export struct AgendaRow {
+    id: string,
+    time: string,
+    range: string,
+    title: string,
+    join-url: string,
+    starts-in: string,
+    past: bool,
+    people: [FaceAvatar],
+    rest: int,
+}
+
+export struct MeetingRow {
+    id: string,
+    title: string,
+    owner: string,
+    mine: bool,
+    can-share: bool,
+    state: string,
+    url: string,
+    thermometer: string,
+    thermometer-label: string,
+    clock: string,
+    access: string,
+    access-label: string,
+    people: [FaceAvatar],
+    rest: int,
+    people-line: string,
+    menu-kind: string,
+    menu-label: string,
+    menu-detail: string,
+    menu-people: [FaceAvatar],
+    menu-rest: int,
+}
+
+export struct DayGroup {
+    label: string,
+    meetings: [MeetingRow],
+}
+
+export struct MatchText {
+    before: string,
+    matched: string,
+    after: string,
+}
+
+export struct SearchHitRow {
+    index: int,
+    id: string,
+    title: MatchText,
+    snippet: MatchText,
+    date: string,
+    source: string,
+}
+
+export struct SearchGroupRow {
+    label: string,
+    hits: [SearchHitRow],
+}
+
+export struct FolderLink {
+    id: string,
+    name: string,
+    color: string,
+    count: int,
+}
+
+export struct LineRow {
+    speaker: string,
+    text: string,
+    time: string,
+    mine: bool,
+}
+
+export struct NoteBlock {
+    kind: string,
+    text: styled-text,
+    plain: string,
+    marker: string,
+    indent: int,
+}

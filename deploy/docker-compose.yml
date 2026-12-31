@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aveia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+      POSTGRES_DB: aveia
+    volumes:
+      - aveia-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aveia -d aveia"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  aveia:
+    build: ..
+    environment:
+      DATABASE_URL: postgres://aveia:${POSTGRES_PASSWORD}@postgres:5432/aveia
+      ALLOWED_DOMAINS: ${ALLOWED_DOMAINS:?defina ALLOWED_DOMAINS, por exemplo exemplo.com}
+      AVEIA_PUBLIC_URL: ${AVEIA_PUBLIC_URL:?defina AVEIA_PUBLIC_URL, por exemplo https://aveia.exemplo.com}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      AVEIA_NOTES_MODEL: ${AVEIA_NOTES_MODEL:-}
+      AVEIA_TRANSCRIBE_MODEL: ${AVEIA_TRANSCRIBE_MODEL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      AVEIA_TOKEN_KEY: ${AVEIA_TOKEN_KEY:-}
+      AVEIA_ADMIN_EMAILS: ${AVEIA_ADMIN_EMAILS:-}
+    volumes:
+      - aveia-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  login-config:
+    image: busybox:1.37
+    command:
+      - sh
+      - -c
+      - sed -e "s|__GOOGLE_CLIENT_ID__|$$GOOGLE_CLIENT_ID|" -e "s|__GOOGLE_CLIENT_SECRET__|$$GOOGLE_CLIENT_SECRET|" /templates/alpha.yaml.tpl > /config/alpha.yaml
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?defina GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?defina GOOGLE_CLIENT_SECRET}
+    volumes:
+      - ./oauth2-proxy.alpha.yaml.tpl:/templates/alpha.yaml.tpl:ro
+      - login-config:/config
+
+  login:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+    command: ["--config", "/etc/oauth2-proxy.cfg", "--alpha-config", "/config/alpha.yaml"]
+    environment:
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH2_PROXY_COOKIE_SECRET:?defina OAUTH2_PROXY_COOKIE_SECRET com 32 bytes em base64}
+      OAUTH2_PROXY_REDIRECT_URL: ${AVEIA_PUBLIC_URL}/oauth2/callback
+      OAUTH2_PROXY_EMAIL_DOMAINS: ${ALLOWED_DOMAINS}
+    volumes:
+      - ./oauth2-proxy.cfg:/etc/oauth2-proxy.cfg:ro
+      - ./login:/etc/oauth2-proxy-login:ro
+      - login-config:/config:ro
+    ports:
+      - "${AVEIA_PORT:-8080}:4180"
+    depends_on:
+      login-config:
+        condition: service_completed_successfully
+      aveia:
+        condition: service_started
+
+volumes:
+  aveia-pg:
+  aveia-data:
+  login-config:

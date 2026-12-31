@@ -1,0 +1,1302 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Scroller } from "../scroller.slint";
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Avatar, Btn, Card, Chip, Field, Loading, Toggle } from "../widgets.slint";
+import { ChoiceRow, LinkText, Notice, Select } from "../content/kit.slint";
+import { SiteSettings } from "../content/site.slint";
+import { AssistantSettings } from "../content/assistant.slint";
+import { GranolaSettings } from "../content/granola.slint";
+import { AiKeySettings } from "../content/ai-key.slint";
+import { UsageSettings } from "../content/usage.slint";
+import { Section } from "settings-parts.slint";
+import { AssistantPane } from "settings-assistant.slint";
+import { AiKeyPane } from "settings-ai-key.slint";
+import { UsagePane } from "settings-usage.slint";
+import { GranolaPane, GranolaRemoveDialog } from "settings-granola.slint";
+import { KeysPane, UnlinkDeviceDialog } from "settings-keys.slint";
+import { KeysState } from "keys.slint";
+
+component Row inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> hint;
+    spacing: 12px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.label;
+            color: Brand.ink;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            color: Brand.ink-2;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+component LevelBar inherits Rectangle {
+    in property <float> value;
+    height: 8px;
+    border-radius: 4px;
+    background: Brand.straw;
+    accessible-role: progress-indicator;
+    accessible-label: "Nível do microfone";
+    accessible-value: round(min(1.0, sqrt(max(0.0, root.value)) * 3.0) * 100) + "%";
+    Rectangle {
+        x: 0;
+        height: parent.height;
+        border-radius: 4px;
+        width: parent.width * min(1.0, sqrt(max(0.0, root.value)) * 3.0);
+        background: Brand.accent;
+        animate width { duration: 100ms; }
+    }
+}
+
+component SwitchRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> hint;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+    spacing: 12px;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 1px;
+        Toggle {
+            label: root.label;
+            checked <=> root.checked;
+            enabled: root.enabled;
+            toggled => { root.toggled(); }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        opacity: root.enabled ? 1.0 : 0.6;
+        Text {
+            text: root.label;
+            color: Brand.ink;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            color: Brand.ink-2;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+    }
+}
+
+component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <int> selected;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback picked(int);
+    height: 34px;
+    width: row.preferred-width;
+    border-radius: 17px;
+    background: Brand.straw;
+    opacity: root.enabled ? 1.0 : 0.5;
+    accessible-role: list;
+    accessible-label: root.label;
+    row := HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for option[index] in root.options: Rectangle {
+            height: 28px;
+            width: face.preferred-width + 24px;
+            border-radius: 14px;
+            background: index == root.selected ? Brand.paper : touch.has-hover && root.enabled ? Brand.paper.transparentize(50%) : transparent;
+            border-width: index == root.selected ? 1px : 0px;
+            border-color: Brand.oat;
+            accessible-role: list-item;
+            accessible-label: option;
+            accessible-item-selected: index == root.selected;
+            accessible-action-default => { if root.enabled { root.picked(index); } }
+            face := Text {
+                text: option;
+                font-size: 13px;
+                font-weight: 500;
+                color: index == root.selected ? Brand.ink : Brand.ink-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            touch := TouchArea {
+                enabled: root.enabled;
+                mouse-cursor: root.enabled ? pointer : default;
+                clicked => { root.picked(index); }
+            }
+        }
+    }
+}
+
+component AppToggle inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 28px;
+    width: chip-row.preferred-width + 24px;
+    border-radius: 14px;
+    background: root.on ? Brand.warn-soft : touch.has-hover && root.enabled ? Brand.oat : Brand.straw;
+    opacity: root.enabled ? 1.0 : 0.6;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-label: root.label;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    chip-row := HorizontalLayout {
+        alignment: center;
+        spacing: 5px;
+        if root.on: Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.check;
+            size: 12px;
+            tint: Brand.warn;
+        }
+        Text {
+            text: root.label;
+            font-size: 13px;
+            font-weight: 500;
+            color: root.on ? Brand.warn : Brand.ink-2;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+component StatusLine inherits HorizontalLayout {
+    in property <string> glyph;
+    in property <bool> on;
+    in property <string> title;
+    in property <string> hint;
+    spacing: 14px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: root.on ? Brand.accent-soft : Brand.straw;
+        Icon {
+            data: root.glyph;
+            tint: root.on ? Brand.accent-text : Brand.ink-2;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.title;
+            font-weight: 600;
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+        @children
+    }
+}
+
+component ConsentBox inherits Rectangle {
+    in-out property <string> text;
+    in property <bool> enabled: true;
+    callback edited(string);
+    height: max(88px, input.preferred-height + 24px);
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: input.has-focus ? Brand.accent-text : Brand.oat;
+    background: Brand.paper;
+    input := TextInput {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        text <=> root.text;
+        read-only: !root.enabled;
+        single-line: false;
+        wrap: word-wrap;
+        color: Brand.ink;
+        text-cursor-width: 2px;
+        selection-background-color: Brand.accent;
+        selection-foreground-color: Brand.accent-ink;
+        accessible-role: text-input;
+        accessible-label: "Texto do aviso";
+        edited => { root.edited(self.text); }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <bool> active;
+    in property <bool> external;
+    in property <bool> attention;
+    callback clicked;
+    height: 32px;
+    border-radius: Brand.r-sm;
+    background: root.active ? Brand.oat : touch.has-hover ? Brand.paper : transparent;
+    accessible-role: button;
+    accessible-label: root.external ? root.label + ", abre no site" : root.label;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: root.glyph;
+            tint: root.active ? Brand.ink : Brand.ink-3;
+        }
+        Text {
+            text: root.label;
+            font-weight: 500;
+            color: root.active ? Brand.ink : Brand.ink-2;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.attention: Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: Brand.warn;
+            accessible-role: AccessibleRole.text;
+            accessible-label: "Falta configurar";
+        }
+        if root.external: Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.external;
+            size: 14px;
+            tint: Brand.ink-3;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component NavCaption inherits Rectangle {
+    in property <string> text;
+    height: 36px;
+    Text {
+        x: 14px;
+        y: parent.height - self.height - 4px;
+        text: root.text;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.66px;
+        color: Brand.ink-3;
+    }
+}
+
+export struct AliasRow {
+    alias: string,
+    hint: string,
+}
+
+export component SettingsDialog inherits Rectangle {
+    in property <string> account-name;
+    in property <string> account-email;
+    in property <string> account-initials;
+    in property <string> server-url;
+    in property <bool> has-key;
+    in property <bool> server-transcribes;
+    in property <bool> speaker-separation;
+    in property <[string]> languages;
+    in property <string> version;
+    in property <string> update-message;
+    in property <bool> update-available;
+    in property <bool> update-busy;
+    in property <bool> update-needs-password;
+    in-out property <string> update-password;
+    in property <string> saved-message;
+    in-out property <int> language-index;
+    in-out property <bool> capture-system;
+    in-out property <bool> separate-speakers;
+    in-out property <bool> show-pill;
+    in-out property <bool> menu-bar-meeting;
+    in property <bool> menu-bar-meeting-supported;
+    in-out property <bool> play-sounds;
+    in-out property <bool> notify;
+    in-out property <bool> open-at-login;
+    in-out property <string> key-input;
+    in property <[ChoiceRow]> microphones;
+    in property <int> microphone-index;
+    in property <float> microphone-level;
+    in property <bool> microphone-busy;
+    in property <[AliasRow]> aliases;
+    in property <string> alias-message;
+    in property <bool> alias-busy;
+    in property <int> alias-limit;
+    in-out property <string> alias-input;
+    callback add-alias(string);
+    callback remove-alias(int);
+    in-out property <bool> dictation;
+    in-out property <bool> command-mode;
+    in-out property <bool> dictation-bar;
+    in-out property <bool> dictation-sounds;
+    in property <bool> dictation-bar-supported;
+    in property <[string]> mic-holds;
+    in-out property <int> mic-hold-index;
+    in-out property <bool> dictation-learn;
+    in property <bool> dictation-learn-supported;
+    in property <[string]> hotkeys;
+    in-out property <int> hotkey-index;
+    in property <string> dictation-hint;
+    in property <string> command-hint;
+    in property <bool> dictation-ready;
+    in property <string> dictation-status;
+    in property <string> dictation-action;
+    in property <string> dictation-note;
+    in-out property <string> pane: "voce";
+    in property <bool> account-only;
+    callback fix-dictation();
+    callback pick-microphone(int);
+    callback save-key(string);
+    callback clear-key();
+    callback changed();
+    callback disconnect();
+    callback open-site(string);
+    callback check-update();
+    callback install-update();
+    callback install-update-with-password(string);
+    callback pane-changed(string);
+    callback close();
+
+    property <string> pane-title: root.pane == "gravacao" ? "Gravação" : root.pane == "aviso" ? "Aviso às pessoas" : root.pane == "compartilhar" ? "Compartilhar" : root.pane == "ditado" ? "Ditado" : root.pane == "app" ? "App" : root.pane == "agenda" ? "Agenda" : root.pane == "extensao" ? "Extensão do navegador" : root.pane == "assistente" ? "Assistente de IA" : root.pane == "chave-de-ia" ? "Chave de IA" : root.pane == "granola" ? "Granola" : root.pane == "uso" ? "Uso e custo" : root.pane == "chave" ? "Chave das reuniões" : "Você";
+    property <string> pane-hint: root.pane == "gravacao" ? "O microfone e o som deste computador." : root.pane == "aviso" ? "Avisar quem está na chamada é de quem grava. O ZumZum só ajuda." : root.pane == "compartilhar" ? "Quem vê suas gravações quando elas terminam." : root.pane == "ditado" ? "Ditar em qualquer app deste computador. O dicionário e os atalhos de texto ficam na página Ditado." : root.pane == "app" ? "Como o app aparece e avisa neste computador." : root.pane == "agenda" ? "O ZumZum só lê seus eventos, e ninguém mais vê a sua agenda." : root.pane == "extensao" ? "Vê no Meet quem está falando e põe o nome certo em cada fala. Durante a gravação, lê a legenda do Meet sem mostrar a legenda na chamada. Não grava áudio. Chrome e Firefox." : root.pane == "assistente" ? "Liga o Claude ou outro assistente ao ZumZum para consultar suas reuniões. Ele só lê, e só o que você enxerga aqui." : root.pane == "chave-de-ia" ? "O modelo que escreve suas notas e responde suas perguntas." : root.pane == "granola" ? (GranolaSettings.loaded && GranolaSettings.description != "" ? GranolaSettings.description : "Traga suas reuniões antigas para o ZumZum.") : root.pane == "uso" ? "Quanto o ZumZum gasta com IA, quantas reuniões grava e quem usa." : root.pane == "chave" ? "Cada reunião é trancada neste computador antes de sair dele. Ela só abre no seu ZumZum e no de quem você escolher." : "Sua conta neste computador e como as pessoas te chamam.";
+    property <bool> site-pane: root.pane == "aviso" || root.pane == "compartilhar" || root.pane == "agenda" || root.pane == "extensao";
+    property <bool> uses-site: root.site-pane || root.pane == "gravacao" || root.pane == "app";
+    property <string> status-label: root.pane == "assistente" ? (AssistantSettings.loaded ? AssistantSettings.status-label : "") : root.pane == "chave-de-ia" ? (AiKeySettings.loaded ? AiKeySettings.status-label : "") : root.pane == "granola" ? (GranolaSettings.loaded ? GranolaSettings.status-label : "") : !SiteSettings.loaded ? "" : root.pane == "agenda" ? (SiteSettings.calendar-email != "" ? "Conectada" : SiteSettings.calendar-available ? "Não conectada" : "Indisponível") : root.pane == "extensao" ? (SiteSettings.extension-connected ? "Conectada" : "Não conectada") : "";
+    property <string> status-tone: root.pane == "assistente" ? (AssistantSettings.has-rows ? "g" : "") : root.pane == "chave-de-ia" ? AiKeySettings.status-tone : root.pane == "granola" ? GranolaSettings.status-tone : (root.pane == "agenda" ? SiteSettings.calendar-email != "" : SiteSettings.extension-connected) ? "g" : "";
+    property <bool> switch-link: root.pane == "granola" && GranolaSettings.loaded && GranolaSettings.phase == "preview";
+
+    function choose(target: string) {
+        if root.account-only && target != "voce" {
+            return;
+        }
+        root.pane = target;
+        root.pane-changed(target);
+        body.content-y = 0;
+    }
+
+    init => { keys.focus(); }
+
+    background: Brand.scrim;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && GranolaSettings.confirming {
+                GranolaSettings.confirming = false;
+                return accept;
+            }
+            if event.text == Key.Escape && KeysState.unlink-id != "" {
+                if !KeysState.unlink-busy {
+                    KeysState.keep-device();
+                }
+                return accept;
+            }
+            if event.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+        TouchArea {
+            clicked => { root.close(); }
+        }
+        card := Rectangle {
+            width: min(960px, root.width - 32px);
+            height: min(640px, root.height - 48px);
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            background: Brand.paper;
+            border-radius: Brand.r-lg;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Brand.shadow;
+            drop-shadow-offset-y: 8px;
+            clip: true;
+            accessible-role: groupbox;
+            accessible-label: "Configurações";
+            TouchArea { }
+            HorizontalLayout {
+                Rectangle {
+                    width: 256px;
+                    background: Brand.straw;
+                    VerticalLayout {
+                        padding-top: 12px;
+                        padding-bottom: 12px;
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 2px;
+                        alignment: start;
+                        Rectangle {
+                            height: account.preferred-height;
+                            border-radius: Brand.radius;
+                            background: root.pane == "voce" ? Brand.oat : account-touch.has-hover ? Brand.paper : transparent;
+                            accessible-role: button;
+                            accessible-label: "Você";
+                            accessible-item-selected: root.pane == "voce";
+                            accessible-action-default => { root.choose("voce"); }
+                            account := HorizontalLayout {
+                                padding: 8px;
+                                spacing: 10px;
+                                Avatar {
+                                    y: (parent.height - self.height) / 2;
+                                    size: 34px;
+                                    initials-size: 12px;
+                                    initials: root.account-initials;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        text: root.account-name == "" ? root.account-email : root.account-name;
+                                        font-weight: 600;
+                                        color: Brand.ink;
+                                        overflow: elide;
+                                    }
+                                    if root.account-name != "": Text {
+                                        text: root.account-email;
+                                        font-size: 12px;
+                                        color: Brand.ink-3;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                            account-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.choose("voce"); }
+                            }
+                        }
+                        if !root.account-only: VerticalLayout {
+                            spacing: 2px;
+                            NavCaption { text: "REUNIÕES"; }
+                            NavItem {
+                                label: "Gravação";
+                                glyph: Glyph.mic;
+                                active: root.pane == "gravacao";
+                                clicked => { root.choose("gravacao"); }
+                            }
+                            NavItem {
+                                label: "Aviso às pessoas";
+                                glyph: Glyph.quote;
+                                active: root.pane == "aviso";
+                                clicked => { root.choose("aviso"); }
+                            }
+                            NavItem {
+                                label: "Compartilhar";
+                                glyph: Glyph.share;
+                                active: root.pane == "compartilhar";
+                                clicked => { root.choose("compartilhar"); }
+                            }
+                            NavCaption { text: "ESTE COMPUTADOR"; }
+                            if KeysState.active: NavItem {
+                                label: "Chave das reuniões";
+                                glyph: Glyph.lock;
+                                active: root.pane == "chave";
+                                attention: KeysState.status == "missing" || KeysState.status == "recover" || KeysState.status == "replaced";
+                                clicked => { root.choose("chave"); }
+                            }
+                            NavItem {
+                                label: "Ditado";
+                                glyph: Glyph.lines;
+                                active: root.pane == "ditado";
+                                clicked => { root.choose("ditado"); }
+                            }
+                            NavItem {
+                                label: "App";
+                                glyph: Glyph.laptop;
+                                active: root.pane == "app";
+                                clicked => { root.choose("app"); }
+                            }
+                            NavCaption { text: "CONEXÕES"; }
+                            NavItem {
+                                label: "Agenda";
+                                glyph: Glyph.calendar;
+                                active: root.pane == "agenda";
+                                clicked => { root.choose("agenda"); }
+                            }
+                            NavItem {
+                                label: "Extensão do navegador";
+                                glyph: Glyph.puzzle;
+                                active: root.pane == "extensao";
+                                clicked => { root.choose("extensao"); }
+                            }
+                            NavItem {
+                                label: "Assistente de IA";
+                                glyph: Glyph.spark;
+                                active: root.pane == "assistente";
+                                clicked => { root.choose("assistente"); }
+                            }
+                            NavItem {
+                                label: "Chave de IA";
+                                glyph: Glyph.key;
+                                active: root.pane == "chave-de-ia";
+                                attention: AiKeySettings.needs-attention;
+                                clicked => { root.choose("chave-de-ia"); }
+                            }
+                            NavItem {
+                                label: "Granola";
+                                glyph: Glyph.download;
+                                active: root.pane == "granola";
+                                clicked => { root.choose("granola"); }
+                            }
+                            if UsageSettings.allowed: NavCaption { text: "ADMINISTRAÇÃO"; }
+                            if UsageSettings.allowed: NavItem {
+                                label: "Uso e custo";
+                                glyph: Glyph.chart;
+                                active: root.pane == "uso";
+                                clicked => { root.choose("uso"); }
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        padding-top: 24px;
+                        padding-left: 28px;
+                        padding-right: 24px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Text {
+                                    text: root.pane-title;
+                                    font-family: Brand.font-display;
+                                    font-size: 22px;
+                                    font-weight: 500;
+                                    color: Brand.ink;
+                                }
+                                if root.status-label != "": Chip {
+                                    y: (parent.height - self.height) / 2;
+                                    label: root.status-label;
+                                    tone: root.status-tone;
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                            }
+                            if !root.switch-link: Text {
+                                text: root.pane-hint;
+                                color: Brand.ink-2;
+                                wrap: word-wrap;
+                            }
+                            if root.switch-link: HorizontalLayout {
+                                spacing: 4px;
+                                Text {
+                                    text: GranolaSettings.email + " ·";
+                                    color: Brand.ink-2;
+                                    overflow: elide;
+                                }
+                                LinkText {
+                                    text: "Trocar de conta";
+                                    color: Brand.accent-text;
+                                    font-weight: 500;
+                                    clicked => { root.open-site("/configuracoes/granola"); }
+                                }
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    data: Glyph.external;
+                                    size: 13px;
+                                    tint: Brand.accent-text;
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                            }
+                            if root.saved-message != "": Text {
+                                text: root.saved-message;
+                                color: Brand.accent-text;
+                                font-size: 13px;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: start;
+                            Rectangle {
+                                width: 28px;
+                                height: 28px;
+                                border-radius: Brand.r-sm;
+                                background: close-touch.has-hover ? Brand.straw : transparent;
+                                accessible-role: button;
+                                accessible-label: "Fechar";
+                                accessible-action-default => { root.close(); }
+                                Icon {
+                                    data: Glyph.close;
+                                    tint: close-touch.has-hover ? Brand.ink : Brand.ink-2;
+                                }
+                                close-touch := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.close(); }
+                                }
+                            }
+                        }
+                    }
+                    body := Scroller {
+                        VerticalLayout {
+                            padding-top: 20px;
+                            padding-bottom: 28px;
+                            padding-left: 28px;
+                            padding-right: 28px;
+                            spacing: 14px;
+                            alignment: start;
+                            if root.pane == "voce": Section {
+                                HorizontalLayout {
+                                    spacing: 14px;
+                                    Avatar {
+                                        y: (parent.height - self.height) / 2;
+                                        size: 48px;
+                                        initials-size: 16px;
+                                        initials: root.account-initials;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        Text {
+                                            text: root.account-name == "" ? root.account-email : root.account-name;
+                                            font-size: 15px;
+                                            font-weight: 600;
+                                            color: Brand.ink;
+                                        }
+                                        Text {
+                                            text: root.account-name == "" ? root.server-url : root.account-email + " · " + root.server-url;
+                                            font-size: 13px;
+                                            color: Brand.ink-2;
+                                            overflow: elide;
+                                        }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Desconectar";
+                                        clicked => { root.disconnect(); }
+                                    }
+                                }
+                            }
+                            if root.pane == "voce": Section {
+                                title: "Como te chamam nas reuniões";
+                                hint: "Quando alguém te chama assim numa reunião, o ZumZum sabe que a voz é sua.";
+                                VerticalLayout {
+                                    if root.aliases.length == 0: Text {
+                                        text: "Nenhum apelido ainda.";
+                                        font-size: 13px;
+                                        color: Brand.ink-3;
+                                    }
+                                    for entry[index] in root.aliases: Rectangle {
+                                        height: max(41px, alias-row.preferred-height);
+                                        alias-row := HorizontalLayout {
+                                            spacing: 4px;
+                                            Text {
+                                                text: entry.alias;
+                                                font-weight: 600;
+                                                color: Brand.ink;
+                                                vertical-alignment: center;
+                                            }
+                                            if entry.hint != "": Text {
+                                                text: "· " + entry.hint;
+                                                color: Brand.ink-3;
+                                                vertical-alignment: center;
+                                                overflow: elide;
+                                            }
+                                            Rectangle { horizontal-stretch: 1; }
+                                            Btn {
+                                                y: (parent.height - self.height) / 2;
+                                                label: "Tirar";
+                                                kind: "ghost";
+                                                size: "xs";
+                                                enabled: !root.alias-busy;
+                                                clicked => { root.remove-alias(index); }
+                                            }
+                                        }
+                                        Rectangle {
+                                            y: parent.height - 1px;
+                                            height: 1px;
+                                            background: Brand.straw;
+                                        }
+                                    }
+                                }
+                                if root.aliases.length < root.alias-limit: HorizontalLayout {
+                                    spacing: 8px;
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        placeholder: "Apelido, por exemplo Jota";
+                                        text <=> root.alias-input;
+                                        accepted => { root.add-alias(root.alias-input); }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Adicionar";
+                                        enabled: root.alias-input != "" && !root.alias-busy;
+                                        clicked => { root.add-alias(root.alias-input); }
+                                    }
+                                }
+                                if root.aliases.length >= root.alias-limit: Text {
+                                    text: "Cabem até " + root.alias-limit + " apelidos. Tire um para pôr outro.";
+                                    font-size: 13px;
+                                    color: Brand.ink-3;
+                                    wrap: word-wrap;
+                                }
+                                if root.alias-message != "": Text {
+                                    text: root.alias-message;
+                                    color: Brand.ink-2;
+                                    font-size: 13px;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.pane == "gravacao": Section {
+                                Row {
+                                    label: "Microfone";
+                                    hint: "Se ele for desconectado, a gravação segue pelo padrão do sistema e volta para ele quando reconectar.";
+                                    Select {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Microfone";
+                                        menu-width: 440px;
+                                        choices: root.microphones;
+                                        selected: root.microphone-index;
+                                        picked(index) => { root.pick-microphone(index); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    LevelBar {
+                                        y: (parent.height - self.height) / 2;
+                                        horizontal-stretch: 1;
+                                        value: root.microphone-level;
+                                    }
+                                    Text {
+                                        text: root.microphone-busy ? "Nível da gravação em andamento" : "Fale algo para testar";
+                                        color: Brand.ink-3;
+                                        font-size: 13px;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            if root.pane == "gravacao": Section {
+                                SwitchRow {
+                                    label: "Gravar o som da chamada";
+                                    hint: "Além do microfone, grava o que sai pelos alto-falantes.";
+                                    checked <=> root.capture-system;
+                                    toggled => { root.changed(); }
+                                }
+                                if !root.server-transcribes || root.speaker-separation: SwitchRow {
+                                    label: "Separar quem fala na chamada";
+                                    hint: root.server-transcribes ? "O ZumZum separa as vozes da chamada no fim da gravação. Chamadas muito longas podem ficar sem separação." : "No fim, manda o áudio da chamada inteiro e separa as vozes.";
+                                    checked <=> root.separate-speakers;
+                                    enabled: root.capture-system;
+                                    toggled => { root.changed(); }
+                                }
+                                if root.server-transcribes && !root.speaker-separation: SwitchRow {
+                                    label: "Separar quem fala na chamada";
+                                    hint: "Para separar as vozes da chamada, escolha a ElevenLabs em Configurações do site.";
+                                    checked: false;
+                                    enabled: false;
+                                }
+                            }
+                            if root.pane == "gravacao" && (!root.server-transcribes || root.has-key): Section {
+                                title: root.server-transcribes ? "" : "Chave da ElevenLabs";
+                                hint: root.server-transcribes ? "" : "Este servidor não transcreve. Cole a sua chave da ElevenLabs: ela fica no cofre do sistema e não vai pro servidor do ZumZum.";
+                                if !root.server-transcribes: HorizontalLayout {
+                                    spacing: 8px;
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        password: true;
+                                        placeholder: root.has-key ? "Chave salva. Cole outra para trocar" : "Cole a chave da ElevenLabs (sk_…)";
+                                        text <=> root.key-input;
+                                        accepted => { root.save-key(root.key-input); }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Salvar";
+                                        kind: "primary";
+                                        enabled: root.key-input != "";
+                                        clicked => { root.save-key(root.key-input); }
+                                    }
+                                    if root.has-key: Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Apagar";
+                                        clicked => { root.clear-key(); }
+                                    }
+                                }
+                                if root.server-transcribes && root.has-key: Row {
+                                    label: "Chave antiga neste computador";
+                                    hint: "O app não usa mais. Pode apagar.";
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Apagar";
+                                        size: "xs";
+                                        clicked => { root.clear-key(); }
+                                    }
+                                }
+                            }
+                            if root.pane == "gravacao": Section {
+                                title: "Idioma da reunião";
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Segmented {
+                                        label: "Idioma da reunião";
+                                        options: root.languages;
+                                        selected: root.language-index;
+                                        picked(index) => {
+                                            root.language-index = index;
+                                            root.changed();
+                                        }
+                                    }
+                                }
+                            }
+                            if root.pane == "gravacao" && SiteSettings.loaded: Section {
+                                Row {
+                                    label: "Parar sozinho";
+                                    hint: "Sem som por esse tempo, o ZumZum pergunta se você ainda está aí e para 60 segundos depois.";
+                                    Select {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Parar sozinho";
+                                        choices: SiteSettings.stop-choices;
+                                        selected: SiteSettings.stop-index;
+                                        enabled: !SiteSettings.saving;
+                                        picked(index) => { SiteSettings.pick-stop(index); }
+                                    }
+                                }
+                            }
+                            if root.pane == "ditado": Section {
+                                SwitchRow {
+                                    label: "Ditar em qualquer app";
+                                    hint: root.dictation-hint;
+                                    checked <=> root.dictation;
+                                    toggled => { root.changed(); }
+                                }
+                                if root.hotkeys.length > 1: VerticalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: "Atalho";
+                                        font-weight: 600;
+                                        color: Brand.ink;
+                                    }
+                                    HorizontalLayout {
+                                        alignment: start;
+                                        Segmented {
+                                            label: "Atalho";
+                                            options: root.hotkeys;
+                                            selected: root.hotkey-index;
+                                            enabled: root.dictation;
+                                            picked(index) => {
+                                                root.hotkey-index = index;
+                                                root.changed();
+                                            }
+                                        }
+                                    }
+                                }
+                                Row {
+                                    label: "Microfone";
+                                    hint: "O mesmo das gravações. Microfone Bluetooth, como o dos AirPods, costuma entender menos o que você fala.";
+                                    Select {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Microfone do ditado";
+                                        menu-width: 440px;
+                                        choices: root.microphones;
+                                        selected: root.microphone-index;
+                                        picked(index) => { root.pick-microphone(index); }
+                                    }
+                                }
+                                VerticalLayout {
+                                    spacing: 4px;
+                                    Text {
+                                        text: "Microfone pronto depois de ditar";
+                                        font-weight: 600;
+                                        color: Brand.ink;
+                                    }
+                                    Text {
+                                        text: "O próximo ditado começa na hora, sem cortar a primeira palavra. A bolinha de microfone do sistema fica acesa nesse tempo; nada é gravado entre um ditado e outro.";
+                                        font-size: 13px;
+                                        color: Brand.ink-2;
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        padding-top: 4px;
+                                        alignment: start;
+                                        Segmented {
+                                            label: "Microfone pronto depois de ditar";
+                                            options: root.mic-holds;
+                                            selected: root.mic-hold-index;
+                                            enabled: root.dictation;
+                                            picked(index) => {
+                                                root.mic-hold-index = index;
+                                                root.changed();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if root.pane == "ditado": Section {
+                                SwitchRow {
+                                    label: "Modo comando";
+                                    hint: root.command-hint;
+                                    checked <=> root.command-mode;
+                                    enabled: root.dictation;
+                                    toggled => { root.changed(); }
+                                }
+                                if root.dictation-learn-supported: SwitchRow {
+                                    label: "Aprender com as correções";
+                                    hint: "Se você corrige uma palavra logo depois de colar, ela entra no seu dicionário do ZumZum.";
+                                    checked <=> root.dictation-learn;
+                                    enabled: root.dictation;
+                                    toggled => { root.changed(); }
+                                }
+                                if root.dictation-bar-supported: SwitchRow {
+                                    label: "Barra do ditado na tela";
+                                    hint: "Fica fininha embaixo da tela e some do compartilhamento. Passe o mouse para ver o atalho e clique para ditar sem segurar a tecla.";
+                                    checked <=> root.dictation-bar;
+                                    enabled: root.dictation;
+                                    toggled => { root.changed(); }
+                                }
+                                SwitchRow {
+                                    label: "Som ao ditar";
+                                    hint: "Toca um som curto quando o ditado começa e quando termina.";
+                                    checked <=> root.dictation-sounds;
+                                    enabled: root.dictation;
+                                    toggled => { root.changed(); }
+                                }
+                            }
+                            if root.pane == "ditado" && root.dictation-status != "": Notice {
+                                tone: root.dictation-ready ? "green" : "warn";
+                                title: root.dictation-ready ? "Pronto para ditar" : "Falta um passo";
+                                text: root.dictation-status;
+                                action: root.dictation-action;
+                                act => { root.fix-dictation(); }
+                            }
+                            if root.pane == "ditado" && root.dictation-note != "": Text {
+                                text: root.dictation-note;
+                                font-size: 13px;
+                                color: Brand.ink-3;
+                                wrap: word-wrap;
+                            }
+                            if root.pane == "app": Section {
+                                SwitchRow {
+                                    label: "Pílula flutuante ao gravar";
+                                    hint: "Fica por cima das janelas e some do compartilhamento de tela.";
+                                    checked <=> root.show-pill;
+                                    toggled => { root.changed(); }
+                                }
+                                if root.menu-bar-meeting-supported: SwitchRow {
+                                    label: "Próxima reunião na barra de menus";
+                                    hint: "Mostra o nome da reunião e quando ela começa ao lado do ícone do ZumZum.";
+                                    checked <=> root.menu-bar-meeting;
+                                    toggled => { root.changed(); }
+                                }
+                                SwitchRow {
+                                    label: "Som ao começar, pausar e retomar a gravação";
+                                    checked <=> root.play-sounds;
+                                    toggled => { root.changed(); }
+                                }
+                                SwitchRow {
+                                    label: "Notificações";
+                                    checked <=> root.notify;
+                                    toggled => { root.changed(); }
+                                }
+                                SwitchRow {
+                                    label: "Abrir ao entrar no computador";
+                                    checked <=> root.open-at-login;
+                                    toggled => { root.changed(); }
+                                }
+                            }
+                            if root.pane == "app" && SiteSettings.loaded: Section {
+                                title: "Quando o app detecta uma reunião";
+                                hint: "O app percebe quando outro programa usa o microfone.";
+                                SwitchRow {
+                                    label: "Avisar quando uma reunião começar";
+                                    checked <=> SiteSettings.detection-notify;
+                                    enabled: !SiteSettings.saving;
+                                    toggled => { SiteSettings.set-switch("meetingDetectionNotify", self.checked); }
+                                }
+                                SwitchRow {
+                                    label: "Começar a gravar sozinho";
+                                    hint: "O app grava sem perguntar. Avise as pessoas da chamada.";
+                                    checked <=> SiteSettings.auto-start;
+                                    enabled: !SiteSettings.saving;
+                                    toggled => { SiteSettings.set-switch("autoStart", self.checked); }
+                                }
+                                VerticalLayout {
+                                    spacing: 4px;
+                                    Text {
+                                        text: "Não avisar nem gravar nestes apps";
+                                        font-weight: 600;
+                                        color: Brand.ink;
+                                        wrap: word-wrap;
+                                    }
+                                    Text {
+                                        text: "Reunião no navegador, como o Google Meet, aparece como o navegador em que ela está aberta.";
+                                        font-size: 13px;
+                                        color: Brand.ink-2;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                                FlexboxLayout {
+                                    spacing: 8px;
+                                    accessible-role: list;
+                                    accessible-label: "Apps silenciados";
+                                    for app in SiteSettings.apps: AppToggle {
+                                        label: app.name;
+                                        on: app.muted;
+                                        enabled: !SiteSettings.saving;
+                                        clicked => { SiteSettings.toggle-app(app.id); }
+                                    }
+                                }
+                            }
+                            if root.pane == "aviso" && SiteSettings.loaded: Section {
+                                title: "Texto do aviso";
+                                hint: "O que você manda às pessoas da chamada quando começa a gravar.";
+                                ConsentBox {
+                                    text <=> SiteSettings.consent-draft;
+                                    enabled: !SiteSettings.saving;
+                                    edited(text) => { SiteSettings.consent-edited(text); }
+                                }
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    alignment: start;
+                                    Btn {
+                                        label: "Salvar aviso";
+                                        kind: "primary";
+                                        size: "xs";
+                                        enabled: SiteSettings.consent-changed && !SiteSettings.saving;
+                                        clicked => { SiteSettings.save-consent(); }
+                                    }
+                                    Btn {
+                                        label: SiteSettings.copy-label;
+                                        size: "xs";
+                                        clicked => { SiteSettings.copy-consent(); }
+                                    }
+                                    Text {
+                                        text: SiteSettings.consent-count + " de " + SiteSettings.consent-limit;
+                                        font-size: 13px;
+                                        color: Brand.ink-3;
+                                        vertical-alignment: center;
+                                    }
+                                }
+                            }
+                            if root.pane == "aviso" && SiteSettings.loaded: Section {
+                                SwitchRow {
+                                    label: "Colar o aviso no chat do Meet quando a gravação começar";
+                                    hint: "Só com a extensão do navegador. Ela escreve o aviso no chat da chamada em seu nome.";
+                                    checked <=> SiteSettings.paste-in-meet;
+                                    enabled: !SiteSettings.saving;
+                                    toggled => { SiteSettings.set-switch("consentAutoPostMeet", self.checked); }
+                                }
+                            }
+                            if root.pane == "compartilhar" && SiteSettings.loaded: Section {
+                                title: "Ao terminar, mandar para";
+                                hint: "Vale para o site, a extensão e o app. Dá para trocar durante a gravação.";
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Select {
+                                        label: "Ao terminar, mandar para";
+                                        glyph: SiteSettings.team-index > 0 ? Glyph.people : Glyph.lock;
+                                        menu-width: 280px;
+                                        choices: SiteSettings.team-choices;
+                                        selected: SiteSettings.team-index;
+                                        enabled: !SiteSettings.saving;
+                                        picked(index) => { SiteSettings.pick-team(index); }
+                                    }
+                                }
+                                if !SiteSettings.has-teams: Text {
+                                    text: "Você ainda não está em nenhum time.";
+                                    font-size: 13px;
+                                    color: Brand.ink-2;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.pane == "compartilhar" && SiteSettings.loaded: Section {
+                                SwitchRow {
+                                    label: "Reunião que se repete vai para o mesmo time da última vez";
+                                    hint: "Quando o título é igual ao de uma reunião sua que terminou num time nos últimos 60 dias.";
+                                    checked <=> SiteSettings.recurring-same-team;
+                                    enabled: !SiteSettings.saving;
+                                    toggled => { SiteSettings.set-switch("recurringSameTeam", self.checked); }
+                                }
+                            }
+                            if root.pane == "agenda" && SiteSettings.loaded && !SiteSettings.calendar-available: Notice {
+                                text: "A conexão com a agenda ainda não foi ligada no ZumZum. Fale com o time de tecnologia.";
+                            }
+                            if root.pane == "agenda" && SiteSettings.loaded && SiteSettings.calendar-available && SiteSettings.calendar-email != "": Section {
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    StatusLine {
+                                        horizontal-stretch: 1;
+                                        glyph: Glyph.calendar;
+                                        on: true;
+                                        title: "Conectada como " + SiteSettings.calendar-email;
+                                        hint: "As reuniões de hoje aparecem na tela de início, com o botão de entrar.";
+                                        if !SiteSettings.calendar-has-photo: LinkText {
+                                            text: "Para sua foto do Google aparecer no ZumZum, conecte a agenda de novo.";
+                                            font-size: 13px;
+                                            wrap: word-wrap;
+                                            clicked => { root.open-site("/configuracoes/agenda"); }
+                                        }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: SiteSettings.calendar-busy ? "Desconectando" : "Desconectar";
+                                        enabled: !SiteSettings.calendar-busy;
+                                        clicked => { SiteSettings.disconnect-calendar(); }
+                                    }
+                                }
+                            }
+                            if root.pane == "agenda" && SiteSettings.loaded && SiteSettings.calendar-available && SiteSettings.calendar-email == "": Section {
+                                StatusLine {
+                                    glyph: Glyph.calendar;
+                                    on: false;
+                                    title: "Nenhuma agenda conectada";
+                                    hint: "O Google vai pedir sua permissão para o ZumZum ver os eventos da sua agenda e a sua foto de perfil. Use a mesma conta com que você entra aqui.";
+                                }
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Btn {
+                                        label: "Conectar agenda do Google";
+                                        kind: "primary";
+                                        glyph: Glyph.external;
+                                        glyph-after: true;
+                                        clicked => { root.open-site("/configuracoes/agenda"); }
+                                    }
+                                }
+                            }
+                            if root.pane == "agenda" && SiteSettings.loaded: Section {
+                                title: "Antes da reunião";
+                                SwitchRow {
+                                    label: "Avisar no site quando uma reunião da agenda for começar";
+                                    hint: "Um minuto antes, com o botão Gravar.";
+                                    checked <=> SiteSettings.agenda-reminder;
+                                    enabled: !SiteSettings.saving;
+                                    toggled => { SiteSettings.set-switch("agendaReminder", self.checked); }
+                                }
+                            }
+                            if root.pane == "extensao" && SiteSettings.loaded: Section {
+                                HorizontalLayout {
+                                    spacing: 12px;
+                                    StatusLine {
+                                        horizontal-stretch: 1;
+                                        glyph: Glyph.puzzle;
+                                        on: false;
+                                        title: "A extensão se instala no navegador";
+                                        hint: "Abra esta página nele para instalar e conectar.";
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Abrir no navegador";
+                                        glyph: Glyph.external;
+                                        glyph-after: true;
+                                        clicked => { root.open-site("/configuracoes/extensao"); }
+                                    }
+                                }
+                            }
+                            if root.pane == "assistente": AssistantPane { }
+                            if root.pane == "chave-de-ia": AiKeyPane { }
+                            if root.pane == "chave" && KeysState.active: KeysPane { }
+                            if root.pane == "uso" && UsageSettings.allowed: UsagePane { }
+                            if root.pane == "granola": GranolaPane {
+                                open-site(path) => { root.open-site(path); }
+                                close => { root.close(); }
+                            }
+                            if root.site-pane && !SiteSettings.loaded && SiteSettings.load-error == "": Loading { }
+                            if root.uses-site && SiteSettings.load-error != "": Notice {
+                                tone: "red";
+                                title: "Não consegui ler as configurações do site";
+                                text: SiteSettings.load-error;
+                                action: "Tentar de novo";
+                                action-enabled: !SiteSettings.loading;
+                                act => { SiteSettings.retry(); }
+                            }
+                            if root.uses-site && SiteSettings.error != "": Notice {
+                                tone: "red";
+                                text: SiteSettings.error;
+                            }
+                            if root.pane == "app": Section {
+                                title: "Atualização";
+                                hint: "Versão " + root.version + ".";
+                                if root.update-needs-password: HorizontalLayout {
+                                    spacing: 8px;
+                                    Field {
+                                        horizontal-stretch: 1;
+                                        password: true;
+                                        placeholder: "Senha de administrador";
+                                        text <=> root.update-password;
+                                        accepted => { root.install-update-with-password(root.update-password); }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Instalar";
+                                        kind: "primary";
+                                        enabled: root.update-password != "" && !root.update-busy;
+                                        clicked => { root.install-update-with-password(root.update-password); }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    Text {
+                                        text: root.update-message;
+                                        font-size: 13px;
+                                        color: Brand.ink-2;
+                                        vertical-alignment: center;
+                                        wrap: word-wrap;
+                                        horizontal-stretch: 1;
+                                    }
+                                    if root.update-available && !root.update-needs-password: Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Atualizar e reiniciar";
+                                        kind: "primary";
+                                        size: "xs";
+                                        enabled: !root.update-busy;
+                                        clicked => { root.install-update(); }
+                                    }
+                                    Btn {
+                                        y: (parent.height - self.height) / 2;
+                                        label: "Procurar atualização";
+                                        size: "xs";
+                                        enabled: !root.update-busy;
+                                        clicked => { root.check-update(); }
+                                    }
+                                }
+                            }
+                            if root.pane == "app": Section {
+                                title: "Sobre";
+                                hint: "O ZumZum usa a licença MIT. A interface é feita com Slint, sob a licença Slint Royalty-free 2.0.";
+                                HorizontalLayout {
+                                    alignment: start;
+                                    Rectangle {
+                                        width: 120px;
+                                        height: 100px;
+                                        AboutSlint {
+                                            x: -12px;
+                                            y: -4px;
+                                            width: 144px;
+                                            height: 112px;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if GranolaSettings.confirming: GranolaRemoveDialog { }
+    if KeysState.unlink-id != "": UnlinkDeviceDialog { }
+}

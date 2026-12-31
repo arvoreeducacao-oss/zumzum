@@ -1,0 +1,63 @@
+{{define "error.html"}}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FEFEFC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121210" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<title>Não consegui fazer o login · ZumZum</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Cstyle%3Epath%7Bstroke:%231F1D18%7D@media%20%28prefers-color-scheme:dark%29%7Bpath%7Bstroke:%23FEFEFC%7D%7D%3C/style%3E%3Cpath%20d=%22M9%2040V60M32%2014V86M55%2032V68%22%20fill=%22none%22%20stroke-width=%2213%22%20stroke-linecap=%22round%22/%3E%3Ccircle%20cx=%2284%22%20cy=%2250%22%20r=%2214%22%20fill=%22%23FFC21A%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#FEFEFC;color:#1F1D18;font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{flex:1;display:grid;place-items:center;padding:40px 16px}
+.card{width:100%;max-width:420px;text-align:center}
+.brand{display:inline-flex;align-items:center;gap:11px;font:600 30px/1 Newsreader,Georgia,serif;letter-spacing:-.01em;font-variation-settings:"opsz" 24;color:#1F1D18}
+.brand-name{display:block;padding-top:.21em}
+.brand svg{display:block}
+.seal-edge{fill:none;stroke:none;stroke-width:3}
+h1{margin:36px 0 8px;font:500 34px/39px Newsreader,Georgia,serif;letter-spacing:-.015em}
+.lead{margin:0 auto 28px;max-width:340px;color:#66635B}
+.button{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 22px;border-radius:999px;background:#FFC21A;color:#1F1D18;font:500 15px Inter,system-ui,sans-serif;text-decoration:none}
+.button:hover{background:color-mix(in srgb,#FFC21A 85%,#1F1D18)}
+.button:focus-visible{outline:2px solid #805800;outline-offset:2px}
+.code{margin:20px 0 0;font-size:13px;color:#66635B}
+@media (prefers-color-scheme:dark){
+body{background:#121210;color:#F2F0E9}
+.brand{color:#F2F0E9}
+.seal-edge{stroke:rgba(254,254,252,.16)}
+.lead{color:#A8A49A}
+.button:hover{background:color-mix(in srgb,#FFC21A 85%,#F2F0E9)}
+.button:focus-visible{outline-color:#FFD15C}
+.code{color:#A8A49A}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <span class="brand">
+      <svg width="34" height="34" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="30" fill="#1F1D18"/><rect class="seal-edge" x="1.5" y="1.5" width="97" height="97" rx="28.5"/><g transform="translate(13.35 13.35) scale(.733)"><path d="M11 43V57M28.5 28V72M46 13V87M63.5 32V68" fill="none" stroke="#FEFEFC" stroke-width="9" stroke-linecap="round"/><circle cx="83" cy="50" r="10" fill="#FFC21A"/></g></svg>
+      <span class="brand-name">ZumZum</span>
+    </span>
+    {{ if eq .StatusCode 403 }}
+    <h1>Não consegui fazer o login com essa conta</h1>
+    <p class="lead">O ZumZum aceita só a sua conta Google de trabalho. Se você escolheu outra conta ou cancelou o login, tente de novo.</p>
+    {{ else }}
+    <h1>Não consegui fazer o login agora</h1>
+    <p class="lead">O login com o Google não terminou. Tente de novo em alguns segundos.</p>
+    {{ end }}
+    <a class="button" href="{{.ProxyPrefix}}/sign_in">Tentar de novo</a>
+    {{ if .RequestID }}<p class="code">Código do erro: {{.RequestID}}</p>{{ end }}
+  </div>
+</main>
+</body>
+</html>
+{{end}}

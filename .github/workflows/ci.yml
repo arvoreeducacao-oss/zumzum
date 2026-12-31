@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:extension
+
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: aveia
+          POSTGRES_PASSWORD: aveia
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aveia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: npm ci
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://aveia:aveia@localhost:5432/postgres
+      - name: Database tests with content encryption on
+        run: AVEIA_CONTENT_LOCAL_KEY="$(openssl rand -base64 32)" npx vitest run tests/db
+        env:
+          TEST_DATABASE_URL: postgres://aveia:aveia@localhost:5432/postgres
+          AVEIA_CONTENT_ENCRYPTION: "on"
+          AVEIA_CONTENT_KEY_PROVIDER: local
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  stable:
+    needs: [lint, test, build]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Point the stable branch at the last commit that passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if ! gh api "repos/$REPOSITORY/git/ref/heads/stable" >/dev/null 2>&1; then
+            gh api -X POST "repos/$REPOSITORY/git/refs" -f ref=refs/heads/stable -f sha="$SHA" >/dev/null
+            exit 0
+          fi
+          behind="$(gh api "repos/$REPOSITORY/compare/stable...$SHA" --jq .behind_by)"
+          if [ "$behind" != "0" ]; then
+            echo "::notice::stable is already past $SHA"
+            exit 0
+          fi
+          gh api -X PATCH "repos/$REPOSITORY/git/refs/heads/stable" -f sha="$SHA" -F force=false >/dev/null

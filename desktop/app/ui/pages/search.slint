@@ -1,0 +1,134 @@
+import { Scroller } from "../scroller.slint";
+import { Brand, SearchGroupRow, SearchHitRow } from "../theme.slint";
+import { Icon, Glyph } from "../icons.slint";
+import { EmptyState, IconBtn, LineInput, Notice, SkeletonRows } from "../widgets.slint";
+import { HitIcon, HitText } from "../search.slint";
+
+component SearchHitItem inherits Rectangle {
+    in property <SearchHitRow> hit;
+    callback open(int);
+    min-height: 56px;
+    background: touch.has-hover ? Brand.straw : transparent;
+    accessible-role: list-item;
+    accessible-label: hit.title.before + hit.title.matched + hit.title.after;
+    accessible-action-default => { root.open(root.hit.index); }
+    HorizontalLayout {
+        padding-top: 11px;
+        padding-bottom: 11px;
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 12px;
+        HitIcon {
+            y: (parent.height - self.height) / 2;
+            source: root.hit.source;
+        }
+        HitText { hit: root.hit; }
+        Text {
+            text: root.hit.date;
+            font-size: 13px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.open(root.hit.index); }
+    }
+}
+
+export component SearchPage inherits Rectangle {
+    in-out property <string> query;
+    in property <[SearchGroupRow]> groups;
+    in property <string> summary;
+    in property <bool> loading;
+    in property <bool> empty;
+    in property <string> message;
+    callback search(string);
+    callback open(int);
+    Scroller {
+        width: parent.width;
+        height: parent.height;
+        HorizontalLayout {
+            padding-top: 26px;
+            padding-bottom: 110px;
+            padding-left: 28px;
+            padding-right: 28px;
+            alignment: center;
+            VerticalLayout {
+                width: min(Brand.column, root.width - 56px);
+                alignment: start;
+                Rectangle {
+                    height: 48px;
+                    border-radius: Brand.radius;
+                    background: Brand.paper;
+                    border-width: input.has-focus ? 2px : 1px;
+                    border-color: input.has-focus ? Brand.accent-text : Brand.oat;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 8px;
+                        spacing: 10px;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            data: Glyph.search;
+                            size: 20px;
+                            tint: Brand.ink-3;
+                        }
+                        input := LineInput {
+                            horizontal-stretch: 1;
+                            text <=> root.query;
+                            label: "Buscar em notas e transcrições";
+                            accepted => { root.search(root.query); }
+                        }
+                        IconBtn {
+                            y: (parent.height - self.height) / 2;
+                            glyph: Glyph.close;
+                            label: "Limpar a busca";
+                            clicked => {
+                                root.query = "";
+                                input.focus();
+                            }
+                        }
+                    }
+                }
+                if root.summary != "": Text {
+                    text: root.summary;
+                    font-size: 13px;
+                    color: Brand.ink-2;
+                    height: 36px;
+                    vertical-alignment: bottom;
+                }
+                if root.message != "": VerticalLayout {
+                    padding-top: 16px;
+                    Notice { text: root.message; danger: true; }
+                }
+                if root.loading && root.groups.length == 0: SkeletonRows { }
+                if root.empty: EmptyState {
+                    glyph: Glyph.search;
+                    title: "Nada encontrado";
+                    detail: "Nenhuma nota ou transcrição que você pode ver tem essas palavras. Tente outras palavras ou um nome de pessoa.";
+                }
+                for group in root.groups: VerticalLayout {
+                    Text {
+                        text: group.label;
+                        font-size: 11px;
+                        font-weight: 600;
+                        letter-spacing: 0.06 * 11px;
+                        color: Brand.ink-3;
+                        height: 44px;
+                        vertical-alignment: bottom;
+                    }
+                    Rectangle { height: 6px; }
+                    for hit in group.hits: SearchHitItem {
+                        hit: hit;
+                        open(index) => { root.open(index); }
+                    }
+                }
+            }
+        }
+    }
+}

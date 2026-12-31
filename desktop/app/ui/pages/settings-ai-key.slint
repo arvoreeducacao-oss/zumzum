@@ -1,0 +1,240 @@
+import { Brand } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Btn, Field, Loading } from "../widgets.slint";
+import { Notice } from "../content/kit.slint";
+import { AiKeySettings } from "../content/ai-key.slint";
+import { Rule, Section } from "settings-parts.slint";
+
+component Badge inherits Rectangle {
+    in property <string> number;
+    in property <string> glyph;
+    in property <bool> on;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Brand.accent-soft : Brand.straw;
+    if root.glyph == "": Text {
+        text: root.number;
+        font-size: 12px;
+        font-weight: 600;
+        color: Brand.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.glyph != "": Icon {
+        data: root.glyph;
+        size: 14px;
+        tint: root.on ? Brand.accent-text : Brand.ink-2;
+    }
+}
+
+component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> glyph;
+    in property <bool> on;
+    in property <string> title;
+    in property <string> hint;
+    spacing: 14px;
+    Badge {
+        y: (parent.height - self.height) / 2;
+        number: root.number;
+        glyph: root.glyph;
+        on: root.on;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 3px;
+        Text {
+            text: root.title;
+            font-weight: 600;
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+    }
+    @children
+}
+
+component ConsoleBtn inherits Btn {
+    label: "Abrir o console";
+    size: "xs";
+    glyph: Glyph.external;
+    glyph-after: true;
+    clicked => { AiKeySettings.open-console(); }
+}
+
+component KeyForm inherits VerticalLayout {
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 8px;
+        Field {
+            horizontal-stretch: 1;
+            password: true;
+            placeholder: "sk-ant-…";
+            text <=> AiKeySettings.key-input;
+            accepted => { AiKeySettings.save(); }
+        }
+        Btn {
+            y: (parent.height - self.height) / 2;
+            label: AiKeySettings.saving ? "Testando a chave…" : "Salvar";
+            kind: "primary";
+            enabled: !AiKeySettings.saving && AiKeySettings.key-input != "";
+            clicked => { AiKeySettings.save(); }
+        }
+    }
+    if AiKeySettings.error != "": Text {
+        text: AiKeySettings.error;
+        font-size: 13px;
+        color: Brand.rec;
+        wrap: word-wrap;
+    }
+}
+
+component NoteLine inherits HorizontalLayout {
+    in property <string> glyph;
+    in property <string> text;
+    spacing: 8px;
+    Icon {
+        y: 3px;
+        data: root.glyph;
+        size: 14px;
+        tint: Brand.ink-3;
+    }
+    Text {
+        text: root.text;
+        font-size: 13px;
+        color: Brand.ink-2;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+component SafetyNotes inherits VerticalLayout {
+    spacing: 6px;
+    NoteLine {
+        glyph: Glyph.lock;
+        text: "O ZumZum guarda a chave com criptografia e só usa nas suas notas. Ninguém vê a chave depois de salva.";
+    }
+    NoteLine {
+        glyph: Glyph.check;
+        text: "Se a sua chave falhar, a nota sai mesmo assim, e o ZumZum te avisa aqui e no Início.";
+    }
+}
+
+export component AiKeyPane inherits VerticalLayout {
+    property <bool> ready: AiKeySettings.loaded && AiKeySettings.available;
+    property <bool> asking: root.ready && (AiKeySettings.state == "missing" || AiKeySettings.replacing);
+    spacing: 14px;
+    if !AiKeySettings.loaded && AiKeySettings.load-error == "": Loading { }
+    if AiKeySettings.load-error != "": Notice {
+        tone: "red";
+        title: "Não consegui ler a sua chave de IA";
+        text: AiKeySettings.load-error;
+        action: "Tentar de novo";
+        action-enabled: !AiKeySettings.loading;
+        act => { AiKeySettings.retry(); }
+    }
+    if AiKeySettings.loaded && !AiKeySettings.available: Notice {
+        text: "Guardar chave de IA ainda não está ligado neste servidor. Fale com o time de tecnologia.";
+    }
+    if root.ready && AiKeySettings.state == "ok" && !AiKeySettings.replacing: Section {
+        Step {
+            glyph: Glyph.key;
+            on: true;
+            title: "Claude Sonnet, pela sua chave";
+            hint: AiKeySettings.detail;
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Trocar";
+                size: "xs";
+                clicked => { AiKeySettings.replacing = true; }
+            }
+            Btn {
+                y: (parent.height - self.height) / 2;
+                label: "Tirar";
+                kind: "ghost";
+                size: "xs";
+                enabled: !AiKeySettings.removing;
+                clicked => { AiKeySettings.remove(); }
+            }
+        }
+    }
+    if root.ready && AiKeySettings.state == "failed" && !AiKeySettings.replacing: Notice {
+        title: AiKeySettings.failed-title;
+        text: AiKeySettings.failed-text;
+    }
+    if root.ready && AiKeySettings.state == "failed" && !AiKeySettings.replacing: Section {
+        title: "Ponha créditos ou cole uma chave nova";
+        hint: AiKeySettings.fix-hint;
+        KeyForm { }
+        HorizontalLayout {
+            spacing: 8px;
+            ConsoleBtn { }
+            Rectangle { horizontal-stretch: 1; }
+            Btn {
+                label: "Tirar a chave";
+                kind: "ghost";
+                size: "xs";
+                enabled: !AiKeySettings.removing;
+                clicked => { AiKeySettings.remove(); }
+            }
+        }
+    }
+    if root.ready && AiKeySettings.state == "ok" && !AiKeySettings.replacing && AiKeySettings.error != "": Notice {
+        tone: "red";
+        title: AiKeySettings.error;
+    }
+    if root.ready && AiKeySettings.state == "ok" && !AiKeySettings.replacing: Section {
+        SafetyNotes { }
+    }
+    if root.asking: Section {
+        Step {
+            glyph: Glyph.spark;
+            title: AiKeySettings.replacing ? "Trocar a sua chave" : "Falta a sua chave";
+            hint: "Suas notas e respostas usam o Claude Sonnet. Com a sua chave, elas passam a sair pela sua conta da Anthropic.";
+        }
+    }
+    if root.asking: Section {
+        title: "Configure em 3 passos";
+        Step {
+            number: "1";
+            title: "Entre no console da Anthropic";
+            hint: "Use o seu e-mail. Se for a primeira vez, a Anthropic pede um cartão para os créditos.";
+            ConsoleBtn {
+                y: (parent.height - self.height) / 2;
+            }
+        }
+        Rule { }
+        Step {
+            number: "2";
+            title: "Crie uma chave";
+            hint: "Em Settings, abra API Keys e clique em Create Key. Escolha um workspace e dê o nome ZumZum.";
+        }
+        Rule { }
+        Step {
+            number: "3";
+            title: "Copie e cole aqui";
+            hint: "A chave começa com sk-ant- e só aparece uma vez.";
+        }
+        KeyForm { }
+        if AiKeySettings.replacing: HorizontalLayout {
+            alignment: start;
+            Btn {
+                label: "Manter a chave atual";
+                kind: "ghost";
+                size: "xs";
+                clicked => {
+                    AiKeySettings.replacing = false;
+                    AiKeySettings.key-input = "";
+                }
+            }
+        }
+        SafetyNotes { }
+    }
+}

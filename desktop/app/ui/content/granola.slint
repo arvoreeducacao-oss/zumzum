@@ -1,0 +1,61 @@
+export struct GranolaFolderRow {
+    id: string,
+    title: string,
+    subfolders: string,
+    count: int,
+    checked: bool,
+}
+
+export global GranolaSettings {
+    in property <bool> loading;
+    in property <bool> loaded;
+    in property <string> load-error;
+    in property <string> phase;
+    in property <string> status-label;
+    in property <string> status-tone;
+    in property <string> description;
+    in property <string> email;
+    in property <bool> connected;
+    in property <bool> busy;
+    in property <string> error;
+    in property <bool> preview-loading;
+    in property <bool> preview-ready;
+    in property <string> preview-error;
+    in property <bool> preview-reconnect;
+    in property <string> preview-total;
+    in property <string> preview-range;
+    in property <string> preview-copied;
+    in property <string> plan-warning;
+    in property <bool> has-meetings;
+    in property <[GranolaFolderRow]> folders;
+    in property <int> unfiled;
+    in property <bool> include-unfiled;
+    in property <string> templates-label;
+    in property <bool> include-templates;
+    in property <string> bring-label;
+    in property <bool> bring-ready;
+    in property <string> bring-hint;
+    in property <string> progress-label;
+    in property <string> progress-hint;
+    in property <float> progress;
+    in property <string> stop-title;
+    in property <int> meetings;
+    in property <int> folder-count;
+    in property <int> templates;
+    in property <bool> templates-missing;
+    in-out property <bool> confirming;
+    in property <string> notice-kind;
+    in property <string> notice-title;
+    in property <bool> notice-connected;
+    callback toggle-folder(string);
+    callback toggle-unfiled();
+    callback toggle-templates();
+    callback bring();
+    callback stop();
+    callback resume();
+    callback remove();
+    callback retry();
+    callback retry-preview();
+    callback dismiss-notice();
+    callback resume-from-notice();
+}

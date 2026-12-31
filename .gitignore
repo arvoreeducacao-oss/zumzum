@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+data
+.env
+.env.*
+*.tsbuildinfo
+next-env.d.ts
+coverage
+desktop/target
+desktop/dist
+desktop/.chave-descartavel

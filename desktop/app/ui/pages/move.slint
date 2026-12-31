@@ -1,0 +1,125 @@
+import { Brand } from "../theme.slint";
+import { Logo } from "../icons.slint";
+import { Btn, Heading, Muted, Notice } from "../widgets.slint";
+
+export global MoveState {
+    in property <bool> asked;
+    in property <string> spot;
+    in property <bool> busy;
+    in property <bool> by-hand;
+    in property <string> error;
+    in property <string> detail;
+    callback move();
+    callback later();
+    callback open-applications();
+    callback quit();
+}
+
+component StepRow inherits HorizontalLayout {
+    in property <int> number;
+    in property <string> text;
+    spacing: 12px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.number + ". " + root.text;
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        y: 0;
+        border-radius: 12px;
+        background: Brand.accent-soft;
+        Text {
+            text: root.number;
+            color: Brand.accent-text;
+            font-size: 13px;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        text: root.text;
+        wrap: word-wrap;
+        color: Brand.ink-2;
+        font-size: 15px;
+        vertical-alignment: center;
+    }
+}
+
+export component MovePage inherits Rectangle {
+    background: Brand.paper;
+    property <string> reason: MoveState.spot == "volume" ? "O ZumZum está aberto direto do disco de instalação e, dali, não consegue se atualizar." : MoveState.spot == "translocated" ? "O Mac abriu o ZumZum numa cópia temporária, que não consegue se atualizar." : "O ZumZum está numa pasta onde não pode gravar arquivos e, por isso, não consegue se atualizar.";
+    TouchArea { }
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(560px, root.width - 56px);
+                spacing: 16px;
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Logo { size: 30px; }
+                    Text {
+                        text: "ZumZum";
+                        font-family: Brand.font-display;
+                        font-size: 26px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                    }
+                }
+                Heading { text: "Mova o ZumZum para Aplicativos"; }
+                Muted {
+                    text: root.reason + " Sem as atualizações, ele para de gravar as reuniões.";
+                    font-size: 15px;
+                }
+                Notice {
+                    text: MoveState.error;
+                    detail: MoveState.detail;
+                    danger: true;
+                }
+                if MoveState.by-hand: VerticalLayout {
+                    spacing: 12px;
+                    StepRow {
+                        number: 1;
+                        text: "Abra a pasta Aplicativos.";
+                    }
+                    StepRow {
+                        number: 2;
+                        text: MoveState.spot == "volume" ? "Arraste o ZumZum da janela do disco de instalação para a pasta Aplicativos." : "No Finder, arraste o ZumZum para a pasta Aplicativos.";
+                    }
+                    StepRow {
+                        number: 3;
+                        text: "Feche este ZumZum e abra o ZumZum que está em Aplicativos.";
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    if !MoveState.by-hand: Btn {
+                        label: MoveState.busy ? "Movendo" : "Mover para Aplicativos";
+                        kind: "primary";
+                        enabled: !MoveState.busy;
+                        clicked => { MoveState.move(); }
+                    }
+                    if MoveState.by-hand: Btn {
+                        label: "Abrir Aplicativos";
+                        kind: "primary";
+                        clicked => { MoveState.open-applications(); }
+                    }
+                    if MoveState.by-hand: Btn {
+                        label: "Fechar o ZumZum";
+                        clicked => { MoveState.quit(); }
+                    }
+                    Btn {
+                        label: "Agora não";
+                        kind: "ghost";
+                        enabled: !MoveState.busy;
+                        clicked => { MoveState.later(); }
+                    }
+                }
+            }
+        }
+    }
+}

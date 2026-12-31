@@ -1,0 +1,374 @@
+import { Brand, Night } from "theme.slint";
+import { Icon, Logo } from "icons.slint";
+
+global Glass {
+    out property <color> fill-top: Night.straw;
+    out property <color> fill-bottom: Night.paper;
+    out property <color> edge: Night.oat;
+    out property <color> text: Night.ink;
+    out property <color> text-soft: Night.ink-2;
+    out property <color> hover: #FFFFFF1F;
+    out property <color> press: #FFFFFF33;
+    out property <color> divider: Night.oat;
+    out property <color> live: Night.rec;
+    out property <color> stop: Night.rec-soft;
+    out property <color> bars: Night.accent;
+    out property <color> held: #ECEBE6;
+    out property <color> badge: Night.warn;
+    out property <color> on-badge: Night.on-color;
+}
+
+component PillButton inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <bool> enabled: true;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked;
+    width: 34px;
+    height: 34px;
+    border-radius: self.height / 2;
+    background: !root.enabled ? transparent : touch.pressed ? Glass.press : touch.has-hover ? Glass.hover : root.glyph == "stop" ? Glass.stop : transparent;
+    opacity: root.enabled ? 1.0 : 0.4;
+    animate background { duration: 120ms; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+    if root.glyph == "pause": HorizontalLayout {
+        alignment: center;
+        spacing: 4px;
+        padding-top: 11px;
+        padding-bottom: 11px;
+        Rectangle { width: 4px; background: Glass.text; border-radius: 1.5px; }
+        Rectangle { width: 4px; background: Glass.text; border-radius: 1.5px; }
+    }
+    if root.glyph == "play": Path {
+        width: 12px;
+        height: 14px;
+        x: 12px;
+        y: 10px;
+        fill: Glass.text;
+        commands: "M 1 0.6 Q 0 0 0 1.2 L 0 12.8 Q 0 14 1 13.4 L 11.2 7.8 Q 12 7 11.2 6.2 Z";
+        viewbox-width: 12;
+        viewbox-height: 14;
+    }
+    if root.glyph == "stop": Rectangle {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        background: Glass.live;
+    }
+    if root.glyph == "print": Icon {
+        data: "M2.5 5.5 H5 L6.2 3.8 H9.8 L11 5.5 H13.5 V12.5 H2.5 Z M10.2 9 A2.2 2.2 0 1 1 5.8 9 A2.2 2.2 0 1 1 10.2 9";
+        tint: Glass.text;
+        size: 16px;
+    }
+    if root.glyph == "open": Icon {
+        data: "M6 3.5 H12.5 V10 M12.5 3.5 L4 12";
+        tint: Glass.text;
+        size: 15px;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component LiveBars inherits Rectangle {
+    in property <bool> paused;
+    in property <bool> stopping;
+    in property <float> level;
+    property <bool> quiet: root.paused || root.stopping;
+    property <float> loudness: root.quiet ? 0.0 : min(1.0, sqrt(max(0.0, root.level)) * 4.0);
+    property <int> beat;
+    width: 21px;
+    height: 18px;
+    Timer {
+        interval: 130ms;
+        running: !root.quiet && root.loudness > 0.02;
+        triggered => { root.beat = mod(root.beat + 1, 36); }
+    }
+    for reach[index] in [0.6, 1.0, 0.75, 0.9]: Rectangle {
+        property <float> swing: 0.5 + 0.5 * abs(sin((root.beat * 50 + index * 75) * 1deg));
+        x: index * 6px;
+        y: (parent.height - self.height) / 2;
+        width: 3px;
+        height: max(4px, parent.height * root.loudness * reach * swing);
+        border-radius: 1.5px;
+        background: root.paused ? Glass.held : root.stopping ? Glass.text-soft : Glass.bars;
+        animate height { duration: 130ms; easing: ease-out; }
+        animate background { duration: 160ms; }
+    }
+}
+
+export component Pill inherits Window {
+    title: "ZumZum · gravando";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Brand.font;
+    in property <bool> paused;
+    in property <bool> stopping;
+    in property <string> clock;
+    in property <float> level;
+    in property <int> shots;
+    in property <bool> shooting;
+    in property <bool> shot-flash;
+    in property <string> shortcut;
+    property <bool> button-hover;
+    property <bool> pointer-inside: drag-area.has-hover || root.button-hover;
+    property <bool> lingering;
+    property <bool> dragging;
+    property <bool> expanded: root.pointer-inside || root.lingering;
+    property <bool> tall;
+    property <bool> open;
+    property <length> margin: 16px;
+    property <length> compact-height: 72px;
+    property <length> full-height: column.preferred-height;
+    callback pause();
+    callback resume();
+    callback stop();
+    callback screenshot();
+    callback open-main();
+    callback drag();
+    width: 44px + 2 * root.margin;
+    height: (root.tall ? root.full-height : root.compact-height) + 2 * root.margin;
+    public function collapse() {
+        root.button-hover = false;
+        root.lingering = false;
+        root.tall = false;
+        root.open = false;
+    }
+    changed pointer-inside => {
+        if self.pointer-inside {
+            root.lingering = true;
+        }
+    }
+    changed expanded => {
+        if self.expanded {
+            root.tall = true;
+        } else {
+            root.open = false;
+        }
+    }
+    Timer {
+        interval: 700ms;
+        running: root.lingering && !root.pointer-inside;
+        triggered => { root.lingering = false; }
+    }
+    Timer {
+        interval: 30ms;
+        running: root.tall && root.expanded && !root.open;
+        triggered => { root.open = true; }
+    }
+    Timer {
+        interval: 240ms;
+        running: root.tall && !root.expanded && !root.open;
+        triggered => { root.tall = false; }
+    }
+    capsule := Rectangle {
+        x: root.margin;
+        y: root.margin;
+        width: parent.width - 2 * root.margin;
+        height: root.open ? root.full-height : root.compact-height;
+        animate height { duration: 200ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        border-radius: self.width / 2;
+        clip: true;
+        background: @linear-gradient(180deg, Glass.fill-top 0%, Glass.fill-bottom 100%);
+        border-width: 1px;
+        border-color: Glass.edge;
+        drag-area := TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    root.dragging = false;
+                }
+            }
+            moved => {
+                if self.pressed && !root.dragging && (abs(self.mouse-x - self.pressed-x) > 3px || abs(self.mouse-y - self.pressed-y) > 3px) {
+                    root.dragging = true;
+                    root.drag();
+                }
+            }
+            clicked => { root.open-main(); }
+        }
+        column := VerticalLayout {
+            y: 0px;
+            height: self.preferred-height;
+            padding-top: 12px;
+            padding-bottom: 11px;
+            spacing: 8px;
+            HorizontalLayout {
+                alignment: center;
+                Logo {
+                    size: 22px;
+                    edge: true;
+                    accessible-role: image;
+                    accessible-label: "ZumZum";
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
+                LiveBars {
+                    paused: root.paused;
+                    stopping: root.stopping;
+                    level: root.level;
+                    accessible-role: text;
+                    accessible-label: root.stopping ? "Finalizando a gravação" : (root.paused ? "Pausado, " : "Gravando, ") + root.clock;
+                }
+            }
+            VerticalLayout {
+                spacing: 2px;
+                padding-top: 7px;
+                opacity: root.open ? 1.0 : 0.0;
+                animate opacity { duration: 160ms; easing: ease-out; }
+                Text {
+                    text: root.stopping ? "···" : root.clock;
+                    color: root.paused ? Glass.held : Glass.text;
+                    font-weight: 600;
+                    font-size: root.clock.character-count > 5 ? 10.5px : 13px;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    padding-top: 8px;
+                    padding-bottom: 6px;
+                    Rectangle { width: 22px; height: 1px; background: Glass.divider; }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    PillButton {
+                        label: root.paused ? "Retomar" : "Pausar";
+                        glyph: root.paused ? "play" : "pause";
+                        enabled: !root.stopping && root.open;
+                        changed hovered => { root.button-hover = self.hovered; }
+                        clicked => {
+                            if root.paused {
+                                root.resume();
+                            } else {
+                                root.pause();
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 34px;
+                        height: 34px;
+                        Rectangle {
+                            width: parent.width;
+                            height: parent.height;
+                            border-radius: self.height / 2;
+                            background: root.shot-flash ? Glass.press : transparent;
+                            animate background { duration: 160ms; }
+                        }
+                        PillButton {
+                            label: (root.shortcut == "" ? "Tirar print da tela" : "Tirar print da tela (" + root.shortcut + ")") + (root.shots > 0 ? ", " + root.shots + " até agora" : "");
+                            glyph: "print";
+                            enabled: !root.stopping && !root.shooting && root.open;
+                            changed hovered => { root.button-hover = self.hovered; }
+                            clicked => { root.screenshot(); }
+                        }
+                        if root.shots > 0: Rectangle {
+                            x: parent.width - 13px;
+                            y: -3px;
+                            width: max(15px, badge.preferred-width + 6px);
+                            height: 16px;
+                            border-radius: 8px;
+                            background: Glass.badge;
+                            badge := Text {
+                                text: root.shots;
+                                color: Glass.on-badge;
+                                font-size: 11px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    PillButton {
+                        label: "Parar";
+                        glyph: "stop";
+                        enabled: !root.stopping && root.open;
+                        changed hovered => { root.button-hover = self.hovered; }
+                        clicked => { root.stop(); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    PillButton {
+                        label: "Voltar para as notas";
+                        glyph: "open";
+                        enabled: root.open;
+                        changed hovered => { root.button-hover = self.hovered; }
+                        clicked => { root.open-main(); }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ShotToast inherits Window {
+    title: "ZumZum · print";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    default-font-family: Brand.font;
+    in property <image> picture;
+    in property <string> label;
+    width: 232px;
+    height: 64px;
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        border-radius: 12px;
+        background: @linear-gradient(180deg, Glass.fill-top 0%, Glass.fill-bottom 100%);
+        border-width: 1px;
+        border-color: Glass.edge;
+        accessible-role: text;
+        accessible-label: root.label;
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 12px;
+            spacing: 10px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 52px;
+                    height: 32px;
+                    border-radius: 5px;
+                    clip: true;
+                    border-width: 1px;
+                    border-color: #FFFFFF33;
+                    background: #FFFFFF14;
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.picture;
+                        image-fit: cover;
+                    }
+                }
+            }
+            Text {
+                text: root.label;
+                color: Glass.text;
+                font-size: 12px;
+                font-weight: 500;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

@@ -1,0 +1,657 @@
+import { Btn, DragStrip } from "widgets.slint";
+import { AskBar, AskTurn, ChoiceRow, Dialog } from "content/kit.slint";
+import { Brand, Organization, AgendaRow, FaceAvatar, MeetingRow, DayGroup, FolderLink, LineRow, NoteBlock, MatchText, SearchHitRow, SearchGroupRow } from "theme.slint";
+import { Sidebar } from "sidebar.slint";
+import { TopBar, UpdateNotice, UpdatingNotice } from "topbar.slint";
+import { ConnectPage } from "pages/connect.slint";
+import { KeysPage, KeysState } from "pages/keys.slint";
+import { HomePage } from "pages/home.slint";
+import { SearchPage } from "pages/search.slint";
+import { QuickSearch } from "search.slint";
+import { AgendaPrepPage, DictationsPage, NotePage as ContentNote, NoteDialogs, RecordingPage as LiveRecording, TasksPage, TemplatesDialog, TemplatesState, FolderHead, FolderDialogs, NewFolder, TeamHead, TeamDialogs, TeamState, TeamsPage, TeamsState } from "content/content.slint";
+import { RecordingPage } from "pages/recording.slint";
+import { MovePage, MoveState } from "pages/move.slint";
+import { AliasRow, SettingsDialog } from "pages/settings.slint";
+export { Brand, Organization, AgendaRow, FaceAvatar, MeetingRow, DayGroup, FolderLink, LineRow, NoteBlock, MatchText, SearchHitRow, SearchGroupRow }
+export { AliasRow }
+export { Pill, ShotToast } from "pill.slint";
+export { FlowBar, DockOverlay } from "flowbar.slint";
+export { DictationPanel } from "textpanel.slint";
+export { MeetingCard } from "card.slint";
+export { Answer, AnswerLine } from "widgets.slint";
+export { KeysState, LinkedDeviceRow } from "pages/keys.slint";
+export { MoveState }
+
+export { AgendaState, ContentNav, DictationsState, NoteState, RecordingState, TasksState, TemplatesState, FolderChoice, FolderPicker, FolderPage, NewFolder, TeamState, TeamsState, TeamMemberRow, GlossaryRow, AdminTeamRow, ReleaseRow, SiteSettings, AppChip, AssistantSettings, AssistantRow, ConnectorAsk, GranolaSettings, GranolaFolderRow, AiKeySettings, UsageSettings, UsageTileView, UsageColumnView, UsageRowView, NotesFormat, NotesEdit } from "content/content.slint";
+
+export component MainWindow inherits Window {
+    title: "ZumZum";
+    icon: @image-url("../packaging/icons/128x128.png");
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 900px;
+    min-height: 600px;
+    background: Brand.paper;
+    default-font-family: Brand.font;
+    default-font-size: 14px;
+
+    in property <length> top-inset;
+    in property <bool> connected;
+    in property <bool> connecting;
+    in property <string> connect-error;
+    in-out property <string> connect-server;
+    in-out property <string> connect-token;
+    in property <bool> link-asking;
+    in property <string> link-title;
+    in property <string> link-body;
+    in property <string> link-accept;
+    in-out property <string> page: "inicio";
+    in-out property <string> page-arg;
+    in-out property <bool> settings-open;
+    in-out property <string> settings-pane: "voce";
+    in property <string> account-name;
+    in property <string> account-email;
+    in property <string> account-initials;
+    in property <image> account-picture;
+    in property <string> server-url;
+    in property <bool> admin;
+    in property <int> shared-count: -1;
+    in property <[FolderLink]> folders;
+    in property <[FolderLink]> other-folders;
+    in-out property <bool> other-folders-open;
+    in property <[FolderLink]> personal-folders;
+    in property <[FolderLink]> other-personal-folders;
+    in-out property <bool> personal-folders-open;
+    in property <bool> folders-loaded;
+    in property <bool> folders-failed;
+
+    in property <string> status-label;
+    in property <string> status-tone;
+    in property <bool> status-dot;
+    in-out property <string> query;
+    in property <string> search-shortcut: "⌘K";
+    in property <[SearchGroupRow]> search-groups;
+    in property <string> search-summary;
+    in property <bool> search-loading;
+    in property <bool> search-empty;
+    in property <string> search-message;
+    in-out property <bool> quick-open;
+    in-out property <string> quick-query;
+    in property <[SearchGroupRow]> quick-groups;
+    in property <int> quick-total: -1;
+    in property <bool> quick-limited;
+    in property <string> quick-state: "blank";
+    in property <int> quick-options;
+    in-out property <int> quick-active;
+
+    in property <string> list-heading;
+    in property <string> list-summary;
+    in property <[DayGroup]> groups;
+    in property <bool> list-loading;
+    in property <string> list-message;
+    in property <string> list-empty;
+    in property <string> list-empty-detail;
+    in property <string> list-empty-glyph;
+    in property <bool> list-has-more;
+    in property <bool> row-deleting;
+    in-out property <MeetingRow> row-confirming;
+    in property <bool> shows-agenda;
+    in property <bool> agenda-invite-dismissed;
+    in property <string> agenda-state;
+    in property <string> agenda-day;
+    in property <string> agenda-month;
+    in property <string> agenda-label;
+    in property <bool> agenda-has-next;
+    in property <AgendaRow> agenda-next;
+    in property <[AgendaRow]> agenda;
+    in property <int> agenda-rest;
+    in property <string> agenda-empty;
+    in property <bool> agenda-can-back;
+    in property <bool> agenda-can-forward;
+
+    in property <[AskTurn]> ask-turns;
+    in property <bool> answer-busy;
+    in-out property <string> question;
+
+    in property <[LineRow]> lines;
+    in property <bool> recording;
+    in property <bool> stopping;
+    in property <bool> paused;
+    in property <bool> can-record;
+    in property <string> clock;
+    in property <string> recording-title;
+    in property <float> mic-level;
+    in property <float> system-level;
+    in property <bool> system-audio;
+    in property <string> warning;
+    in property <string> error;
+    in property <string> progress;
+    in property <string> meeting-url;
+    in property <string> key-hint;
+    in-out property <string> new-title;
+
+
+    in property <bool> has-key;
+    in property <bool> server-transcribes;
+    in property <bool> speaker-separation;
+    in property <bool> live-transcript: true;
+    in property <[string]> languages;
+    in property <string> version;
+    in property <string> update-message;
+    in property <bool> update-available;
+    in property <string> update-version;
+    in property <bool> update-busy;
+    in property <bool> update-by-itself;
+    in-out property <bool> update-failed;
+    in property <bool> update-needs-password;
+    in-out property <string> update-password;
+    in property <string> saved-message;
+    in-out property <int> language-index;
+    in-out property <bool> capture-system;
+    in-out property <bool> separate-speakers;
+    in-out property <bool> show-pill;
+    in-out property <bool> menu-bar-meeting;
+    in property <bool> menu-bar-meeting-supported;
+    in-out property <bool> play-sounds;
+    in-out property <bool> notify;
+    in-out property <bool> open-at-login;
+    in-out property <string> key-input;
+    in property <[ChoiceRow]> microphones;
+    in property <int> microphone-index;
+    in property <float> microphone-level;
+    in property <[AliasRow]> aliases;
+    in property <string> alias-message;
+    in property <bool> alias-busy;
+    in property <int> alias-limit: 12;
+    in-out property <string> alias-input;
+    in-out property <bool> dictation;
+    in-out property <bool> command-mode;
+    in-out property <bool> dictation-bar;
+    in-out property <bool> dictation-sounds;
+    in property <bool> dictation-bar-supported;
+    in property <[string]> mic-holds;
+    in-out property <int> mic-hold-index;
+    in-out property <bool> dictation-learn;
+    in property <bool> dictation-learn-supported;
+    in property <[string]> hotkeys;
+    in-out property <int> hotkey-index;
+    in property <string> dictation-hint;
+    in property <string> command-hint;
+    in property <bool> dictation-ready;
+    in property <string> dictation-status;
+    in property <string> dictation-action;
+    in property <string> dictation-note;
+
+    callback connect(string, string);
+    callback open-connections(string);
+    callback link-accepted();
+    callback link-declined();
+    callback navigate(string, string);
+    callback search(string);
+    callback search-open(int);
+    callback quick-edited(string);
+    callback quick-pick(int);
+    callback ask(string);
+    callback dismiss-answer();
+    callback start(string);
+    callback record-now();
+    callback pause();
+    callback resume();
+    callback stop();
+    callback join(AgendaRow);
+    callback row-share(MeetingRow);
+    callback row-copy-link(MeetingRow);
+    callback row-remove(MeetingRow);
+    callback agenda-step(int);
+    callback dismiss-agenda-invite();
+    callback open-url(string);
+    callback open-site(string);
+    callback more-meetings();
+    callback open-meeting(string, string);
+    callback status-clicked();
+    callback drag-window();
+    callback close-window();
+    callback save-key(string);
+    callback clear-key();
+    callback settings-changed();
+    callback pick-microphone(int);
+    callback add-alias(string);
+    callback remove-alias(int);
+    callback fix-dictation();
+    callback disconnect();
+    callback check-update();
+    callback install-update();
+    callback install-update-with-password(string);
+    callback settings-closed();
+    callback settings-pane-changed(string);
+
+    public function go(target: string, arg: string) {
+        if target != "configuracoes" && target != "modelos" {
+            root.page = target;
+            root.page-arg = arg;
+        }
+        root.navigate(target, arg);
+    }
+
+    function open-quick-search() {
+        if root.quick-open {
+            return;
+        }
+        root.quick-query = "";
+        root.quick-active = 0;
+        root.quick-edited("");
+        root.quick-open = true;
+    }
+
+    property <bool> list-page: page == "inicio" || page == "minhas" || page == "compartilhadas" || page == "busca" || page == "time" || page == "pasta" || page == "lixeira";
+    property <bool> ask-page: root.list-page && page != "time" && page != "pasta";
+    property <string> page-title: page == "inicio" ? "Início" : page == "busca" ? "Busca" : page == "minhas" ? "Minhas notas" : page == "compartilhadas" ? "Compartilhadas comigo" : page == "time" || page == "pasta" ? list-heading : page == "times" ? "Times" : page == "lixeira" ? "Lixeira" : page == "tarefas" ? "Minhas tarefas" : page == "ditado" ? "Ditado" : "";
+
+    if !root.connected: ConnectPage {
+        error: root.connect-error;
+        busy: root.connecting;
+        server <=> root.connect-server;
+        token <=> root.connect-token;
+        connect(server, token) => { root.connect(server, token); }
+        open-connections(server) => { root.open-connections(server); }
+    }
+
+    if !root.connected && root.top-inset > 0: DragStrip {
+        y: 0;
+        height: root.top-inset;
+        drag-window => { root.drag-window(); }
+    }
+
+    if root.connected: keys := FocusScope {
+        init => { self.focus(); }
+        capture-key-pressed(event) => {
+            if event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && (event.text == "w" || event.text == "W") {
+                root.close-window();
+                return accept;
+            }
+            if event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt && (event.text == "k" || event.text == "K") {
+                root.open-quick-search();
+                return accept;
+            }
+            reject
+        }
+        key-pressed(event) => {
+            if event.text == "/" && !event.modifiers.control && !event.modifiers.meta {
+                root.open-quick-search();
+                return accept;
+            }
+            reject
+        }
+        HorizontalLayout {
+            side := Sidebar {
+                top-inset: root.top-inset;
+                page: root.page;
+                page-arg: root.page-arg;
+                user-name: root.account-name == "" ? root.account-email : root.account-name;
+                user-email: root.account-email;
+                user-initials: root.account-initials;
+                user-picture: root.account-picture;
+                shared-count: root.shared-count;
+                folders: root.folders;
+                other-folders: root.other-folders;
+                others-open <=> root.other-folders-open;
+                personal-folders: root.personal-folders;
+                other-personal-folders: root.other-personal-folders;
+                personal-open <=> root.personal-folders-open;
+                new-folder => { NewFolder.start(); }
+                folders-loaded: root.folders-loaded;
+                folders-failed: root.folders-failed;
+                admin: root.admin;
+                search-shortcut: root.search-shortcut;
+                open-search => { root.open-quick-search(); }
+                navigate(target, arg) => { root.go(target, arg); }
+                open-site(path) => { root.open-site(path); }
+                sign-out => { root.disconnect(); }
+                drag-window => { root.drag-window(); }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                VerticalLayout {
+                    if root.page != "nota" && root.page != "agenda" && !(root.page == "gravacao" && (root.recording || root.stopping)): TopBar {
+                        status-label: root.status-label;
+                        status-tone: root.status-tone;
+                        status-dot: root.status-dot;
+                        can-record: root.can-record || (!root.has-key && !root.server-transcribes);
+                        recording: root.recording || root.stopping;
+                        update-available: root.update-available;
+                        update-busy: root.update-busy;
+                        crumb: root.page == "time" ? "Times" : root.page == "pasta" ? "Pastas" : root.page == "times" ? "Administração" : "";
+                        action-label: root.page == "times" ? "Novo time" : "";
+                        action => { TeamsState.start(); }
+                        title: root.page-title;
+                        status-clicked => { root.status-clicked(); }
+                        drag-window => { root.drag-window(); }
+                        new-recording => { root.record-now(); }
+                        open-recording => { root.go("gravacao", ""); }
+                        install-update => { root.install-update(); }
+                    }
+                    if root.update-by-itself: UpdatingNotice { }
+                    if root.update-failed && !root.settings-open: UpdateNotice {
+                        message: root.update-message;
+                        needs-password: root.update-needs-password;
+                        busy: root.update-busy;
+                        password <=> root.update-password;
+                        retry => { root.install-update(); }
+                        install-with-password(password) => { root.install-update-with-password(password); }
+                        dismiss => { root.update-failed = false; }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        if root.page == "busca": SearchPage {
+                            query <=> root.query;
+                            groups: root.search-groups;
+                            summary: root.search-summary;
+                            loading: root.search-loading;
+                            empty: root.search-empty;
+                            message: root.search-message;
+                            search(text) => { root.search(text); }
+                            open(index) => { root.search-open(index); }
+                        }
+                        if root.list-page && root.page != "busca": HomePage {
+                            heading: root.list-heading;
+                            summary: root.list-summary;
+                            shows-agenda: root.shows-agenda;
+                            agenda-state: root.agenda-state;
+                            agenda-day: root.agenda-day;
+                            agenda-month: root.agenda-month;
+                            agenda-label: root.agenda-label;
+                            agenda-has-next: root.agenda-has-next;
+                            agenda-next: root.agenda-next;
+                            agenda: root.agenda;
+                            agenda-rest: root.agenda-rest;
+                            agenda-empty: root.agenda-empty;
+                            agenda-can-back: root.agenda-can-back;
+                            agenda-can-forward: root.agenda-can-forward;
+                            agenda-invite-dismissed: root.agenda-invite-dismissed;
+                            groups: root.groups;
+                            loading: root.list-loading;
+                            message: root.list-message;
+                            empty: root.list-empty;
+                            empty-detail: root.list-empty-detail;
+                            empty-glyph: root.list-empty-glyph;
+                            has-more: root.list-has-more;
+                            row-actions: root.page != "lixeira";
+                            shows-heading: root.page != "pasta" && root.page != "time";
+                            shows-list: root.page != "time" || TeamState.tab == 0;
+                            deleting: root.row-deleting;
+                            confirming <=> root.row-confirming;
+                            open(row) => { root.open-meeting(row.id, row.title); }
+                            share(row) => { root.row-share(row); }
+                            copy-link(row) => { root.row-copy-link(row); }
+                            remove(row) => { root.row-remove(row); }
+                            join(row) => { root.join(row); }
+                            agenda-step(delta) => { root.agenda-step(delta); }
+                            dismiss-agenda-invite => { root.dismiss-agenda-invite(); }
+                            more => { root.more-meetings(); }
+                            open-site(path) => { root.open-site(path); }
+                            if root.page == "pasta": FolderHead { }
+                            if root.page == "time": TeamHead { }
+                        }
+                        if root.page == "times": TeamsPage { }
+                        if root.page == "nota": ContentNote {
+                            live-transcript: root.live-transcript;
+                            status-label: root.status-label;
+                            status-tone: root.status-tone;
+                            status-dot: root.status-dot;
+                            status-clicked => { root.status-clicked(); }
+                            drag-window => { root.drag-window(); }
+                        }
+                        if root.page == "agenda": AgendaPrepPage {
+                            drag-window => { root.drag-window(); }
+                        }
+                        if root.page == "gravacao" && (root.recording || root.stopping): LiveRecording {
+                            live-transcript: root.live-transcript;
+                            drag-window => { root.drag-window(); }
+                        }
+                        if root.page == "gravacao" && !root.recording && !root.stopping: RecordingPage {
+                            recording: root.recording;
+                            stopping: root.stopping;
+                            paused: root.paused;
+                            can-record: root.can-record;
+                            clock: root.clock;
+                            title: root.recording-title;
+                            mic-level: root.mic-level;
+                            system-level: root.system-level;
+                            system-audio: root.system-audio;
+                            warning: root.warning;
+                            error: root.error;
+                            progress: root.progress;
+                            meeting-url: root.meeting-url;
+                            key-hint: root.key-hint;
+                            microphones: root.microphones;
+                            microphone-index: root.microphone-index;
+                            pick-microphone(index) => { root.pick-microphone(index); }
+                            lines: root.lines;
+                            new-title <=> root.new-title;
+                            start(title) => { root.start(title); }
+                            pause => { root.pause(); }
+                            resume => { root.resume(); }
+                            stop => { root.stop(); }
+                            open-url(url) => { root.open-url(url); }
+                            go-settings => { root.go("configuracoes", ""); }
+                        }
+                        if root.page == "tarefas": TasksPage { }
+                        if root.page == "ditado": DictationsPage { hint: root.dictation-hint; }
+                    }
+                }
+                if root.ask-page && home-ask.conversing: Rectangle {
+                    background: Brand.paper.with-alpha(0.7);
+                    TouchArea {
+                        clicked => { root.dismiss-answer(); }
+                    }
+                }
+                home-ask := AskBar {
+                    visible: root.ask-page;
+                    x: (parent.width - self.width) / 2;
+                    y: parent.height - self.height - 22px;
+                    width: min(620px, parent.width - 56px);
+                    placeholder: "Pergunte sobre qualquer reunião sua";
+                    title: "Pergunta ao ZumZum";
+                    thinking-label: "Procurando nas suas reuniões";
+                    empty-answer: "Não achei resposta nas suas reuniões. Tente perguntar de outro jeito.";
+                    can-save-recipe: false;
+                    hide-panels: !root.ask-page;
+                    panel-max-height: min(560px, parent.height - 160px);
+                    turns: root.ask-turns;
+                    busy: root.answer-busy;
+                    question <=> root.question;
+                    ask(text) => { root.ask(text); }
+                    dismiss => { root.dismiss-answer(); }
+                }
+            }
+        }
+        if root.quick-open: QuickSearch {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            query <=> root.quick-query;
+            groups: root.quick-groups;
+            total: root.quick-total;
+            limited: root.quick-limited;
+            state: root.quick-state;
+            options: root.quick-options;
+            active <=> root.quick-active;
+            edited(text) => { root.quick-edited(text); }
+            pick(index) => {
+                root.quick-open = false;
+                keys.focus();
+                if index == 0 {
+                    root.search(root.quick-query);
+                } else {
+                    root.quick-pick(index);
+                }
+            }
+            close => {
+                root.quick-open = false;
+                keys.focus();
+            }
+        }
+        if root.settings-open && KeysState.blocks: Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            background: Brand.paper;
+        }
+        if root.settings-open: SettingsDialog {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            pane <=> root.settings-pane;
+            account-only: KeysState.blocks;
+            account-name: root.account-name;
+            account-email: root.account-email;
+            account-initials: root.account-initials;
+            server-url: root.server-url;
+            has-key: root.has-key;
+            server-transcribes: root.server-transcribes;
+            speaker-separation: root.speaker-separation;
+            languages: root.languages;
+            version: root.version;
+            update-message: root.update-message;
+            update-available: root.update-available;
+            update-busy: root.update-busy;
+            update-needs-password: root.update-needs-password;
+            update-password <=> root.update-password;
+            saved-message: root.saved-message;
+            language-index <=> root.language-index;
+            capture-system <=> root.capture-system;
+            separate-speakers <=> root.separate-speakers;
+            show-pill <=> root.show-pill;
+            menu-bar-meeting <=> root.menu-bar-meeting;
+            menu-bar-meeting-supported: root.menu-bar-meeting-supported;
+            play-sounds <=> root.play-sounds;
+            notify <=> root.notify;
+            open-at-login <=> root.open-at-login;
+            key-input <=> root.key-input;
+            microphones: root.microphones;
+            microphone-index: root.microphone-index;
+            microphone-level: root.recording || root.stopping ? root.mic-level : root.microphone-level;
+            microphone-busy: root.recording || root.stopping;
+            aliases: root.aliases;
+            alias-message: root.alias-message;
+            alias-busy: root.alias-busy;
+            alias-limit: root.alias-limit;
+            alias-input <=> root.alias-input;
+            add-alias(alias) => { root.add-alias(alias); }
+            remove-alias(index) => { root.remove-alias(index); }
+            dictation <=> root.dictation;
+            command-mode <=> root.command-mode;
+            dictation-bar <=> root.dictation-bar;
+            dictation-sounds <=> root.dictation-sounds;
+            dictation-bar-supported: root.dictation-bar-supported;
+            mic-holds: root.mic-holds;
+            mic-hold-index <=> root.mic-hold-index;
+            dictation-learn <=> root.dictation-learn;
+            dictation-learn-supported: root.dictation-learn-supported;
+            hotkeys: root.hotkeys;
+            hotkey-index <=> root.hotkey-index;
+            dictation-hint: root.dictation-hint;
+            command-hint: root.command-hint;
+            dictation-ready: root.dictation-ready;
+            dictation-status: root.dictation-status;
+            dictation-action: root.dictation-action;
+            dictation-note: root.dictation-note;
+            fix-dictation => { root.fix-dictation(); }
+            pick-microphone(index) => { root.pick-microphone(index); }
+            save-key(key) => { root.save-key(key); }
+            clear-key => { root.clear-key(); }
+            changed => { root.settings-changed(); }
+            disconnect => { root.disconnect(); }
+            open-site(path) => { root.open-site(path); }
+            check-update => { root.check-update(); }
+            install-update => { root.install-update(); }
+            install-update-with-password(password) => { root.install-update-with-password(password); }
+            pane-changed(pane) => { root.settings-pane-changed(pane); }
+            close => {
+                root.settings-open = false;
+                root.settings-closed();
+                keys.focus();
+            }
+        }
+        if TemplatesState.open: TemplatesDialog {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            closed => { keys.focus(); }
+        }
+        if root.page == "nota": NoteDialogs {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+        }
+        FolderDialogs {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+        }
+        TeamDialogs {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+
+    if root.connected && KeysState.stage != "" && !(KeysState.blocks && root.settings-open): KeysPage {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    if root.connected && KeysState.stage != "" && !(KeysState.blocks && root.settings-open) && root.top-inset > 0: DragStrip {
+        y: 0;
+        height: root.top-inset;
+        drag-window => { root.drag-window(); }
+    }
+
+    if MoveState.asked: MovePage {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+    }
+
+    if MoveState.asked && root.top-inset > 0: DragStrip {
+        y: 0;
+        height: root.top-inset;
+        drag-window => { root.drag-window(); }
+    }
+
+    if root.link-asking: Dialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        title: root.link-title;
+        description: root.link-body;
+        dialog-width: 460px;
+        close => { root.link-declined(); }
+        HorizontalLayout {
+            padding-top: 18px;
+            spacing: 8px;
+            alignment: end;
+            Btn {
+                label: root.link-accept == "" ? "Fechar" : "Cancelar";
+                kind: "ghost";
+                clicked => { root.link-declined(); }
+            }
+            if root.link-accept != "": Btn {
+                label: root.link-accept;
+                kind: "primary";
+                clicked => { root.link-accepted(); }
+            }
+        }
+    }
+}

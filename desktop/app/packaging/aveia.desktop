@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ZumZum
+Comment=Caderno de reuniões do time: grava, transcreve e resume
+Exec=aveia-desktop %u
+Icon=aveia-desktop
+Terminal=false
+Categories=Office;AudioVideo;
+MimeType=x-scheme-handler/aveia;
+StartupWMClass=aveia-desktop

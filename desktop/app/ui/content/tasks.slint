@@ -1,0 +1,103 @@
+import { Scroller } from "../scroller.slint";
+import { Brand } from "../theme.slint";
+import { Glyph } from "../icons.slint";
+import { EmptyState, SkeletonRows } from "../widgets.slint";
+import { TaskRow, ContentNav, Tabs, TaskLine, LinkText, Notice } from "kit.slint";
+
+export global TasksState {
+    in property <bool> loading;
+    in property <string> message;
+    in property <int> total;
+    in property <int> finished;
+    in-out property <int> filter;
+    in property <[TaskRow]> rows;
+    callback toggle(TaskRow);
+    callback filter-changed(int);
+    callback refresh();
+}
+
+export component TasksPage inherits Rectangle {
+    background: Brand.paper;
+    Scroller {
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 26px;
+            padding-bottom: 40px;
+            padding-left: 28px;
+            padding-right: 28px;
+            VerticalLayout {
+                max-width: 760px;
+                min-width: min(760px, root.width - 56px);
+                alignment: start;
+                Text {
+                    text: "Minhas tarefas";
+                    font-family: Brand.font-display;
+                    font-size: 34px;
+                    font-weight: 500;
+                    color: Brand.ink;
+                }
+                VerticalLayout {
+                    padding-top: 8px;
+                    Text {
+                        text: "O que ficou com você nas reuniões dos últimos 90 dias que você pode ler.";
+                        color: Brand.ink-3;
+                        wrap: word-wrap;
+                    }
+                }
+                if TasksState.message != "": VerticalLayout {
+                    padding-top: 14px;
+                    Notice {
+                        tone: "red";
+                        text: TasksState.message;
+                        action: "Tentar de novo";
+                        act => { TasksState.refresh(); }
+                    }
+                }
+                if TasksState.loading && TasksState.total == 0: SkeletonRows { dense: true; }
+                if !TasksState.loading && TasksState.message == "" && TasksState.total == 0: EmptyState {
+                    glyph: Glyph.tasks;
+                    title: "Nenhuma tarefa com seu nome";
+                    detail: "Quando uma reunião gerar notas, o que ficar com você aparece aqui.";
+                }
+                if TasksState.total > 0: VerticalLayout {
+                    padding-top: 18px;
+                    Tabs {
+                        labels: ["Abertas (" + (TasksState.total - TasksState.finished) + ")", "Feitas (" + TasksState.finished + ")"];
+                        current <=> TasksState.filter;
+                        changed(index) => { TasksState.filter-changed(index); }
+                    }
+                }
+                if TasksState.total > 0 && TasksState.rows.length == 0: EmptyState {
+                    glyph: Glyph.tasks;
+                    title: TasksState.filter == 0 ? "Tudo feito por aqui" : "Nada feito ainda";
+                    detail: TasksState.filter == 0 ? "Você não tem tarefa aberta agora." : "As tarefas que você marcar como feitas aparecem aqui.";
+                }
+                for task in TasksState.rows: VerticalLayout {
+                    if task.header != "": HorizontalLayout {
+                        padding-top: 18px;
+                        padding-bottom: 4px;
+                        spacing: 8px;
+                        alignment: start;
+                        LinkText {
+                            text: task.header;
+                            font-weight: 600;
+                            color: Brand.ink;
+                            clicked => { ContentNav.navigate("nota", task.meeting-id); }
+                        }
+                        Text {
+                            text: task.header-meta;
+                            font-size: 13px;
+                            color: Brand.ink-3;
+                            vertical-alignment: center;
+                        }
+                    }
+                    TaskLine {
+                        task: task;
+                        show-kind: true;
+                        toggle(row) => { TasksState.toggle(row); }
+                    }
+                }
+            }
+        }
+    }
+}

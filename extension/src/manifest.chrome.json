@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "ZumZum",
+  "short_name": "ZumZum",
+  "version": "4.5.1",
+  "description": "Dá nome a quem fala nas reuniões do Google Meet que o ZumZum grava.",
+  "homepage_url": "__AVEIA_ORIGIN__",
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_title": "ZumZum", "default_popup": "popup.html", "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" } },
+  "options_ui": { "page": "popup.html", "open_in_tab": false },
+  "permissions": ["storage"],
+  "optional_permissions": ["scripting"],
+  "host_permissions": ["https://meet.google.com/*", "__AVEIA_ORIGIN__/*"],
+  "optional_host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://meet.google.com/*"], "js": ["meet-page.js", "speaker-turns.js", "meet-chat.js", "meet-chat-feed.js", "meet-captions.js", "content.js"], "run_at": "document_idle" },
+    { "matches": ["__AVEIA_ORIGIN__/*"], "js": ["aveia-origin.js", "aveia-connect.js"], "run_at": "document_start" }
+  ]
+}

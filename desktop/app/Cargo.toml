@@ -1,0 +1,139 @@
+[package]
+name = "aveia-desktop"
+description = "ZumZum no computador: grava, transcreve pela ElevenLabs e manda o texto pra sua conta"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+default-run = "aveia-desktop"
+
+[dependencies]
+aveia-core = { path = "../core" }
+slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "unstable-winit-030"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "io-util"] }
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+open = "5"
+notify-rust = "4"
+rodio = { version = "0.22.2", default-features = false, features = ["playback"] }
+auto-launch = "0.6"
+interprocess = { version = "2", features = ["tokio"] }
+pulldown-cmark = { version = "0.13", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+url = "2"
+dirs = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
+minisign-verify = "0.3"
+base64 = "0.22"
+arboard = { version = "3", default-features = false, features = ["wayland-data-control"] }
+global-hotkey = "0.7"
+
+[target.'cfg(unix)'.dependencies]
+flate2 = "1"
+tar = "0.4"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = "0.3"
+x11rb = "0.13"
+evdev = "0.13"
+libc = "0.2"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+tray-icon = "0.26"
+
+[build-dependencies]
+slint-build = "1.18"
+winresource = "0.1"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+winreg = "0.55"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSAppleEventManager", "NSAppleEventDescriptor", "NSString", "NSArray", "NSData", "NSDictionary", "NSDistributedNotificationCenter", "NSNotification", "NSValue", "objc2-core-services"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSPasteboard", "NSPasteboardItem", "NSRunningApplication", "NSWorkspace"] }
+
+[dev-dependencies]
+aveia-e2e = { path = "../e2e" }
+
+[package.metadata.packager]
+product-name = "Aveia"
+identifier = "app.zumzum.desktop"
+description = "Caderno de reuniões do time: grava, transcreve e resume"
+long-description = "O ZumZum no computador grava o microfone e o som do sistema, transcreve com a sua chave da ElevenLabs e manda só o texto pra sua conta no ZumZum."
+publisher = "ZumZum contributors"
+authors = ["ZumZum contributors"]
+category = "Productivity"
+license-file = "../../LICENSE"
+before-packaging-command = "cargo build --release -p aveia-desktop"
+out-dir = "../target/release"
+icons = ["packaging/icons/32x32.png", "packaging/icons/128x128.png", "packaging/icons/128x128@2x.png", "packaging/icons/icon.png", "packaging/icons/icon.icns", "packaging/icons/icon.ico"]
+deep-link-protocols = [{ schemes = ["aveia"] }]
+binaries = [{ path = "aveia-desktop", main = true }]
+
+[package.metadata.packager.macos]
+minimum-system-version = "13.0"
+entitlements = "packaging/entitlements.plist"
+info-plist-path = "packaging/Info.plist"
+
+[package.metadata.packager.deb]
+package-name = "zumzum"
+depends = ["pulseaudio-utils | pipewire-bin", "libxkbcommon0", "libxkbcommon-x11-0", "libfontconfig1", "libgl1", "libasound2 | libasound2t64", "libdbus-1-3"]
+
+[package.metadata.packager.appimage]
+bins = []
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+installer-icon = "packaging/icons/icon.ico"
+languages = ["PortugueseBR", "English"]
+display-language-selector = false
+preinstall-section = '''
+!undef PRODUCTNAME
+!define PRODUCTNAME "ZumZum"
+Name "ZumZum"
+
+Section RenameOldShortcuts
+  CreateDirectory "$SMPROGRAMS\ZumZum"
+  ${If} ${FileExists} "$SMPROGRAMS\Aveia.lnk"
+    Delete "$SMPROGRAMS\ZumZum\ZumZum.lnk"
+    Rename "$SMPROGRAMS\Aveia.lnk" "$SMPROGRAMS\ZumZum\ZumZum.lnk"
+  ${EndIf}
+  ${If} ${FileExists} "$SMPROGRAMS\Aveia\Aveia.lnk"
+    Delete "$SMPROGRAMS\ZumZum\ZumZum.lnk"
+    Rename "$SMPROGRAMS\Aveia\Aveia.lnk" "$SMPROGRAMS\ZumZum\ZumZum.lnk"
+    RMDir "$SMPROGRAMS\Aveia"
+  ${EndIf}
+  ${If} ${FileExists} "$DESKTOP\Aveia.lnk"
+    Delete "$DESKTOP\ZumZum.lnk"
+    Rename "$DESKTOP\Aveia.lnk" "$DESKTOP\ZumZum.lnk"
+  ${EndIf}
+SectionEnd
+'''
+
+[package.metadata.generate-rpm]
+name = "zumzum"
+summary = "Caderno de reuniões do time: grava, transcreve e resume"
+assets = [
+  { source = "../target/release/aveia-desktop", dest = "/usr/bin/aveia-desktop", mode = "755" },
+  { source = "packaging/aveia.desktop", dest = "/usr/share/applications/Aveia.desktop", mode = "644" },
+  { source = "packaging/icons/32x32.png", dest = "/usr/share/icons/hicolor/32x32/apps/aveia-desktop.png", mode = "644" },
+  { source = "packaging/icons/128x128.png", dest = "/usr/share/icons/hicolor/128x128/apps/aveia-desktop.png", mode = "644" },
+  { source = "packaging/icons/icon.png", dest = "/usr/share/icons/hicolor/512x512/apps/aveia-desktop.png", mode = "644" },
+]
+
+[package.metadata.generate-rpm.obsoletes]
+aveia = "*"
+
+[package.metadata.generate-rpm.requires]
+"(pulseaudio-utils or pipewire-utils)" = "*"
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+fontconfig = "*"
+alsa-lib = "*"

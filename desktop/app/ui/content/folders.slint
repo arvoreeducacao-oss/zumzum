@@ -1,0 +1,518 @@
+import { Brand } from "../theme.slint";
+import { Icon, Glyph } from "../icons.slint";
+import { Btn, Kbd, LineInput } from "../widgets.slint";
+import { Check, Dialog, Notice } from "kit.slint";
+
+export struct FolderChoice {
+    id: string,
+    name: string,
+    count: int,
+    on: bool,
+}
+
+export global FolderPicker {
+    in property <[FolderChoice]> shown;
+    in property <bool> has-choices;
+    in property <bool> can-create;
+    in property <string> create-name;
+    in property <bool> busy;
+    in property <bool> loading;
+    in property <string> error;
+    in-out property <string> query;
+    callback opened(string, string);
+    callback filter(string);
+    callback toggle(string);
+    callback create();
+    callback accept();
+}
+
+export global FolderPage {
+    in property <string> id;
+    in property <string> name;
+    in property <int> count;
+    in property <bool> renaming;
+    in property <bool> deleting;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> draft;
+    callback rename();
+    callback ask-delete();
+    callback close-dialog();
+    callback save-name(string);
+    callback confirm-delete();
+}
+
+export global NewFolder {
+    in property <bool> open;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> draft;
+    callback start();
+    callback close();
+    callback save(string);
+}
+
+component FolderOption inherits Rectangle {
+    in property <FolderChoice> choice;
+    in property <bool> busy;
+    callback toggled();
+    height: 36px;
+    border-radius: 6px;
+    background: root.choice.on ? Brand.straw : touch.has-hover ? Brand.straw : transparent;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.choice.on;
+    accessible-label: root.choice.name;
+    accessible-action-default => { root.toggled(); }
+    touch := TouchArea {
+        enabled: !root.busy;
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+        VerticalLayout {
+            alignment: center;
+            Check {
+                checked: root.choice.on;
+                label: root.choice.name;
+                toggled => { root.toggled(); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: Glyph.folder;
+                size: 14px;
+                tint: Brand.ink-2;
+            }
+        }
+        Text {
+            text: root.choice.name;
+            horizontal-stretch: 1;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.choice.count;
+            font-size: 13px;
+            color: Brand.ink-3;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component FolderChoices inherits VerticalLayout {
+    padding: 8px;
+    spacing: 2px;
+    Rectangle {
+        height: 36px;
+        border-radius: Brand.radius;
+        border-width: 1px;
+        border-color: input.has-focus ? Brand.accent-text : Brand.oat;
+        background: Brand.paper;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    data: Glyph.search;
+                    size: 14px;
+                    tint: Brand.ink-3;
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                input := LineInput {
+                    width: 100%;
+                    height: 100%;
+                    text <=> FolderPicker.query;
+                    label: "Procurar ou criar pasta";
+                    font-size: 13px;
+                    init => { self.focus(); }
+                    edited => { FolderPicker.filter(self.text); }
+                    accepted => { FolderPicker.accept(); }
+                }
+                if FolderPicker.query == "": Text {
+                    width: 100%;
+                    height: 100%;
+                    text: "Procurar ou criar pasta";
+                    font-size: 13px;
+                    color: Brand.ink-3;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+    if FolderPicker.can-create: Rectangle {
+        height: 36px;
+        border-radius: 6px;
+        background: create-touch.has-hover ? Brand.straw : transparent;
+        opacity: FolderPicker.busy ? 0.5 : 1;
+        accessible-role: button;
+        accessible-label: "Criar " + FolderPicker.create-name;
+        accessible-action-default => { FolderPicker.create(); }
+        create-touch := TouchArea {
+            enabled: !FolderPicker.busy;
+            mouse-cursor: pointer;
+            clicked => { FolderPicker.create(); }
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 9px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    data: Glyph.plus;
+                    size: 14px;
+                    tint: Brand.ink-2;
+                }
+            }
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                Text {
+                    text: "Criar ";
+                    color: Brand.ink;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: FolderPicker.create-name;
+                    font-weight: 600;
+                    color: Brand.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Kbd { key: "Enter"; }
+            }
+        }
+    }
+    for choice in FolderPicker.shown: FolderOption {
+        choice: choice;
+        busy: FolderPicker.busy;
+        toggled => { FolderPicker.toggle(choice.id); }
+    }
+    if !FolderPicker.has-choices && !FolderPicker.can-create: HorizontalLayout {
+        padding: 8px;
+        Text {
+            text: "Digite um nome para criar sua primeira pasta.";
+            font-size: 13px;
+            color: Brand.ink-3;
+            wrap: word-wrap;
+        }
+    }
+    if FolderPicker.error != "": HorizontalLayout {
+        padding: 8px;
+        Text {
+            text: FolderPicker.error;
+            font-size: 13px;
+            color: Brand.rec;
+            wrap: word-wrap;
+        }
+    }
+    Rectangle {
+        height: 9px;
+        Rectangle {
+            y: 4px;
+            height: 1px;
+            background: Brand.straw;
+        }
+    }
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-bottom: 2px;
+        Text {
+            text: "Só você vê suas pastas.";
+            font-size: 12px;
+            color: Brand.ink-3;
+        }
+    }
+}
+
+export component FolderChip inherits Rectangle {
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> held;
+    callback opened();
+    property <bool> lit: touch.has-hover || pop.is-open;
+    height: 30px;
+    width: row.preferred-width + 20px;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: Brand.oat;
+    background: root.held || pop.is-open ? Brand.straw : touch.has-hover ? Brand.straw : transparent;
+    accessible-role: button;
+    accessible-label: root.held ? "Pastas: " + root.hint : "Guardar em pasta";
+    accessible-expandable: true;
+    accessible-expanded: pop.is-open;
+    accessible-action-default => {
+        root.opened();
+        pop.show();
+    }
+    row := HorizontalLayout {
+        x: 10px;
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: root.held ? Glyph.folder : Glyph.plus;
+                size: 14px;
+                tint: Brand.ink-2;
+            }
+        }
+        Text {
+            text: root.label;
+            max-width: 220px;
+            font-size: 13px;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.opened();
+            pop.show();
+        }
+    }
+    pop := PopupWindow {
+        x: 0;
+        y: root.height + 8px;
+        width: 300px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Brand.paper;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.oat;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: Brand.shadow;
+            FolderChoices { }
+        }
+    }
+}
+
+export component NameDialog inherits Dialog {
+    in property <string> submit-label;
+    in property <bool> busy;
+    in property <string> error;
+    in-out property <string> draft;
+    callback submit(string);
+    dialog-width: 440px;
+    VerticalLayout {
+        padding-top: 14px;
+        spacing: 6px;
+        Text {
+            text: "Nome";
+            font-size: 13px;
+            font-weight: 600;
+            color: Brand.ink;
+        }
+        Rectangle {
+            height: 38px;
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: name-input.has-focus ? Brand.accent-text : Brand.oat;
+            background: Brand.paper;
+            name-input := LineInput {
+                x: 12px;
+                width: parent.width - 24px;
+                height: parent.height;
+                text <=> root.draft;
+                label: "Nome";
+                init => {
+                    self.focus();
+                    self.select-all();
+                }
+                accepted => {
+                    if root.draft != "" && !root.busy {
+                        root.submit(root.draft);
+                    }
+                }
+            }
+        }
+    }
+    if root.error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            text: root.error;
+        }
+    }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            clicked => { root.close(); }
+        }
+        Btn {
+            label: root.submit-label;
+            kind: "primary";
+            enabled: !root.busy && root.draft != "";
+            clicked => { root.submit(root.draft); }
+        }
+    }
+}
+
+export component ConfirmDialog inherits Dialog {
+    in property <string> confirm-label;
+    in property <string> busy-label;
+    in property <bool> busy;
+    in property <string> error;
+    callback confirm();
+    dialog-width: 440px;
+    if root.error != "": VerticalLayout {
+        padding-top: 12px;
+        Notice {
+            tone: "red";
+            text: root.error;
+        }
+    }
+    HorizontalLayout {
+        padding-top: 18px;
+        spacing: 8px;
+        alignment: end;
+        Btn {
+            label: "Cancelar";
+            kind: "ghost";
+            clicked => { root.close(); }
+        }
+        Btn {
+            label: root.busy ? root.busy-label : root.confirm-label;
+            kind: "rec";
+            enabled: !root.busy;
+            clicked => { root.confirm(); }
+        }
+    }
+}
+
+export component FolderHead inherits VerticalLayout {
+    spacing: 0;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                border-radius: 12px;
+                background: Brand.straw;
+                Icon {
+                    data: Glyph.folder;
+                    size: 20px;
+                    tint: Brand.ink-2;
+                }
+            }
+        }
+        Text {
+            text: FolderPage.name;
+            horizontal-stretch: 1;
+            font-family: Brand.font-display;
+            font-size: 34px;
+            font-weight: 500;
+            color: Brand.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: 6px;
+                Btn {
+                    label: "Renomear";
+                    kind: "ghost";
+                    clicked => { FolderPage.rename(); }
+                }
+                Btn {
+                    label: "Excluir pasta";
+                    kind: "del";
+                    clicked => { FolderPage.ask-delete(); }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-top: 14px;
+        spacing: 6px;
+        alignment: start;
+        if FolderPage.count > 0: Text {
+            text: FolderPage.count == 1 ? "1 reunião" : FolderPage.count + " reuniões";
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        if FolderPage.count > 0: Text {
+            text: "·";
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                data: Glyph.lock;
+                size: 14px;
+                tint: Brand.ink-3;
+            }
+        }
+        Text {
+            text: "Só você vê";
+            color: Brand.ink-2;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component FolderDialogs inherits Rectangle {
+    if FolderPage.renaming: NameDialog {
+        width: root.width;
+        height: root.height;
+        title: "Renomear pasta";
+        description: "Só você vê suas pastas.";
+        submit-label: "Salvar";
+        busy: FolderPage.busy;
+        error: FolderPage.error;
+        draft <=> FolderPage.draft;
+        close => { FolderPage.close-dialog(); }
+        submit(name) => { FolderPage.save-name(name); }
+    }
+    if FolderPage.deleting: ConfirmDialog {
+        width: root.width;
+        height: root.height;
+        title: "Excluir esta pasta?";
+        description: "As reuniões continuam no Início, nos times e nas outras pastas. A pasta não vai para a lixeira e não dá para desfazer.";
+        confirm-label: "Excluir pasta";
+        busy-label: "Excluindo";
+        busy: FolderPage.busy;
+        error: FolderPage.error;
+        close => { FolderPage.close-dialog(); }
+        confirm => { FolderPage.confirm-delete(); }
+    }
+    if NewFolder.open: NameDialog {
+        width: root.width;
+        height: root.height;
+        title: "Nova pasta";
+        description: "Só você vê suas pastas.";
+        submit-label: "Criar pasta";
+        busy: NewFolder.busy;
+        error: NewFolder.error;
+        draft <=> NewFolder.draft;
+        close => { NewFolder.close(); }
+        submit(name) => { NewFolder.save(name); }
+    }
+}

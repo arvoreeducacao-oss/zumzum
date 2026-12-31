@@ -1,0 +1,195 @@
+import { Brand } from "theme.slint";
+import { Glyph, Icon } from "icons.slint";
+import { Btn, Chip, Field, IconBtn, DragStrip } from "widgets.slint";
+
+export component TopBar inherits Rectangle {
+    in property <string> status-label;
+    in property <string> status-tone;
+    in property <bool> status-dot;
+    in property <bool> can-record;
+    in property <bool> recording;
+    in property <bool> update-available;
+    in property <bool> update-busy;
+    in property <string> crumb;
+    in property <string> title;
+    in property <string> action-label;
+    callback action();
+    callback status-clicked();
+    callback new-recording();
+    callback open-recording();
+    callback install-update();
+    callback drag-window();
+    height: 56px;
+    DragStrip {
+        drag-window => { root.drag-window(); }
+    }
+    HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 28px;
+        spacing: 10px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0;
+            if root.crumb != "": Text {
+                text: root.crumb + " / ";
+                font-weight: 500;
+                color: Brand.ink-3;
+                vertical-alignment: center;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.title;
+                font-weight: 600;
+                color: Brand.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        if root.update-available && !root.recording: Btn {
+            y: (parent.height - self.height) / 2;
+            label: root.update-busy ? "Atualizando" : "Atualizar";
+            kind: "soft";
+            glyph: Glyph.download;
+            enabled: !root.update-busy;
+            clicked => { root.install-update(); }
+        }
+        if root.status-label != "": Rectangle {
+            width: chip.width;
+            chip := Chip {
+                y: (parent.height - self.height) / 2;
+                label: root.status-label;
+                tone: root.status-tone;
+                dot: root.status-dot;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.status-clicked(); }
+            }
+        }
+        if !root.recording && root.action-label != "": Btn {
+            y: (parent.height - self.height) / 2;
+            label: root.action-label;
+            kind: "primary";
+            glyph: Glyph.plus;
+            clicked => { root.action(); }
+        }
+        if !root.recording && root.action-label == "": Btn {
+            y: (parent.height - self.height) / 2;
+            label: "Nova gravação";
+            kind: "primary";
+            glyph: Glyph.mic;
+            enabled: root.can-record;
+            clicked => { root.new-recording(); }
+        }
+        if root.recording: Btn {
+            y: (parent.height - self.height) / 2;
+            label: "Ver gravação";
+            kind: "rec";
+            dot: true;
+            clicked => { root.open-recording(); }
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+}
+
+export component UpdatingNotice inherits Rectangle {
+    height: 38px;
+    background: Brand.accent-soft;
+    accessible-role: text;
+    accessible-label: title.text + ". " + detail.text;
+    HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 20px;
+        spacing: 10px;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            data: Glyph.download;
+            tint: Brand.accent-text;
+        }
+        title := Text {
+            text: "Atualizando o ZumZum";
+            color: Brand.ink;
+            font-size: 13px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+        detail := Text {
+            horizontal-stretch: 1;
+            text: "Ele fecha e abre de novo sozinho.";
+            color: Brand.ink-2;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+}
+
+export component UpdateNotice inherits Rectangle {
+    in property <string> message;
+    in property <bool> needs-password;
+    in property <bool> busy;
+    in-out property <string> password;
+    callback retry();
+    callback install-with-password(string);
+    callback dismiss();
+    height: row.preferred-height;
+    background: root.needs-password ? Brand.warn-soft : Brand.rec-soft;
+    row := HorizontalLayout {
+        padding-left: 28px;
+        padding-right: 20px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 10px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.needs-password ? root.message : "Não consegui atualizar: " + root.message;
+            color: root.needs-password ? Brand.warn : Brand.rec;
+            font-size: 13px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        if root.needs-password: Field {
+            width: 220px;
+            y: (parent.height - self.height) / 2;
+            password: true;
+            placeholder: "Senha de administrador";
+            text <=> root.password;
+            accepted => { root.install-with-password(root.password); }
+        }
+        if root.needs-password: Btn {
+            y: (parent.height - self.height) / 2;
+            label: "Instalar";
+            kind: "primary";
+            size: "sm";
+            enabled: root.password != "" && !root.busy;
+            clicked => { root.install-with-password(root.password); }
+        }
+        if !root.needs-password: Btn {
+            y: (parent.height - self.height) / 2;
+            label: root.busy ? "Atualizando" : "Tentar de novo";
+            size: "sm";
+            enabled: !root.busy;
+            clicked => { root.retry(); }
+        }
+        IconBtn {
+            y: (parent.height - self.height) / 2;
+            glyph: Glyph.close;
+            label: "Fechar aviso";
+            clicked => { root.dismiss(); }
+        }
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Brand.straw;
+    }
+}

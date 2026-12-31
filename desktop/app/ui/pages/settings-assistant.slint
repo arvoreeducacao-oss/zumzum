@@ -1,0 +1,496 @@
+import { Brand, Organization } from "../theme.slint";
+import { Glyph, Icon } from "../icons.slint";
+import { Btn, Field, Loading } from "../widgets.slint";
+import { Notice } from "../content/kit.slint";
+import { AssistantSettings } from "../content/assistant.slint";
+import { Code, Rule, Section } from "settings-parts.slint";
+
+component Badge inherits Rectangle {
+    in property <string> number;
+    in property <string> glyph;
+    in property <bool> on;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: root.on ? Brand.accent-soft : Brand.straw;
+    if root.glyph == "": Text {
+        text: root.number;
+        font-size: 12px;
+        font-weight: 600;
+        color: Brand.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.glyph != "": Icon {
+        data: root.glyph;
+        size: 14px;
+        tint: root.on ? Brand.accent-text : Brand.ink-2;
+    }
+}
+
+component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> glyph;
+    in property <bool> on;
+    in property <string> title;
+    in property <string> hint;
+    spacing: 14px;
+    Badge {
+        y: (parent.height - self.height) / 2;
+        number: root.number;
+        glyph: root.glyph;
+        on: root.on;
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        spacing: 3px;
+        Text {
+            text: root.title;
+            font-weight: 600;
+            color: Brand.ink;
+            wrap: word-wrap;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 13px;
+            color: Brand.ink-2;
+            wrap: word-wrap;
+        }
+        @children
+    }
+}
+
+component CopyBtn inherits Btn {
+    in property <string> key;
+    in property <bool> with-glyph;
+    label: AssistantSettings.copy-label(root.key);
+    size: "xs";
+    glyph: !root.with-glyph ? "" : AssistantSettings.copied == root.key && !AssistantSettings.copy-failed ? Glyph.check : Glyph.copy;
+    clicked => { AssistantSettings.copy(root.key); }
+}
+
+component Snippet inherits VerticalLayout {
+    in property <string> title;
+    in property <string> hint;
+    in property <string> text;
+    in property <string> key;
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Text {
+                text: root.title;
+                font-weight: 600;
+                color: Brand.ink;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.hint;
+                font-size: 13px;
+                color: Brand.ink-2;
+                wrap: word-wrap;
+            }
+        }
+        CopyBtn {
+            y: 0;
+            key: root.key;
+        }
+    }
+    Code {
+        text: root.text;
+    }
+}
+
+component BoxedSnippet inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    in property <string> text;
+    in property <string> key;
+    border-radius: Brand.radius;
+    border-width: 1px;
+    border-color: Brand.oat;
+    VerticalLayout {
+        padding: 14px;
+        Snippet {
+            title: root.title;
+            hint: root.hint;
+            text: root.text;
+            key: root.key;
+        }
+    }
+}
+
+component Heading3 inherits Text {
+    font-size: 15px;
+    font-weight: 600;
+    color: Brand.ink;
+    wrap: word-wrap;
+}
+
+component Hint inherits Text {
+    font-size: 13px;
+    color: Brand.ink-2;
+    wrap: word-wrap;
+}
+
+component Empty inherits VerticalLayout {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    spacing: 6px;
+    alignment: center;
+    HorizontalLayout {
+        alignment: center;
+        padding-bottom: 8px;
+        Rectangle {
+            width: 44px;
+            height: 44px;
+            border-radius: 22px;
+            background: Brand.straw;
+            Icon {
+                data: Glyph.spark;
+                tint: Brand.ink-2;
+                size: 18px;
+            }
+        }
+    }
+    Text {
+        text: "Nenhum assistente conectado";
+        font-family: Brand.font-display;
+        font-size: 22px;
+        font-weight: 500;
+        color: Brand.ink;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: center;
+        Text {
+            max-width: 400px;
+            text: "Conecte o Claude ou o Pólen pelos passos acima, ou gere um token para outro assistente.";
+            color: Brand.ink-2;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component AssistantPane inherits VerticalLayout {
+    spacing: 14px;
+    if !AssistantSettings.loaded && AssistantSettings.load-error == "": Loading { }
+    if AssistantSettings.load-error != "": Notice {
+        tone: "red";
+        title: "Não consegui ler os assistentes conectados";
+        text: AssistantSettings.load-error;
+        action: "Tentar de novo";
+        action-enabled: !AssistantSettings.loading;
+        act => { AssistantSettings.retry(); }
+    }
+    if AssistantSettings.loaded: Section {
+        title: "Claude Code e Claude Desktop neste computador";
+        hint: "O app do ZumZum responde ao Claude no mesmo computador. As reuniões abrem no app, com a sua chave, e nada passa pelo servidor.";
+        Step {
+            number: "1";
+            title: "Toque em Conectar um programa e dê um nome a ele";
+            hint: "Cada programa recebe uma chave própria. Você aprova cada um uma vez.";
+            HorizontalLayout {
+                padding-top: 6px;
+                spacing: 10px;
+                Field {
+                    horizontal-stretch: 1;
+                    placeholder: "Qual programa? Ex.: Claude Code";
+                    text <=> AssistantSettings.local-label;
+                    accepted => { AssistantSettings.create-local(); }
+                }
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: "Conectar um programa";
+                    kind: "primary";
+                    clicked => { AssistantSettings.create-local(); }
+                }
+            }
+        }
+        if AssistantSettings.local-error != "": Notice {
+            tone: "red";
+            title: AssistantSettings.local-error;
+        }
+        Rule { }
+        Step {
+            number: "2";
+            title: "Cole no Claude o comando que o app mostra";
+            hint: "O app precisa estar aberto quando o Claude perguntar.";
+        }
+        if AssistantSettings.local-fresh: Notice {
+            tone: "green";
+            title: "Programa conectado";
+            text: "Copie agora. Depois de fechar as configurações a chave não aparece de novo.";
+        }
+        if AssistantSettings.local-fresh: BoxedSnippet {
+            title: "Claude Code";
+            hint: "Rode uma vez no terminal deste computador.";
+            text: AssistantSettings.local-command;
+            key: "local-command";
+        }
+        if AssistantSettings.local-fresh: BoxedSnippet {
+            title: "Claude Desktop";
+            hint: "Junte ao arquivo claude_desktop_config.json e abra o Claude Desktop de novo.";
+            text: AssistantSettings.local-config;
+            key: "local-config";
+        }
+    }
+    if AssistantSettings.loaded: Section {
+        title: "Pólen";
+        hint: "O Pólen lê suas reuniões cifradas só enquanto o app do ZumZum está aberto no computador. Você aprova a conexão uma vez, no app.";
+        for ask in AssistantSettings.requests: Rectangle {
+            border-radius: Brand.radius;
+            border-width: 1px;
+            border-color: Brand.accent;
+            background: Brand.accent-soft;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 10px;
+                Heading3 {
+                    text: ask.title;
+                }
+                Hint {
+                    text: "Confira se o navegador mostra o mesmo código. Se não pediu agora, recuse.";
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        text: ask.code;
+                        font-family: Brand.font-display;
+                        font-size: 28px;
+                        font-weight: 600;
+                        color: Brand.ink;
+                        vertical-alignment: center;
+                        accessible-role: text;
+                        accessible-label: "Código " + ask.code;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    Btn {
+                        y: (parent.height - self.height) / 2;
+                        label: "Recusar";
+                        enabled: AssistantSettings.answering == "";
+                        clicked => { AssistantSettings.deny(ask.id); }
+                    }
+                    Btn {
+                        y: (parent.height - self.height) / 2;
+                        label: AssistantSettings.answering == ask.id ? "Aprovando" : "Aprovar";
+                        kind: "primary";
+                        enabled: AssistantSettings.answering == "";
+                        clicked => { AssistantSettings.approve(ask.id); }
+                    }
+                }
+            }
+        }
+        if AssistantSettings.request-error != "": Notice {
+            tone: "red";
+            title: AssistantSettings.request-error;
+        }
+        Step {
+            number: "1";
+            title: "No Pólen, adicione um conector com o endereço do ZumZum";
+            HorizontalLayout {
+                padding-top: 6px;
+                spacing: 8px;
+                Code {
+                    horizontal-stretch: 1;
+                    text: AssistantSettings.endpoint;
+                }
+                CopyBtn {
+                    y: (parent.height - self.height) / 2;
+                    key: "endpoint";
+                    with-glyph: true;
+                }
+            }
+        }
+        Rule { }
+        Step {
+            number: "2";
+            title: "Entre com a sua conta";
+            hint: "O ZumZum pede a aprovação no app do computador. Deixe o app aberto.";
+        }
+        Rule { }
+        Step {
+            number: "3";
+            title: "No app, confira o código e toque em Aprovar";
+            hint: "O código no app é o mesmo que aparece no navegador.";
+        }
+    }
+    if AssistantSettings.loaded: Section {
+        title: "Quem vê o quê";
+        Step {
+            glyph: Glyph.laptop;
+            title: "Neste computador";
+            hint: "O app abre as reuniões e responde ao Claude. Nada passa pelo servidor.";
+        }
+        Rule { }
+        Step {
+            glyph: Glyph.lock;
+            title: "No Pólen";
+            hint: "A cada pergunta, o app abre só o que ela pede, e o servidor repassa a resposta sem guardar. O Pólen não guarda nada que abra as suas reuniões. Com o app fechado, ele não lê as cifradas. Na dúvida, revogue em Conectados.";
+        }
+        Hint {
+            text: "O Claude na web, no Cowork e no celular não está disponível, porque o ZumZum vai funcionar só na rede interna da " + Organization.name + ".";
+        }
+    }
+    if AssistantSettings.loaded: Section {
+        title: "Conectados";
+        hint: "Desligar corta o acesso na hora.";
+        if AssistantSettings.error != "": Notice {
+            tone: "red";
+            title: AssistantSettings.error;
+        }
+        if !AssistantSettings.has-rows && !AssistantSettings.has-local-rows: Empty { }
+        for row[index] in AssistantSettings.local-rows: VerticalLayout {
+            spacing: 14px;
+            if index > 0: Rule { }
+            HorizontalLayout {
+                spacing: 12px;
+                Step {
+                    horizontal-stretch: 1;
+                    glyph: Glyph.laptop;
+                    on: true;
+                    title: row.name;
+                    hint: row.detail;
+                }
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: "Revogar";
+                    kind: "del";
+                    size: "xs";
+                    clicked => { AssistantSettings.remove-local(row.id); }
+                }
+            }
+        }
+        for row[index] in AssistantSettings.rows: VerticalLayout {
+            spacing: 14px;
+            if index > 0 || AssistantSettings.has-local-rows: Rule { }
+            HorizontalLayout {
+                spacing: 12px;
+                Step {
+                    horizontal-stretch: 1;
+                    glyph: row.end-to-end ? Glyph.lock : row.by-login ? Glyph.check : Glyph.key;
+                    on: row.by-login;
+                    title: row.name;
+                    hint: row.detail;
+                }
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: row.by-login && !row.end-to-end ? "Desligar" : "Revogar";
+                    kind: "del";
+                    size: "xs";
+                    clicked => { AssistantSettings.remove(row.id); }
+                }
+            }
+        }
+    }
+    if AssistantSettings.loaded: Section {
+        Rectangle {
+            height: more-head.preferred-height;
+            accessible-role: button;
+            accessible-label: "Outro assistente, com token";
+            accessible-expandable: true;
+            accessible-expanded: AssistantSettings.more-open;
+            accessible-action-default => { AssistantSettings.more-open = !AssistantSettings.more-open; }
+            more-head := HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 3px;
+                    Text {
+                        text: "Outro assistente, com token";
+                        font-weight: 600;
+                        color: Brand.ink;
+                        wrap: word-wrap;
+                    }
+                    Hint {
+                        text: "Para assistente que não entra pelo login. O token aparece uma vez só e não abre as reuniões cifradas.";
+                    }
+                }
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    data: AssistantSettings.more-open ? Glyph.chevron-down : Glyph.chevron-right;
+                    tint: Brand.ink-3;
+                }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { AssistantSettings.more-open = !AssistantSettings.more-open; }
+            }
+        }
+        if AssistantSettings.more-open: VerticalLayout {
+            spacing: 12px;
+            Rule { }
+            VerticalLayout {
+                padding-top: 4px;
+                spacing: 6px;
+                Heading3 {
+                    text: "1. Gere um token";
+                }
+                Hint {
+                    text: "O token é a chave do assistente para ler o ZumZum no seu nome. Não cole em repositório nem em conversa.";
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Field {
+                    horizontal-stretch: 1;
+                    placeholder: "Onde vai usar? Ex.: Codex no notebook";
+                    text <=> AssistantSettings.label;
+                    accepted => { AssistantSettings.create(); }
+                }
+                Btn {
+                    y: (parent.height - self.height) / 2;
+                    label: AssistantSettings.creating ? "Gerando" : "Gerar um token";
+                    kind: "primary";
+                    enabled: !AssistantSettings.creating;
+                    clicked => { AssistantSettings.create(); }
+                }
+            }
+            if AssistantSettings.fresh-token != "": Notice {
+                tone: "green";
+                title: "Token gerado";
+                text: "Copie agora. Depois de fechar as configurações ele não aparece de novo.";
+            }
+            if AssistantSettings.fresh-token != "": HorizontalLayout {
+                spacing: 8px;
+                Code {
+                    horizontal-stretch: 1;
+                    text: AssistantSettings.fresh-token;
+                }
+                CopyBtn {
+                    y: (parent.height - self.height) / 2;
+                    key: "token";
+                }
+            }
+            VerticalLayout {
+                padding-top: 10px;
+                spacing: 6px;
+                Heading3 {
+                    text: "2. Aponte o assistente para o ZumZum";
+                }
+                Hint {
+                    text: "O endereço é " + AssistantSettings.endpoint + " e a chave vai no cabeçalho Authorization." + (AssistantSettings.fresh-token != "" ? " Os trechos abaixo já estão com o seu token." : " Gere o token e os trechos abaixo saem prontos.");
+                }
+            }
+            BoxedSnippet {
+                title: "Claude Code, com token";
+                hint: "Para quem prefere não entrar pelo login.";
+                text: AssistantSettings.token-command;
+                key: "token-command";
+            }
+            BoxedSnippet {
+                title: "Arquivo .mcp.json";
+                hint: "Para qualquer cliente que leia esse formato.";
+                text: AssistantSettings.config;
+                key: "config";
+            }
+        }
+    }
+}
