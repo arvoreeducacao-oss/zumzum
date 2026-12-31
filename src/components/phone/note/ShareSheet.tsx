@@ -128,7 +128,7 @@ function PeoplePane({ chosen, keyStates, disabled, onChange }: PeoplePaneProps) 
                       {key.text}
                     </small>
                   ) : person.name ? (
-                    <small>{person.email}</small>
+                    <small className="ph-mail">{person.email}</small>
                   ) : null}
                 </span>
                 {person.canRemove === false ? null : (
