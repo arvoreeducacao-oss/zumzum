@@ -3,8 +3,8 @@
   const TOKEN_MAX = 4096;
 
   function readHandoff(event, page, originOf) {
-    const origin = originOf(page.location.origin);
-    if (!origin || !event || event.source !== page || event.origin !== origin) return null;
+    const { origin } = page.location;
+    if (!event || event.source !== page || event.origin !== origin) return null;
     const data = event.data;
     if (!data || typeof data !== "object" || data.type !== "aveia-extension-token") return null;
     const token = typeof data.token === "string" ? data.token.trim() : "";
@@ -13,12 +13,15 @@
     return { baseUrl: origin, token, email: typeof data.email === "string" ? data.email.trim().slice(0, 200) : "" };
   }
 
-  function listen({ page, storage, originOf, now = Date.now }) {
-    const origin = originOf(page.location.origin);
-    if (!origin) return null;
+  async function listen({ page, storage, origins, now = Date.now }) {
+    const { origin } = page.location;
+    const isChosen = async () => {
+      try { return origins.accountIn(await storage.get(origins.KEYS)).baseUrl === origin; } catch { return false; }
+    };
+    if (!(await isChosen())) return null;
     const heard = async (event) => {
-      const handed = readHandoff(event, page, originOf);
-      if (!handed) return false;
+      const handed = readHandoff(event, page, origins.originOf);
+      if (!handed || !(await isChosen())) return false;
       try { await storage.set({ aveia: { ...handed, connectedAt: now() } }); } catch { return false; }
       page.postMessage({ type: "aveia-extension-connected" }, origin);
       return true;
@@ -36,5 +39,5 @@
   root.AveiaConnect = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const ext = root.browser || root.chrome;
-  if (ext && ext.storage && root.AveiaOrigin && typeof root.addEventListener === "function") listen({ page: root.window || root, storage: ext.storage.local, originOf: root.AveiaOrigin.originOf });
+  if (ext && ext.storage && root.AveiaOrigin && typeof root.addEventListener === "function") listen({ page: root.window || root, storage: ext.storage.local, origins: root.AveiaOrigin });
 })(typeof globalThis !== "undefined" ? globalThis : this);

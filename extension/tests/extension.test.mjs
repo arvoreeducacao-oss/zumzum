@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ADDON_ID_MARK, AVEIA_MARK, EXTENSION_FILES as CAPTION_FILES, SOURCE, addonIdOf, aveiaOriginOf, isAddonId, pack, pointAtAveia } from "../pack.mjs";
+import { ADDON_ID_MARK, AVEIA_MARK, EXTENSION_FILES as CAPTION_FILES, SOURCE, addonIdOf, aveiaOriginOf, isAddonId, pack, packForStore, pointAtAveia } from "../pack.mjs";
 
 const EXT = SOURCE;
 const load = createRequire(import.meta.url);
@@ -16,14 +16,15 @@ const meetCaptions = load(join(EXT, "meet-captions.js"));
 const AVEIA = "https://aveia.example";
 const unbuilt = load(join(EXT, "aveia-origin.js"));
 const origins = unbuilt.at(AVEIA);
-const { originOf } = origins;
+const { originOf, patternOf } = origins;
 const { listen, readHandoff } = load(join(EXT, "aveia-connect.js"));
+const { createServers } = load(join(EXT, "servers.js"));
 
 const TOKEN = "dev_token_0123456789abcdef";
 
 function shelf(first = {}) {
   const held = { ...first };
-  return { held, get: async (key) => (key in held ? { [key]: held[key] } : {}), set: async (items) => { Object.assign(held, JSON.parse(JSON.stringify(items))); } };
+  return { held, get: async (keys) => Object.fromEntries([keys].flat().filter((key) => key in held).map((key) => [key, held[key]])), set: async (items) => { Object.assign(held, JSON.parse(JSON.stringify(items))); } };
 }
 
 function fakeAveia({ email = "lia.moreira@aveia.example" } = {}) {
@@ -42,12 +43,12 @@ function fakeAveia({ email = "lia.moreira@aveia.example" } = {}) {
   return net;
 }
 
-function bench({ connected = true, places = origins, kept = {}, slept = {} } = {}) {
+function bench({ connected = true, places = origins, kept = {}, slept = {}, canReach } = {}) {
   const clock = { at: 5000 };
   const storage = shelf({ ...(connected ? { aveia: { baseUrl: AVEIA, token: TOKEN, email: "lia.moreira@aveia.example" } } : {}), ...kept });
   const memory = shelf(slept);
   const net = fakeAveia();
-  const wake = () => createRouter({ origins: places, fetch: net.fetch, storage, memory, now: () => clock.at, defer: () => 0, undefer: () => {} });
+  const wake = () => createRouter({ origins: places, canReach, fetch: net.fetch, storage, memory, now: () => clock.at, defer: () => 0, undefer: () => {} });
   const router = wake();
   const turn = (n, speaker = "Caio Tavares") => ({ key: `abcd-${n}`, speaker, from: clock.at - 3000, to: clock.at });
   const beat = (turns = [], more = {}) => router.speakers({ room: "abc-defg-hij", inCall: true, turns, ...more });
@@ -261,7 +262,7 @@ test("only the caption reader touches the call, and only to turn captions on hid
   assert.doesNotMatch(captionReader, /\.style\b|setProperty|classList|attachShadow|insertAdjacent|innerHTML|getUserMedia|tabCapture|captureStream|fetch\(|storage\./, "the caption reader only adds one style and presses the captions button");
   assert.equal((captionReader.match(/\.click\(\)/g) || []).length, 2, "it presses only the turn on and turn off buttons");
   assert.doesNotMatch(content, /token|storage\./, "the call's page side knows nothing about the token");
-  for (const file of ["background.js", "destinations.js", "aveia-connect.js", "content.js", "meet-page.js", "meet-captions.js", "speaker-turns.js", "meet-chat-feed.js", "popup.js", "popup.html", "manifest.chrome.json", "manifest.firefox.json"]) {
+  for (const file of ["background.js", "servers.js", "options.js", "options.html", "texts.js", "destinations.js", "aveia-connect.js", "content.js", "meet-page.js", "meet-captions.js", "speaker-turns.js", "meet-chat-feed.js", "popup.js", "popup.html", "manifest.chrome.json", "manifest.firefox.json"]) {
     const text = readFileSync(join(EXT, file), "utf8");
     assert.doesNotMatch(text, /console\./, `${file} writes nothing to the log`);
     assert.doesNotMatch(text, /nativeMessaging|connectNative/, `${file} speaks to nothing on the computer`);
@@ -271,62 +272,186 @@ test("only the caption reader touches the call, and only to turn captions on hid
 test("the two manifests ask for the least they need and name files that are there", () => {
   const chrome = JSON.parse(readFileSync(join(EXT, "manifest.chrome.json"), "utf8"));
   const firefox = JSON.parse(readFileSync(join(EXT, "manifest.firefox.json"), "utf8"));
+  const optional = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"];
   for (const manifest of [chrome, firefox]) {
-    assert.equal(manifest.name, "ZumZum");
-    assert.equal(manifest.version, "4.5.1");
-    assert.equal(manifest.description, "Dá nome a quem fala nas reuniões do Google Meet que o ZumZum grava.");
+    assert.equal(manifest.name, "__MSG_name__");
+    assert.equal(manifest.version, "4.6.0");
+    assert.equal(manifest.description, "__MSG_description__");
+    assert.equal(manifest.default_locale, "en");
     assert.equal(JSON.stringify(manifest).includes("nativeMessaging"), false);
     assert.equal(manifest.permissions.includes("tabs"), false);
     assert.deepEqual(Object.keys(manifest.icons), ["16", "32", "48", "128"]);
-    const named = [...Object.values(manifest.icons), ...manifest.content_scripts.flatMap((one) => one.js), ...(manifest.background.scripts || [manifest.background.service_worker]), (manifest.action || manifest.browser_action).default_popup];
+    const named = [...Object.values(manifest.icons), ...manifest.content_scripts.flatMap((one) => one.js), ...(manifest.background.scripts || [manifest.background.service_worker]), (manifest.action || manifest.browser_action).default_popup, manifest.options_ui.page];
     for (const file of named) assert.ok(existsSync(join(EXT, file)), file);
     for (const file of named.filter((name) => name.endsWith(".js"))) assert.ok(CAPTION_FILES.includes(file), `${file} goes in the package`);
-    assert.equal(manifest.homepage_url, AVEIA_MARK);
-    assert.deepEqual(manifest.content_scripts.map((one) => one.matches), [["https://meet.google.com/*"], [`${AVEIA_MARK}/*`]]);
+    assert.deepEqual(manifest.content_scripts.map((one) => one.matches), [["https://meet.google.com/*"]]);
     assert.deepEqual(manifest.content_scripts[0].js, ["meet-page.js", "speaker-turns.js", "meet-chat.js", "meet-chat-feed.js", "meet-captions.js", "content.js"]);
   }
-  assert.deepEqual(chrome.permissions, ["storage"]);
+  assert.deepEqual(chrome.permissions, ["storage", "scripting"]);
   assert.equal("key" in chrome, false);
   assert.deepEqual(chrome.host_permissions, ["https://meet.google.com/*", `${AVEIA_MARK}/*`]);
-  assert.deepEqual(chrome.optional_host_permissions, ["http://localhost/*", "http://127.0.0.1/*"]);
-  assert.deepEqual(firefox.permissions, ["storage", "https://meet.google.com/*", `${AVEIA_MARK}/*`]);
-  assert.deepEqual(firefox.background.scripts, ["aveia-origin.js", "destinations.js", "background.js"]);
+  assert.deepEqual(chrome.optional_host_permissions, optional);
+  assert.deepEqual(firefox.permissions, ["storage", "scripting", "https://meet.google.com/*", `${AVEIA_MARK}/*`]);
+  assert.deepEqual(firefox.optional_permissions, optional);
+  assert.deepEqual(firefox.background.scripts, ["aveia-origin.js", "destinations.js", "servers.js", "background.js"]);
   assert.equal(firefox.browser_specific_settings.gecko.id, ADDON_ID_MARK);
   assert.equal(firefox.browser_specific_settings.gecko.update_url, `${AVEIA_MARK}/extensao/firefox-updates.json`);
-  assert.match(readFileSync(join(EXT, "background.js"), "utf8"), /importScripts\("aveia-origin\.js", "destinations\.js"\)/);
+  assert.match(readFileSync(join(EXT, "background.js"), "utf8"), /importScripts\("aveia-origin\.js", "destinations\.js", "servers\.js"\)/);
 });
 
-test("an extension with no aveia address speaks to no one", async () => {
+test("both languages say the same things, and every text on screen exists in both", () => {
+  const texts = (locale) => JSON.parse(readFileSync(join(EXT, "_locales", locale, "messages.json"), "utf8"));
+  const [en, pt] = [texts("en"), texts("pt_BR")];
+  assert.deepEqual(Object.keys(en), Object.keys(pt));
+  for (const name of Object.keys(en)) assert.deepEqual(en[name].placeholders, pt[name].placeholders, name);
+  for (const said of [en, pt]) assert.ok(said.description.message.length <= 132, "the store cuts a longer summary");
+  const screens = ["popup.html", "options.html", "popup.js", "options.js", "texts.js"].map((file) => readFileSync(join(EXT, file), "utf8")).join("\n");
+  const used = [...screens.matchAll(/data-(?:text|placeholder)="([a-z_]+)"|\bsay\("([a-z_]+)"|"(server_[a-z_]+)"/g)].map(([, a, b, c]) => a || b || c);
+  assert.ok(used.length > 20);
+  for (const name of used) assert.ok(name in en, name);
+});
+
+test("an extension with no server speaks to no one", async () => {
   const b = bench({ connected: false, places: unbuilt });
   const idle = await b.router.look({ refresh: true });
   assert.equal(idle.aveia.configured, false);
   assert.equal(idle.aveia.connectUrl, "");
   await b.beat([b.turn(1)]);
   assert.equal(b.net.calls.length, 0);
-  const stale = bench({ connected: true, places: unbuilt });
-  await stale.beat([stale.turn(1)]);
-  assert.equal(stale.net.calls.length, 0, "an account stored for an address this build does not know is not used");
-  const local = bench({ connected: false, places: unbuilt });
-  await local.storage.set({ aveia: { baseUrl: "http://localhost:3000", token: TOKEN } });
-  const dev = await local.router.accountChanged();
-  assert.equal(dev.aveia.connectUrl, "http://localhost:3000/conectar-extensao");
-  assert.ok(local.net.calls.every((call) => call.url.startsWith("http://localhost:3000/")));
-  const popup = readFileSync(join(EXT, "popup.js"), "utf8");
-  assert.match(popup, /aveia\.configured === false \? SAY\.aveiaOff/);
-  assert.match(popup, /howSay: "Grave a reunião pelo app do ZumZum no computador ou pela Nova gravação do site\./);
 });
 
-test("aveia is only ever spoken to at its own address or a local one", async () => {
-  assert.equal(originOf("https://aveia.example/conectar-extensao"), "https://aveia.example");
-  assert.equal(originOf("http://localhost:3000/x"), "http://localhost:3000");
-  assert.equal(originOf("http://127.0.0.1:8080"), "http://127.0.0.1:8080");
-  for (const bad of ["https://aveia.example.evil.com", "http://aveia.example", "https://localhost:3000", "https://evil.com", "http://user:pw@localhost:3000", "javascript:alert(1)", "", null]) assert.equal(originOf(bad), "", String(bad));
-  const b = bench();
-  await b.storage.set({ aveia: { baseUrl: "https://evil.example", token: TOKEN } });
-  await b.router.accountChanged();
+test("who was connected before the server could be chosen stays connected to the same address", async () => {
+  const b = bench({ connected: true, places: unbuilt });
+  const before = await b.router.look({ refresh: true });
+  assert.equal(before.aveia.available, true);
+  assert.equal(before.aveia.baseUrl, AVEIA);
   await b.beat([b.turn(1)]);
-  assert.ok(b.net.calls.length > 0);
-  assert.ok(b.net.calls.every((call) => call.url.startsWith("https://aveia.example/")), "a strange address stored falls back to the real one");
+  assert.equal(b.net.posts()[0].auth, `Bearer ${TOKEN}`);
+  assert.ok(b.net.calls.every((call) => call.url.startsWith(`${AVEIA}/`)));
+});
+
+test("a token goes only to the server that gave it, and only while the browser allows that server", async () => {
+  const moved = bench({ kept: { server: "https://other.example" } });
+  const there = await moved.router.look({ refresh: true });
+  assert.equal(there.aveia.baseUrl, "https://other.example");
+  assert.equal(there.aveia.available, false);
+  await moved.beat([moved.turn(1)]);
+  assert.equal(moved.net.calls.length, 0, "the token of one server is never sent to another");
+
+  let allowed = false;
+  const blocked = bench({ canReach: async (origin) => allowed && origin === AVEIA });
+  const said = await blocked.router.look({ refresh: true });
+  assert.equal(said.aveia.access, false);
+  assert.equal(said.aveia.configured, true);
+  await blocked.beat([blocked.turn(1)]);
+  assert.equal(blocked.net.calls.length, 0, "without the permission nothing is sent");
+  allowed = true;
+  assert.equal((await blocked.router.accountChanged()).aveia.available, true, "allowing it again needs no new login");
+});
+
+test("an address is https, or http on this computer, and nothing else", () => {
+  const good = { "https://aveia.example/conectar-extensao": "https://aveia.example", "aveia.example": "https://aveia.example", " AVEIA.example/x?y ": "https://aveia.example", "https://aveia.example:8443/": "https://aveia.example:8443", "http://localhost:3000/x": "http://localhost:3000", "localhost:3000": "http://localhost:3000", "http://127.0.0.1:8080": "http://127.0.0.1:8080" };
+  for (const [typed, origin] of Object.entries(good)) assert.equal(originOf(typed), origin, typed);
+  for (const bad of ["http://aveia.example", "http://localhost.evil.example", "https://*", "https://*.example", "https://user:pw@aveia.example", "http://user@localhost:3000", "javascript:alert(1)", "file:///etc/hosts", "chrome://extensions", "https://", "two words", "", null, 7]) assert.equal(originOf(bad), "", String(bad));
+  assert.equal(patternOf("https://aveia.example"), "https://aveia.example/*");
+  assert.equal(patternOf("http://localhost:3000"), "http://localhost/*");
+});
+
+function fakeBrowser({ granted = [], kept = {}, answer = () => ({ status: 401, json: async () => ({ error: "unauthenticated" }) }) } = {}) {
+  const storage = shelf(kept);
+  const hosts = new Set(["https://meet.google.com/*", ...granted]);
+  const seen = { asked: [], scripts: [], hosts, storage };
+  const ext = {
+    permissions: {
+      contains: async ({ origins: wanted }) => wanted.every((one) => hosts.has(one)),
+      remove: async ({ origins: gone }) => gone.every((one) => hosts.delete(one)),
+      getAll: async () => ({ origins: [...hosts] }),
+    },
+    scripting: {
+      getRegisteredContentScripts: async () => seen.scripts,
+      unregisterContentScripts: async () => { seen.scripts = []; },
+      registerContentScripts: async (added) => { if (seen.scripts.length) throw new Error("Duplicate script ID"); seen.scripts = added; },
+    },
+  };
+  const fetch = async (url, init) => { seen.asked.push({ url, init }); return answer(url); };
+  return Object.assign(seen, { servers: createServers({ ext, storage, fetch, origins: unbuilt }) });
+}
+
+test("a server is used only after the browser allows it and it answers as ZumZum", async () => {
+  const b = fakeBrowser();
+  assert.deepEqual(await b.servers.use("http://zumzum.example"), { ok: false, error: "invalid" });
+  assert.deepEqual(await b.servers.use("https://zumzum.example"), { ok: false, error: "no-access" });
+  assert.equal(b.asked.length, 0, "nothing is sent before the permission");
+  b.hosts.add("https://zumzum.example/*");
+  assert.deepEqual(await b.servers.use("https://zumzum.example/any/page"), { ok: true, origin: "https://zumzum.example" });
+  assert.equal(b.asked.length, 1);
+  assert.equal(b.asked[0].url, "https://zumzum.example/api/ext/me");
+  assert.equal(b.asked[0].init.credentials, "omit");
+  assert.equal(b.asked[0].init.redirect, "manual");
+  assert.equal(b.asked[0].init.headers, undefined, "no token goes in the first question");
+  assert.equal(b.storage.held.server, "https://zumzum.example");
+  assert.deepEqual(b.scripts.map(({ matches, js }) => ({ matches, js })), [{ matches: ["https://zumzum.example/*"], js: ["aveia-origin.js", "aveia-connect.js"] }]);
+});
+
+test("an address that is not ZumZum changes nothing and gives its permission back", async () => {
+  const answers = {
+    "https://login.example": { status: 0 },
+    "https://shop.example": { status: 200, json: async () => ({ error: "unauthenticated" }) },
+    "https://api.example": { status: 401, json: async () => ({ message: "no" }) },
+    "https://page.example": { status: 401, json: async () => { throw new SyntaxError("not json"); } },
+    "https://null.example": { status: 401, json: async () => null },
+  };
+  for (const [origin, answer] of Object.entries(answers)) {
+    const b = fakeBrowser({ granted: [`${origin}/*`, "https://aveia.example/*"], kept: { aveia: { baseUrl: AVEIA, token: TOKEN } }, answer: () => answer });
+    assert.deepEqual(await b.servers.use(origin), { ok: false, error: "stranger" }, origin);
+    assert.deepEqual(b.storage.held, { aveia: { baseUrl: AVEIA, token: TOKEN } }, "the server in use and its login stay");
+    assert.deepEqual([...b.hosts], ["https://meet.google.com/*", "https://aveia.example/*"]);
+  }
+  const away = fakeBrowser({ granted: ["https://away.example/*"], answer: () => { throw new TypeError("Failed to fetch"); } });
+  assert.deepEqual(await away.servers.use("https://away.example"), { ok: false, error: "offline" });
+  assert.deepEqual(away.storage.held, {});
+});
+
+test("changing the server drops the old login, permission and page script, and the same server keeps them", async () => {
+  const b = fakeBrowser({ granted: ["https://aveia.example/*", "https://zumzum.example/*"], kept: { aveia: { baseUrl: AVEIA, token: TOKEN } } });
+  await b.servers.watch();
+  assert.deepEqual(b.scripts[0].matches, ["https://aveia.example/*"]);
+  assert.equal((await b.servers.use(AVEIA)).ok, true);
+  assert.equal(b.storage.held.aveia.token, TOKEN);
+  assert.equal((await b.servers.use("https://zumzum.example")).ok, true);
+  assert.deepEqual(b.storage.held.aveia, { baseUrl: "https://zumzum.example", token: "", email: "", name: "" });
+  assert.deepEqual([...b.hosts], ["https://meet.google.com/*", "https://zumzum.example/*"]);
+  assert.deepEqual(b.scripts[0].matches, ["https://zumzum.example/*"]);
+  b.hosts.delete("https://zumzum.example/*");
+  await Promise.all([b.servers.watch(), b.servers.watch()]);
+  assert.deepEqual(b.scripts, [], "a permission taken back takes the page script with it");
+});
+
+test("an install that never signed in keeps the address it was built for, read from the permission it had", async () => {
+  const before = fakeBrowser({ granted: ["https://aveia.example/*"] });
+  await before.servers.adoptGranted();
+  assert.equal(before.storage.held.server, AVEIA);
+  for (const granted of [[], ["https://*/*"], ["http://localhost/*"], ["https://a.example/*", "https://b.example/*"]]) {
+    const b = fakeBrowser({ granted });
+    await b.servers.adoptGranted();
+    assert.deepEqual(b.storage.held, {}, granted.join());
+  }
+  const chosen = fakeBrowser({ granted: ["https://aveia.example/*"], kept: { server: "https://zumzum.example" } });
+  await chosen.servers.adoptGranted();
+  assert.equal(chosen.storage.held.server, "https://zumzum.example");
+});
+
+test("only the extension's own pages can change the server or sign out", () => {
+  const background = readFileSync(join(EXT, "background.js"), "utf8");
+  const own = /const OWN_PAGE_ACTS = \{([\s\S]*?)\n\};/.exec(background)[1];
+  assert.deepEqual([...own.matchAll(/^ {2}"([a-z-]+)":/gm)].map(([, name]) => name), ["aveia-sign-out", "aveia-use-server"]);
+  assert.match(background, /String\(sender\.url \|\| ""\)\.startsWith\(OWN_PAGES\)/);
+});
+
+test("names leave the call's page only while the account records", () => {
+  const content = readFileSync(join(EXT, "content.js"), "utf8");
+  assert.match(content, /const sent = recording \? turns\.pending\(\)\.slice\(-BATCH\) : \[\];/);
+  assert.match(content, /if \(said && !said\.unknown\) recording = said\.recording === true;/);
 });
 
 function fakePage(origin) {
@@ -336,12 +461,13 @@ function fakePage(origin) {
   return page;
 }
 
-test("the page hears that the extension is here even when its own script runs after the first announce", () => {
+test("the page hears that the extension is here even when its own script runs after the first announce", async () => {
   const ready = [{ type: "aveia-extension-ready" }, "https://aveia.example"];
+  const storage = shelf({ server: AVEIA });
   const page = fakePage("https://aveia.example");
   const later = [];
   page.document = { readyState: "loading", addEventListener: (kind, fn) => later.push([kind, fn]) };
-  listen({ page, storage: shelf(), originOf });
+  await listen({ page, storage, origins: unbuilt });
   assert.deepEqual(page.posted, [ready], "once right away, for a page that is already listening");
   assert.deepEqual(later.map(([kind]) => kind), ["DOMContentLoaded"]);
   later[0][1]();
@@ -352,20 +478,20 @@ test("the page hears that the extension is here even when its own script runs af
 
   const parsed = fakePage("https://aveia.example");
   parsed.document = { readyState: "interactive", addEventListener: () => assert.fail("the document was already parsed") };
-  listen({ page: parsed, storage: shelf(), originOf });
+  await listen({ page: parsed, storage, origins: unbuilt });
   assert.deepEqual(parsed.heard.map(([kind]) => kind), ["message", "load"]);
 
   const done = fakePage("https://aveia.example");
   done.document = { readyState: "complete", addEventListener: () => assert.fail("the document was already loaded") };
-  listen({ page: done, storage: shelf(), originOf });
+  await listen({ page: done, storage, origins: unbuilt });
   assert.deepEqual(done.heard.map(([kind]) => kind), ["message"]);
   assert.deepEqual(done.posted, [ready]);
 });
 
-test("the token is taken only from aveia's own page, and the page is told it arrived", async () => {
+test("the token is taken only from the page of the chosen server, and the page is told it arrived", async () => {
   const page = fakePage("https://aveia.example");
-  const storage = shelf();
-  const heard = listen({ page, storage, originOf, now: () => 42 });
+  const storage = shelf({ server: AVEIA });
+  const heard = await listen({ page, storage, origins: unbuilt, now: () => 42 });
   assert.deepEqual(page.posted, [[{ type: "aveia-extension-ready" }, "https://aveia.example"]]);
   assert.equal(page.heard[0][0], "message");
   const handoff = { type: "aveia-extension-token", token: TOKEN, email: "lia.moreira@aveia.example", baseUrl: "https://aveia.example" };
@@ -375,14 +501,22 @@ test("the token is taken only from aveia's own page, and the page is told it arr
   assert.equal(await heard({ source: page, origin: "https://aveia.example", data: { ...handoff, token: "short" } }), false);
   assert.equal(await heard({ source: page, origin: "https://aveia.example", data: { ...handoff, type: "something-else" } }), false);
   assert.equal(await heard({ source: page, origin: "https://aveia.example", data: "aveia-extension-token" }), false);
-  assert.deepEqual(storage.held, {});
+  assert.deepEqual(storage.held, { server: AVEIA });
   assert.equal(page.posted.length, 1);
   assert.equal(await heard({ source: page, origin: "https://aveia.example", data: handoff }), true);
   assert.deepEqual(storage.held.aveia, { baseUrl: "https://aveia.example", token: TOKEN, email: "lia.moreira@aveia.example", connectedAt: 42 });
   assert.deepEqual(page.posted[1], [{ type: "aveia-extension-connected" }, "https://aveia.example"]);
   assert.equal(JSON.stringify(page.posted).includes(TOKEN), false, "the token is never echoed back");
 
-  assert.equal(listen({ page: fakePage("https://meet.google.com"), storage, originOf }), null, "on any other site it does not even listen");
+  storage.held.server = "https://zumzum.example";
+  assert.equal(await heard({ source: page, origin: "https://aveia.example", data: { ...handoff, token: `${TOKEN}_late` } }), false, "a page left open on the old server is not heard");
+  assert.equal(storage.held.aveia.token, TOKEN);
+  for (const other of ["https://meet.google.com", "https://aveia.example"]) {
+    const elsewhere = fakePage(other);
+    assert.equal(await listen({ page: elsewhere, storage, origins: unbuilt }), null, "on any other site it does not even listen");
+    assert.deepEqual(elsewhere.posted, [], "nor says it is there");
+  }
+  assert.equal(await listen({ page: fakePage("https://aveia.example"), storage: shelf(), origins: unbuilt }), null, "nor before a server is chosen");
   const local = fakePage("http://localhost:3000");
   assert.deepEqual(readHandoff({ source: local, origin: "http://localhost:3000", data: { type: "aveia-extension-token", token: TOKEN } }, local, originOf), { baseUrl: "http://localhost:3000", token: TOKEN, email: "" });
   assert.equal(readHandoff({ source: local, origin: "http://localhost:3000", data: { ...handoff } }, local, originOf), null, "a local page cannot hand a token for the real address");
@@ -395,9 +529,8 @@ test("the code names no address: a mark stands where aveia's goes, and an unbuil
   assert.match(readFileSync(join(EXT, "aveia-origin.js"), "utf8"), /const BUILT_FOR = "__AVEIA_ORIGIN__";/);
   for (const file of CAPTION_FILES.filter((name) => name !== "aveia-origin.js")) assert.equal(readFileSync(join(EXT, file), "utf8").includes(AVEIA_MARK), false, file);
   assert.equal(unbuilt.DEFAULT_BASE, "");
-  assert.equal(unbuilt.originOf(AVEIA), "");
-  assert.equal(unbuilt.originOf("https://__aveia_origin__"), "");
-  assert.equal(unbuilt.originOf("http://localhost:3000/x"), "http://localhost:3000");
+  assert.equal(unbuilt.accountIn({}).baseUrl, "");
+  assert.equal(origins.accountIn({}).baseUrl, AVEIA);
   assert.equal(origins.DEFAULT_BASE, AVEIA);
   assert.equal(aveiaOriginOf("https://aveia.example/"), AVEIA);
   assert.equal(aveiaOriginOf(" https://aveia.example/conectar-extensao "), AVEIA);
@@ -427,7 +560,7 @@ test("the packages are built with the address handed in, without the mark and wi
     assert.equal(done.ok, true, done.error);
     assert.equal(done.aveia, AVEIA);
     assert.equal(done.addonId, "aveia@aveia.example");
-    assert.equal(done.version, "4.5.1");
+    assert.equal(done.version, "4.6.0");
     assert.deepEqual(readdirSync(out).sort(), ["aveia-chrome.zip", "aveia-firefox.xpi", "firefox"]);
     assert.equal(execFileSync("unzip", ["-t", done.chrome], { encoding: "utf8" }).includes("No errors detected"), true, "the archive is one unzip accepts");
     const chrome = JSON.parse(inZip(done.chrome, "manifest.json"));
@@ -436,15 +569,14 @@ test("the packages are built with the address handed in, without the mark and wi
     assert.equal(chrome.manifest_version, 3);
     assert.equal(firefox.manifest_version, 2);
     assert.deepEqual(chrome.host_permissions, ["https://meet.google.com/*", "https://aveia.example/*"]);
-    assert.deepEqual(chrome.permissions, ["storage"]);
-    assert.deepEqual(firefox.permissions, ["storage", "https://meet.google.com/*", "https://aveia.example/*"]);
+    assert.deepEqual(chrome.permissions, ["storage", "scripting"]);
+    assert.deepEqual(firefox.permissions, ["storage", "scripting", "https://meet.google.com/*", "https://aveia.example/*"]);
     assert.equal(firefox.browser_specific_settings.gecko.id, "aveia@aveia.example");
     assert.equal(firefox.browser_specific_settings.gecko.update_url, "https://aveia.example/extensao/firefox-updates.json");
     assert.deepEqual(firefox, JSON.parse(readFileSync(join(done.firefoxDir, "manifest.json"), "utf8")));
-    const expected = [...CAPTION_FILES, "manifest.json", ...readdirSync(join(EXT, "icons")).map((name) => `icons/${name}`), ...readdirSync(join(EXT, "fonts")).map((name) => `fonts/${name}`)].sort();
+    const expected = [...CAPTION_FILES, "manifest.json", "_locales/en/messages.json", "_locales/pt_BR/messages.json", ...readdirSync(join(EXT, "icons")).map((name) => `icons/${name}`), ...readdirSync(join(EXT, "fonts")).map((name) => `fonts/${name}`)].sort();
     for (const zip of [done.chrome, done.firefox]) {
       assert.deepEqual(namesIn(zip), expected, zip);
-      assert.equal(JSON.parse(inZip(zip, "manifest.json")).homepage_url, AVEIA);
       assert.match(inZip(zip, "aveia-origin.js"), /const BUILT_FOR = "https:\/\/aveia\.example";/);
       for (const file of namesIn(zip)) {
         const text = execFileSync("unzip", ["-p", zip, file]);
@@ -463,6 +595,21 @@ test("the packages are built with the address handed in, without the mark and wi
     assert.equal(pack({ address: "https://aveia.example", addonId: "asked@aveia.example", out, env: { AMO_ADDON_ID: "meet-captions@northwind.example" } }).addonId, "asked@aveia.example", "the asked add-on ID wins");
     assert.match(pack({ address: "https://aveia.example", addonId: 'x"y', out, env: {} }).error, /not a Firefox add-on ID/);
     assert.equal(pack({ env: { AVEIA_PUBLIC_URL: "https://other.example", DATA_DIR: join(out, "data") } }).chrome, join(out, "data", "extension", "aveia-chrome.zip"), "without --out the packages go where the app reads them");
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+test("the store package names no server and asks for nothing the published 4.5.1 did not", { skip: !canUnzip && "unzip is not on this machine" }, () => {
+  const out = mkdtempSync(join(tmpdir(), "zumzum-store-"));
+  try {
+    const done = packForStore({ out });
+    const manifest = JSON.parse(inZip(done.zip, "manifest.json"));
+    assert.deepEqual(manifest.host_permissions, ["https://meet.google.com/*"]);
+    assert.deepEqual(manifest.content_scripts.flatMap((one) => one.matches), ["https://meet.google.com/*"]);
+    assert.deepEqual(manifest.permissions, ["storage", "scripting"], "scripting carries no warning, and was optional before");
+    assert.equal("key" in manifest, false);
+    assert.match(inZip(done.zip, "aveia-origin.js"), /const BUILT_FOR = "";/);
+    for (const file of namesIn(done.zip)) assert.equal(execFileSync("unzip", ["-p", done.zip, file]).includes("__AVEIA_"), false, file);
+    assert.deepEqual(JSON.parse(readFileSync(join(done.folder, "manifest.json"), "utf8")), manifest);
   } finally { rmSync(out, { recursive: true, force: true }); }
 });
 

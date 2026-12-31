@@ -152,7 +152,9 @@ export async function settingsPane(item: SettingsItemSlug, user: User, params: S
           ),
         };
       }
-      if (extensionBase !== currentBase)
+      const install = pickInstallOption(requestHeaders.get("user-agent"), process.env.AVEIA_EXTENSION_URL);
+      const olderAddress = extensionBase !== currentBase ? extensionBase : null;
+      if (olderAddress && install?.kind !== "chrome-store")
         return {
           status,
           content: (
@@ -166,7 +168,7 @@ export async function settingsPane(item: SettingsItemSlug, user: User, params: S
         };
       return {
         status,
-        content: <ConnectExtension initialDevices={devices} email={user.email} install={pickInstallOption(requestHeaders.get("user-agent"), process.env.AVEIA_EXTENSION_URL)} />,
+        content: <ConnectExtension initialDevices={devices} email={user.email} install={install} address={currentBase} olderAddress={olderAddress} />,
       };
     }
     case "app": {

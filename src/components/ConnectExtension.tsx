@@ -8,7 +8,7 @@ import { NoteNotice, ThinkingDots } from "./NoteNotice";
 
 type Device = { id: string; label: string; createdAt: string; lastUsedAt: string | null };
 
-type Props = { initialDevices: Device[]; email: string; install: InstallOption | null };
+type Props = { initialDevices: Device[]; email: string; install: InstallOption | null; address: string; olderAddress: string | null };
 
 type Phase = "waiting" | "not-installed" | "sending" | "sent" | "connected" | "disconnected";
 
@@ -17,7 +17,7 @@ const SENT_FLAG = "aveia-extension-token-sent";
 
 type ReadyAwareWindow = Window & { aveiaExtensionReady?: boolean };
 
-export function ConnectExtension({ initialDevices, email, install }: Props) {
+export function ConnectExtension({ initialDevices, email, install, address, olderAddress }: Props) {
   const [showingManualSteps, setShowingManualSteps] = useState(false);
   const [devices, setDevices] = useState<Device[]>(initialDevices);
   const [phase, setPhase] = useState<Phase>("waiting");
@@ -142,9 +142,23 @@ export function ConnectExtension({ initialDevices, email, install }: Props) {
             tone="warn"
             role="status"
             dataEl="extensao-nao-instalada"
-            title="Extensão não instalada"
-            detail="Não encontrei a extensão neste navegador. Instale, volte para esta página e ela se conecta sozinha."
-          />
+            title="Não encontrei a extensão neste navegador"
+            detail={install?.kind === "chrome-store" ? null : "Instale, volte para esta página e ela se conecta sozinha."}
+            action={
+              olderAddress ? (
+                <a className="btn sm" href={`${olderAddress}/configuracoes/extensao`} data-el="extensao-no-endereco-antigo">
+                  Abrir em {new URL(olderAddress).host}
+                </a>
+              ) : null
+            }
+          >
+            {install?.kind === "chrome-store" ? (
+              <span data-el="endereco-para-extensao">
+                Instale e, quando ela pedir o endereço do ZumZum, informe <code className="copyable">{new URL(address).host}</code>. Se ela já está instalada, confira o endereço nas opções dela.
+              </span>
+            ) : null}
+            {olderAddress ? <span>A extensão que você já usava se conecta em {new URL(olderAddress).host}.</span> : null}
+          </NoteNotice>
         ) : null}
 
         <div className="row wrap" style={{ marginTop: 14 }}>

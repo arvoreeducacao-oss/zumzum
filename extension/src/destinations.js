@@ -7,16 +7,17 @@
   const WHO_EVERY = 60000;
   const CONSENT_CHARS = 500;
 
-  function createAveiaLink({ fetch, storage, origins = builtOrigins, now = Date.now, timeout = ASK_TIMEOUT, defer = setTimeout, undefer = clearTimeout }) {
+  function createAveiaLink({ fetch, storage, origins = builtOrigins, canReach = async () => true, now = Date.now, timeout = ASK_TIMEOUT, defer = setTimeout, undefer = clearTimeout }) {
     let held = null;
     let who = { email: "", name: "", at: 0, error: "" };
 
     const read = async () => {
       if (held) return held;
       let saved = {};
-      try { saved = (await storage.get("aveia")).aveia || {}; } catch {}
-      const baseUrl = origins.originOf(saved.baseUrl) || origins.DEFAULT_BASE;
-      held = { baseUrl, token: baseUrl && typeof saved.token === "string" ? saved.token : "", email: typeof saved.email === "string" ? saved.email : "", name: typeof saved.name === "string" ? saved.name : "", expired: saved.expired === true };
+      try { saved = await storage.get(origins.KEYS); } catch {}
+      const { baseUrl, kept } = origins.accountIn(saved);
+      const access = !!baseUrl && await canReach(baseUrl);
+      held = { baseUrl, access, token: access && typeof kept.token === "string" ? kept.token : "", email: typeof kept.email === "string" ? kept.email : "", name: typeof kept.name === "string" ? kept.name : "", expired: kept.expired === true };
       return held;
     };
 
@@ -28,6 +29,7 @@
       try {
         const res = await fetch(`${config.baseUrl}${path}`, { ...init, credentials: "omit", cache: "no-store", signal: stop ? stop.signal : undefined, headers: { ...(init.headers || {}), authorization: `Bearer ${config.token}` } });
         if (res.status === 401) {
+          if (held !== config) return { kind: "offline", error: "changed" };
           held = null;
           who = { email: "", name: "", at: 0, error: "" };
           try { await storage.set({ aveia: { baseUrl: config.baseUrl, token: "", email: config.email, name: config.name, expired: true } }); } catch {}
@@ -54,16 +56,16 @@
       },
       async whoAmI(how) {
         const config = await read();
-        if (!config.token) return { connected: false, email: config.email, expired: config.expired, baseUrl: config.baseUrl, error: "" };
-        if (how !== "force" && who.at && (how !== "fresh" || now() - who.at < WHO_EVERY)) return { connected: true, email: who.email || config.email, name: who.name, baseUrl: config.baseUrl, error: who.error || "" };
+        if (!config.token) return { connected: false, email: config.email, expired: config.expired, baseUrl: config.baseUrl, access: config.access, error: "" };
+        if (how !== "force" && who.at && (how !== "fresh" || now() - who.at < WHO_EVERY)) return { connected: true, email: who.email || config.email, name: who.name, baseUrl: config.baseUrl, access: true, error: who.error || "" };
         const answer = await call("/api/ext/me", { method: "GET" });
         if (answer.ok) {
           who = { email: typeof answer.said.email === "string" ? answer.said.email : config.email, name: typeof answer.said.name === "string" ? answer.said.name : "", at: now(), error: "" };
-          return { connected: true, email: who.email, name: who.name, baseUrl: config.baseUrl, error: "" };
+          return { connected: true, email: who.email, name: who.name, baseUrl: config.baseUrl, access: true, error: "" };
         }
-        if (answer.kind === "unauthorized") return { connected: false, email: config.email, expired: true, baseUrl: config.baseUrl, error: "unauthorized" };
+        if (answer.kind === "unauthorized") return { connected: false, email: config.email, expired: true, baseUrl: config.baseUrl, access: true, error: "unauthorized" };
         who = { email: who.email, name: who.name, at: now(), error: answer.error || "offline" };
-        return { connected: true, email: who.email || config.email, name: who.name, baseUrl: config.baseUrl, error: who.error };
+        return { connected: true, email: who.email || config.email, name: who.name, baseUrl: config.baseUrl, access: true, error: who.error };
       },
       async consent() {
         const answer = await call("/api/ext/preferences", { method: "GET" });
@@ -80,10 +82,10 @@
     };
   }
 
-  function createRouter({ fetch, storage, memory = storage, origins = builtOrigins, now = Date.now, defer, undefer }) {
-    const link = createAveiaLink({ fetch, storage, origins, now, ...(defer ? { defer, undefer } : {}) });
+  function createRouter({ fetch, storage, memory = storage, origins = builtOrigins, canReach, now = Date.now, defer, undefer }) {
+    const link = createAveiaLink({ fetch, storage, origins, canReach, now, ...(defer ? { defer, undefer } : {}) });
     let consent = { meetingId: "", message: "", posted: false };
-    let account = { connected: false, email: "", expired: false, baseUrl: origins.DEFAULT_BASE, error: "" };
+    let account = { connected: false, email: "", expired: false, baseUrl: origins.DEFAULT_BASE, access: false, error: "" };
     let live = { recording: false, meetingId: "", readCaptions: false, error: "" };
     let savedAs = "";
 
@@ -111,7 +113,7 @@
     }
 
     function state() {
-      const aveia = { available: account.connected, email: account.email || "", expired: !!account.expired, configured: !!account.baseUrl, baseUrl: account.baseUrl, connectUrl: account.baseUrl ? `${account.baseUrl}/conectar-extensao` : "", error: live.error || account.error || "" };
+      const aveia = { available: account.connected, email: account.email || "", expired: !!account.expired, configured: !!account.baseUrl, access: account.access === true, baseUrl: account.baseUrl, connectUrl: account.baseUrl ? `${account.baseUrl}/conectar-extensao` : "", error: live.error || account.error || "" };
       return { recording: live.recording, meetingId: live.meetingId, readCaptions: live.recording && live.readCaptions === true, now: now(), aveia };
     }
 

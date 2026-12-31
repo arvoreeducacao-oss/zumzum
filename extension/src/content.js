@@ -14,6 +14,7 @@
   const captionReader = globalThis.AveiaMeetCaptions;
   const captions = captionReader ? captionReader.createShadow({ doc: document, session, remember: captionReader.pageMemory(() => localStorage) }) : null;
   let readingCaptions = false;
+  let recording = false;
 
   let sending = false;
   let consentBusy = false;
@@ -31,9 +32,9 @@
     if (chat) chat.observe(chatFeed.readChat(document, chat.knows));
   }
 
-  async function sendChat(recording) {
-    if (!chat || recording === null) return;
-    if (!recording) { chat.forget(); return; }
+  async function sendChat(live) {
+    if (!chat || live === null) return;
+    if (!live) { chat.forget(); return; }
     const sent = chat.pending().slice(0, CHAT_BATCH);
     if (chatSending || sent.length === 0) return;
     chatSending = true;
@@ -65,10 +66,11 @@
   async function beat(gone) {
     if (sending && !gone) return;
     sending = true;
-    const sent = turns.pending().slice(-BATCH);
+    const sent = recording ? turns.pending().slice(-BATCH) : [];
     const heard = captions ? captions.pending().slice(0, CAPTION_BATCH) : [];
     try {
       const said = await ext.runtime.sendMessage({ type: "aveia-speakers", room: page.roomOf(location.pathname), inCall: inCall(), left: left(), gone: gone === true, turns: sent, captions: heard });
+      if (said && !said.unknown) recording = said.recording === true;
       if (said && said.recording) turns.settle(sent);
       else turns.forget();
       if (captions && said && !said.unknown) {

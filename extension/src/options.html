@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-text="options_title">ZumZum</title>
+<link rel="icon" href="icons/icon-32.png">
+<link rel="stylesheet" href="popup.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-48.png" srcset="icons/icon-48.png 1x, icons/icon-128.png 2x" alt="" width="40" height="40"><h1>ZumZum</h1></header>
+  <p class="lead" data-text="lead"></p>
+  <section aria-labelledby="server-title">
+    <h2 id="server-title" data-text="server_title"></h2>
+    <form id="server-form" novalidate>
+      <label for="server" data-text="server_address"></label>
+      <div class="line">
+        <input id="server" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="server-said server-receives" data-placeholder="server_example">
+        <button class="btn go" id="server-use" data-text="server_use" disabled></button>
+      </div>
+      <p id="server-said" class="said" role="status"></p>
+      <p id="server-receives" class="note" data-text="server_receives"></p>
+    </form>
+    <p id="server-none" class="note"><span data-text="server_none"></span> <a href="https://github.com/arvoreeducacao-oss/zumzum" target="_blank" rel="noopener noreferrer" data-text="server_install"></a></p>
+  </section>
+  <section id="account" aria-labelledby="account-title" hidden>
+    <h2 id="account-title" data-text="account_title"></h2>
+    <p id="account-say" class="state" role="status"></p>
+    <p class="acts">
+      <a class="btn go" id="account-connect" target="_blank" rel="noopener noreferrer" data-text="account_connect" hidden></a>
+      <button class="btn go" id="account-allow" type="button" data-text="account_allow" hidden></button>
+      <button class="btn ghost" id="account-out" type="button" data-text="account_out" hidden></button>
+    </p>
+  </section>
+</main>
+<script src="aveia-origin.js"></script>
+<script src="texts.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

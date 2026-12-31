@@ -71,7 +71,7 @@ No secret goes into the repository. `.env` is ignored by git: create one with th
 | `APP_DOOR_PORT`, `EXT_GUARD_PORT` | Ports of the app door and of the guard. Default `3002` and `3001`. |
 | `GOOGLE_APP_CLIENT_IDS` | OAuth clients of your own mobile app, separated by commas. Turns on `POST /api/app/sign-in`. |
 | `AVEIA_PHONE_NOTICE_URL` | `https://` address of a push service. The owner gets a fixed text and the link when a summary is ready, with no title, name or content. The request is signed with the AWS credentials of the process. |
-| `AVEIA_EXTENSION_ORIGIN` | Address that goes into the extension, when it differs from `AVEIA_PUBLIC_URL`. A new address asks for a new permission and disables the installed extension. |
+| `AVEIA_EXTENSION_ORIGIN` | Address that goes into the packages this server builds, for Firefox and for the Chrome zip, when it differs from `AVEIA_PUBLIC_URL`. A new address asks for a new permission and disables the installed package. The Chrome Web Store version has no address in it: each person types the one they use. |
 | `AVEIA_EXTENSION_URL` | Link to the extension in the Chrome Web Store. Without it the app offers the zip. |
 | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET`, `AMO_ADDON_ID` | Firefox Add-ons API credential, to serve the version signed by Mozilla. `AMO_ADDON_ID` defaults to `aveia@<host>`. |
 

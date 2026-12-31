@@ -1,0 +1,128 @@
+{
+  "name": {
+    "message": "ZumZum"
+  },
+  "description": {
+    "message": "Puts the name of who spoke on each line of the Google Meet calls you record with ZumZum, on your own server."
+  },
+  "lead": {
+    "message": "Names who speaks in the Google Meet calls ZumZum records."
+  },
+  "options_title": {
+    "message": "ZumZum options"
+  },
+  "server_title": {
+    "message": "Your ZumZum"
+  },
+  "server_address": {
+    "message": "Address your team opens to use ZumZum"
+  },
+  "server_example": {
+    "message": "zumzum.yourcompany.com"
+  },
+  "server_use": {
+    "message": "Use this address"
+  },
+  "server_checking": {
+    "message": "Checking the address"
+  },
+  "server_changed": {
+    "message": "ZumZum is now at $HOST$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_invalid": {
+    "message": "Use an address with https, like zumzum.yourcompany.com."
+  },
+  "server_offline": {
+    "message": "$HOST$ did not answer. Check the address, the internet and the VPN.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_stranger": {
+    "message": "There is no ZumZum at $HOST$. Check the address.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_no_access": {
+    "message": "The browser did not allow access to $HOST$. Try again and choose Allow.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_failed": {
+    "message": "The address did not change. Try again."
+  },
+  "server_receives": {
+    "message": "While you record, this address receives the name of who speaks, the times, the captions and the call chat. It never receives audio or video."
+  },
+  "server_none": {
+    "message": "Your team does not have a ZumZum yet?"
+  },
+  "server_install": {
+    "message": "Install it on your server"
+  },
+  "account_title": {
+    "message": "Account"
+  },
+  "account_as": {
+    "message": "Connected as $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "account_on": {
+    "message": "Connected"
+  },
+  "account_off": {
+    "message": "Not connected yet"
+  },
+  "account_expired": {
+    "message": "The connection expired"
+  },
+  "account_no_server": {
+    "message": "Type the address of your team's ZumZum to start."
+  },
+  "account_no_access": {
+    "message": "The browser is blocking access to $HOST$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "account_connect": {
+    "message": "Sign in to ZumZum to connect"
+  },
+  "account_out": {
+    "message": "Disconnect"
+  },
+  "account_allow": {
+    "message": "Allow access"
+  },
+  "choose_server": {
+    "message": "Type the address"
+  },
+  "change_server": {
+    "message": "Change address"
+  },
+  "how": {
+    "message": "How it works"
+  },
+  "how_say": {
+    "message": "Record the meeting with the ZumZum desktop app or with New recording on the site. While it records, the extension sees in Meet who is speaking and reads the captions, which stay hidden. It sends the name, the time and the caption text. It does not record audio, and the captions turn off when the recording stops."
+  }
+}

@@ -1,0 +1,128 @@
+{
+  "name": {
+    "message": "ZumZum"
+  },
+  "description": {
+    "message": "Põe o nome de quem falou em cada fala das reuniões do Google Meet que você grava com o ZumZum, no seu servidor."
+  },
+  "lead": {
+    "message": "Dá nome a quem fala nas reuniões do Google Meet que o ZumZum grava."
+  },
+  "options_title": {
+    "message": "Opções do ZumZum"
+  },
+  "server_title": {
+    "message": "O seu ZumZum"
+  },
+  "server_address": {
+    "message": "Endereço que a sua equipe abre para usar o ZumZum"
+  },
+  "server_example": {
+    "message": "zumzum.suaempresa.com.br"
+  },
+  "server_use": {
+    "message": "Usar este endereço"
+  },
+  "server_checking": {
+    "message": "Conferindo o endereço"
+  },
+  "server_changed": {
+    "message": "Agora o ZumZum é o de $HOST$.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_invalid": {
+    "message": "Use um endereço com https, como zumzum.suaempresa.com.br."
+  },
+  "server_offline": {
+    "message": "$HOST$ não respondeu. Confira o endereço, a internet e a VPN.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_stranger": {
+    "message": "Não há um ZumZum em $HOST$. Confira o endereço.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_no_access": {
+    "message": "O navegador não liberou o acesso a $HOST$. Tente de novo e escolha Permitir.",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "server_failed": {
+    "message": "O endereço não mudou. Tente de novo."
+  },
+  "server_receives": {
+    "message": "Enquanto você grava, este endereço recebe o nome de quem fala, os horários, a legenda e o chat da reunião. Ele nunca recebe áudio nem vídeo."
+  },
+  "server_none": {
+    "message": "A sua equipe ainda não tem um ZumZum?"
+  },
+  "server_install": {
+    "message": "Instale no seu servidor"
+  },
+  "account_title": {
+    "message": "Conta"
+  },
+  "account_as": {
+    "message": "Conectada como $EMAIL$",
+    "placeholders": {
+      "email": {
+        "content": "$1"
+      }
+    }
+  },
+  "account_on": {
+    "message": "Conectada"
+  },
+  "account_off": {
+    "message": "Ainda não conectada"
+  },
+  "account_expired": {
+    "message": "A conexão expirou"
+  },
+  "account_no_server": {
+    "message": "Informe o endereço do ZumZum da sua equipe para começar."
+  },
+  "account_no_access": {
+    "message": "O navegador está bloqueando o acesso a $HOST$",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "account_connect": {
+    "message": "Entrar no ZumZum para conectar"
+  },
+  "account_out": {
+    "message": "Desconectar"
+  },
+  "account_allow": {
+    "message": "Permitir acesso"
+  },
+  "choose_server": {
+    "message": "Informar endereço"
+  },
+  "change_server": {
+    "message": "Trocar endereço"
+  },
+  "how": {
+    "message": "Como funciona"
+  },
+  "how_say": {
+    "message": "Grave a reunião pelo app do ZumZum no computador ou pela Nova gravação do site. Durante a gravação, a extensão vê no Meet quem está falando e lê a legenda, que fica escondida. Ela manda o nome, o horário e o texto da legenda. Ela não grava áudio, e a legenda desliga quando a gravação para."
+  }
+}
