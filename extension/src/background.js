@@ -22,7 +22,7 @@ const ACTS = {
 const OWN_PAGE_ACTS = {
   "aveia-sign-out": () => router.signOut(),
   "aveia-use-server": async (message) => {
-    const used = await servers.use(message.address);
+    const used = await servers.choose(message.address);
     return { ...used, state: used.ok ? await router.accountChanged() : await router.look() };
   }
 };

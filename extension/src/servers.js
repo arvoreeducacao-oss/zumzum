@@ -43,7 +43,7 @@
       try { return (await res.json()).error === "unauthenticated" ? "" : "stranger"; } catch { return "stranger"; }
     }
 
-    async function use(address) {
+    async function choose(address) {
       const origin = originOf(address);
       if (!origin) return { ok: false, error: "invalid" };
       if (!(await canReach(origin))) return { ok: false, error: "no-access" };
@@ -69,7 +69,7 @@
       if (origin) await storage.set({ server: origin });
     }
 
-    return { current, canReach, watch, use, adoptGranted };
+    return { current, canReach, watch, choose, adoptGranted };
   }
 
   const api = { CONNECT_SCRIPT, createServers };

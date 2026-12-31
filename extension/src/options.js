@@ -37,7 +37,7 @@
     try { return await ext.permissions.request({ origins: [patternOf(origin)] }); } catch { return false; }
   };
 
-  async function use(origin) {
+  async function choose(origin) {
     if (!(await request(origin))) return { ok: false, error: "no-access" };
     speak(say("server_checking"));
     return ext.runtime.sendMessage({ type: "aveia-use-server", address: origin });
@@ -51,7 +51,7 @@
     busy = true;
     drawButton();
     speak("");
-    const used = await use(origin).catch(() => null);
+    const used = await choose(origin).catch(() => null);
     busy = false;
     if (used && used.state) draw(used.state);
     else drawButton();

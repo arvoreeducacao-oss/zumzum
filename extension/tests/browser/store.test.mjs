@@ -29,9 +29,18 @@ before(async () => {
 
 after(() => world?.close());
 
-async function install(profile, { crx, version }) {
-  offer(signed.id, { crx, version });
+async function start(t, profile) {
   const chrome = await openChrome({ profile, port: world.port });
+  t.after(async () => {
+    screenshot(`end-of-${t.name.slice(0, 24).replace(/\W+/g, "-")}`);
+    await chrome.kill();
+  });
+  return chrome;
+}
+
+async function install(t, profile, { crx, version }) {
+  offer(signed.id, { crx, version });
+  const chrome = await start(t, profile);
   const popup = await until(`the extension at ${version}`, async () => {
     const page = await chrome.open(`chrome-extension://${signed.id}/popup.html`);
     if ((await page.run("chrome.runtime.getManifest().version")) === version) return page;
@@ -46,9 +55,10 @@ const keptIn = (page) => page.run("chrome.storage.local.get()");
 const titleOf = (page, title) => until(`the title ${title}`, () => page.run(`document.title === ${JSON.stringify(title)}`));
 const saidIn = (page, text) => until(`the page to say ${text}`, () => page.run(`document.querySelector("#said").textContent === ${JSON.stringify(text)}`));
 
-test("the update shows no new warning, and the test would see one", async () => {
+test("the update shows no new warning, and the test would see one", async (t) => {
   const profile = newProfile();
-  const { chrome, popup } = await install(profile, signed.published);
+  t.after(() => dropProfile(profile));
+  const { chrome, popup } = await install(t, profile, signed.published);
   const warningsOf = (folder) => popup.run(`chrome.management.getPermissionWarningsByManifest(${JSON.stringify(readFileSync(join(folder, "manifest.json"), "utf8"))})`);
   const published = await warningsOf(PUBLISHED);
   const next = await warningsOf(signed.store);
@@ -59,26 +69,26 @@ test("the update shows no new warning, and the test would see one", async () => 
   await chrome.close();
 
   offer(signed.id, signed.greedy);
-  const again = await openChrome({ profile, port: world.port });
+  const again = await start(t, profile);
   await assert.rejects(until("the greedy update", async () => {
     const page = await again.open(`chrome-extension://${signed.id}/popup.html`);
     return page.run("chrome.runtime.getManifest().version");
   }, 12), "an update that asks for more is turned off");
   screenshot("0-greedy-update");
   await again.close();
-  dropProfile(profile);
 });
 
-test("a connected person keeps the server, the login and the permission after the update", async () => {
+test("a connected person keeps the server, the login and the permission after the update", async (t) => {
   const profile = newProfile();
-  const first = await install(profile, signed.published);
+  t.after(() => dropProfile(profile));
+  const first = await install(t, profile, signed.published);
   await saidIn(await first.chrome.open(`${TEAM}${CONNECT}`), "connected");
   const kept = await keptIn(first.popup);
   assert.equal(kept.aveia.baseUrl, TEAM);
   await first.chrome.close();
 
   world.calls.length = 0;
-  const { chrome, popup } = await install(profile, signed.next);
+  const { chrome, popup } = await install(t, profile, signed.next);
   assert.deepEqual((await keptIn(popup)).aveia, kept.aveia);
   const { aveia } = await until("the account", async () => { const state = await stateOf(popup); return state.aveia.available && state; });
   assert.equal(aveia.baseUrl, TEAM);
@@ -96,25 +106,25 @@ test("a connected person keeps the server, the login and the permission after th
   assert.equal(world.to(STRANGER).length, 0);
   world.recording = false;
   await chrome.close();
-  dropProfile(profile);
 });
 
-test("a person who installed it and never signed in keeps the server after the update", async () => {
+test("a person who installed it and never signed in keeps the server after the update", async (t) => {
   const profile = newProfile();
-  const first = await install(profile, signed.published);
+  t.after(() => dropProfile(profile));
+  const first = await install(t, profile, signed.published);
   assert.deepEqual(await keptIn(first.popup), {});
   await first.chrome.close();
-  const { chrome, popup } = await install(profile, signed.next);
+  const { chrome, popup } = await install(t, profile, signed.next);
   await until("the server to be adopted", async () => (await keptIn(popup)).server === TEAM);
   await saidIn(await chrome.open(`${TEAM}${CONNECT}`), "connected");
   await chrome.close();
-  dropProfile(profile);
 });
 
-test("a new person types the server, allows only it, connects, and moves to another later", async () => {
+test("a new person types the server, allows only it, connects, and moves to another later", async (t) => {
   const profile = newProfile();
+  t.after(() => dropProfile(profile));
   world.calls.length = 0;
-  const { chrome, popup } = await install(profile, signed.next);
+  const { chrome, popup } = await install(t, profile, signed.next);
   const options = await chrome.find(`chrome-extension://${signed.id}/options.html`);
   assert.deepEqual((await popup.run("chrome.permissions.getAll()")).origins, ["https://meet.google.com/*"]);
   await titleOf(await chrome.open(`${TEAM}${CONNECT}`), "Connect");
@@ -162,5 +172,4 @@ test("a new person types the server, allows only it, connects, and moves to anot
   await saidIn(await chrome.open(`${TEAM}${CONNECT}`), "connected");
   assert.equal(world.to(TEAM).some((call) => call.token === "token-of-notes.northwind.example"), false, "a token never goes to another server");
   await chrome.close();
-  dropProfile(profile);
 });

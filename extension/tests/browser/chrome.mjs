@@ -7,7 +7,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const CHROME = process.env.CHROME_BIN || "google-chrome";
 const EXTERNAL_EXTENSIONS = process.env.CHROME_EXTERNAL_EXTENSIONS || "/opt/google/chrome/extensions";
-const PORT = 9333;
+const FIRST_PORT = 9333;
+const ANSWER_MS = 15000;
+let opened = 0;
+
+const within = (promise, what, ms = ANSWER_MS) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`${what} took more than ${ms} ms`)), ms); })]).finally(() => clearTimeout(timer));
+};
 
 export async function until(what, read, seconds = 20) {
   const end = Date.now() + seconds * 1000;
@@ -43,11 +50,11 @@ export function offer(id, { crx, version }) {
 }
 
 export const newProfile = () => mkdtempSync(join(tmpdir(), "zumzum-profile-"));
-export const dropProfile = (profile) => rmSync(profile, { recursive: true, force: true });
+export const dropProfile = (profile) => { try { rmSync(profile, { recursive: true, force: true }); } catch {} };
 
 async function attach(url) {
   const socket = new WebSocket(url);
-  await new Promise((ready, fail) => { socket.addEventListener("open", ready, { once: true }); socket.addEventListener("error", () => fail(new Error("no debugger")), { once: true }); });
+  await within(new Promise((ready, fail) => { socket.addEventListener("open", ready, { once: true }); socket.addEventListener("error", () => fail(new Error("no debugger")), { once: true }); }), "the debugger");
   const waiting = new Map();
   let count = 0;
   socket.addEventListener("message", ({ data }) => {
@@ -58,7 +65,7 @@ async function attach(url) {
     if (said.error) one.fail(new Error(said.error.message));
     else one.done(said.result);
   });
-  const send = (method, params = {}) => new Promise((done, fail) => { waiting.set(++count, { done, fail }); socket.send(JSON.stringify({ id: count, method, params })); });
+  const send = (method, params = {}) => within(new Promise((done, fail) => { waiting.set(++count, { done, fail }); socket.send(JSON.stringify({ id: count, method, params })); }), `${method} ${params.expression || ""}`);
   return { send, close: () => socket.close() };
 }
 
@@ -90,26 +97,29 @@ async function pageAt(target) {
 }
 
 export async function openChrome({ profile, port, lang = "en-US" }) {
+  const debugPort = FIRST_PORT + opened++;
   const chrome = spawn(CHROME, [
     "--no-sandbox", "--no-first-run", "--no-default-browser-check", "--disable-search-engine-choice-screen", "--disable-sync",
-    `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, `--lang=${lang}`, "--window-size=1280,900", "--window-position=0,0",
+    `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, `--lang=${lang}`, "--window-size=1280,900", "--window-position=0,0",
     "--ignore-certificate-errors", `--host-resolver-rules=MAP *.example 127.0.0.1:${port}, MAP meet.google.com 127.0.0.1:${port}`, "about:blank",
   ], { stdio: "ignore", env: { ...process.env, LANGUAGE: lang } });
   const ended = new Promise((done) => chrome.once("exit", done));
-  const targets = async () => (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+  const targets = async () => (await fetch(`http://127.0.0.1:${debugPort}/json/list`, { signal: AbortSignal.timeout(ANSWER_MS) })).json();
   await until("chrome", targets);
   const open = async (url) => {
-    const res = await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(url)}`, { method: "PUT" });
+    const res = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(url)}`, { method: "PUT", signal: AbortSignal.timeout(ANSWER_MS) });
     const page = await pageAt(await res.json());
     await until(`${url} to load`, () => page.run(`document.readyState === "complete" && location.href !== "about:blank"`));
     return page;
   };
   const find = async (start) => pageAt(await until(`a page at ${start}`, async () => (await targets()).find((one) => one.type === "page" && one.url.startsWith(start))));
   const close = async () => {
-    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json();
+    const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
     const browser = await attach(webSocketDebuggerUrl);
     browser.send("Browser.close").catch(() => {});
-    await ended;
+    await within(ended, "closing chrome");
+    browser.close();
   };
-  return { open, find, targets, close };
+  const kill = () => { chrome.kill("SIGKILL"); return ended; };
+  return { open, find, targets, close, kill };
 }

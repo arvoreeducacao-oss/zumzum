@@ -19,7 +19,7 @@ env:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +33,7 @@ jobs:
           name: zumzum-chrome-store
           path: dist/zumzum-chrome-store.zip
           if-no-files-found: error
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb xdotool imagemagick
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends xvfb openbox xdotool imagemagick
       - name: Build the version people have today
         run: |
           mkdir published
@@ -43,7 +43,7 @@ jobs:
           unzip -q published/out/aveia-chrome.zip -d published/chrome
       - run: sudo install -d -o "$USER" /opt/google/chrome/extensions
       - name: Install, update and connect in Chrome
-        run: xvfb-run -a -s "-screen 0 1280x900x24" node --test extension/tests/browser/store.test.mjs
+        run: xvfb-run -a -s "-screen 0 1280x900x24" sh -c 'openbox & node --test --test-timeout=150000 --test-force-exit extension/tests/browser/store.test.mjs'
         env:
           PUBLISHED_EXTENSION: ${{ github.workspace }}/published/chrome
           SHOTS_DIR: ${{ github.workspace }}/shots
@@ -53,3 +53,18 @@ jobs:
           name: shots
           path: shots
           if-no-files-found: ignore
+
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node extension/store/render.mjs images
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-images
+          path: images
+          if-no-files-found: error

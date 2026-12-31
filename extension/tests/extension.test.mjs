@@ -379,11 +379,11 @@ function fakeBrowser({ granted = [], kept = {}, answer = () => ({ status: 401, j
 
 test("a server is used only after the browser allows it and it answers as ZumZum", async () => {
   const b = fakeBrowser();
-  assert.deepEqual(await b.servers.use("http://zumzum.example"), { ok: false, error: "invalid" });
-  assert.deepEqual(await b.servers.use("https://zumzum.example"), { ok: false, error: "no-access" });
+  assert.deepEqual(await b.servers.choose("http://zumzum.example"), { ok: false, error: "invalid" });
+  assert.deepEqual(await b.servers.choose("https://zumzum.example"), { ok: false, error: "no-access" });
   assert.equal(b.asked.length, 0, "nothing is sent before the permission");
   b.hosts.add("https://zumzum.example/*");
-  assert.deepEqual(await b.servers.use("https://zumzum.example/any/page"), { ok: true, origin: "https://zumzum.example" });
+  assert.deepEqual(await b.servers.choose("https://zumzum.example/any/page"), { ok: true, origin: "https://zumzum.example" });
   assert.equal(b.asked.length, 1);
   assert.equal(b.asked[0].url, "https://zumzum.example/api/ext/me");
   assert.equal(b.asked[0].init.credentials, "omit");
@@ -403,12 +403,12 @@ test("an address that is not ZumZum changes nothing and gives its permission bac
   };
   for (const [origin, answer] of Object.entries(answers)) {
     const b = fakeBrowser({ granted: [`${origin}/*`, "https://aveia.example/*"], kept: { aveia: { baseUrl: AVEIA, token: TOKEN } }, answer: () => answer });
-    assert.deepEqual(await b.servers.use(origin), { ok: false, error: "stranger" }, origin);
+    assert.deepEqual(await b.servers.choose(origin), { ok: false, error: "stranger" }, origin);
     assert.deepEqual(b.storage.held, { aveia: { baseUrl: AVEIA, token: TOKEN } }, "the server in use and its login stay");
     assert.deepEqual([...b.hosts], ["https://meet.google.com/*", "https://aveia.example/*"]);
   }
   const away = fakeBrowser({ granted: ["https://away.example/*"], answer: () => { throw new TypeError("Failed to fetch"); } });
-  assert.deepEqual(await away.servers.use("https://away.example"), { ok: false, error: "offline" });
+  assert.deepEqual(await away.servers.choose("https://away.example"), { ok: false, error: "offline" });
   assert.deepEqual(away.storage.held, {});
 });
 
@@ -416,9 +416,9 @@ test("changing the server drops the old login, permission and page script, and t
   const b = fakeBrowser({ granted: ["https://aveia.example/*", "https://zumzum.example/*"], kept: { aveia: { baseUrl: AVEIA, token: TOKEN } } });
   await b.servers.watch();
   assert.deepEqual(b.scripts[0].matches, ["https://aveia.example/*"]);
-  assert.equal((await b.servers.use(AVEIA)).ok, true);
+  assert.equal((await b.servers.choose(AVEIA)).ok, true);
   assert.equal(b.storage.held.aveia.token, TOKEN);
-  assert.equal((await b.servers.use("https://zumzum.example")).ok, true);
+  assert.equal((await b.servers.choose("https://zumzum.example")).ok, true);
   assert.deepEqual(b.storage.held.aveia, { baseUrl: "https://zumzum.example", token: "", email: "", name: "" });
   assert.deepEqual([...b.hosts], ["https://meet.google.com/*", "https://zumzum.example/*"]);
   assert.deepEqual(b.scripts[0].matches, ["https://zumzum.example/*"]);

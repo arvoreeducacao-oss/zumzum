@@ -9,7 +9,7 @@ const x = (...args) => execFileSync("xdotool", args, { encoding: "utf8" }).trim(
 export function screenshot(name) {
   if (!SHOTS) return;
   if (!existsSync(SHOTS)) mkdirSync(SHOTS, { recursive: true });
-  execFileSync("import", ["-window", "root", join(SHOTS, `${name}.png`)]);
+  try { execFileSync("import", ["-window", "root", join(SHOTS, `${name}.png`)], { timeout: 10000 }); } catch {}
 }
 
 export async function answerPrompt(answer, name) {
