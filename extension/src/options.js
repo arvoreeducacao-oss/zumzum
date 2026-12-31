@@ -16,7 +16,7 @@
   }
 
   function drawButton() {
-    at("server-use").disabled = busy || !typed() || originOf(typed()) === server;
+    at("server-use").disabled = busy || !typed() || (!!server && originOf(typed()) === server);
   }
 
   function draw(state) {

@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash, createPublicKey, generateKeyPairSync } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -47,6 +47,16 @@ export function signer() {
 export function offer(id, { crx, version }) {
   mkdirSync(EXTERNAL_EXTENSIONS, { recursive: true });
   writeFileSync(join(EXTERNAL_EXTENSIONS, `${id}.json`), JSON.stringify({ external_crx: crx, external_version: version }));
+}
+
+export function hasOnDisk(profile, id, version) {
+  const folder = join(profile, "Default", "Extensions", id);
+  return existsSync(folder) && readdirSync(folder).some((name) => name.startsWith(`${version}_`));
+}
+
+export function disabledBecause(profile, id) {
+  const kept = ["Preferences", "Secure Preferences"].map((name) => join(profile, "Default", name)).filter(existsSync);
+  return kept.flatMap((path) => JSON.parse(readFileSync(path, "utf8")).extensions?.settings?.[id]?.disable_reasons ?? []);
 }
 
 export const newProfile = () => mkdtempSync(join(tmpdir(), "zumzum-profile-"));

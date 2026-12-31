@@ -42,6 +42,7 @@ jobs:
           mkdir published/chrome
           unzip -q published/out/aveia-chrome.zip -d published/chrome
       - run: sudo install -d -o "$USER" /opt/google/chrome/extensions
+      - run: mkdir -p shots
       - name: Install, update and connect in Chrome
         run: xvfb-run -a -s "-screen 0 1280x900x24" sh -c 'openbox & node --test --test-timeout=150000 --test-force-exit extension/tests/browser/store.test.mjs'
         env:

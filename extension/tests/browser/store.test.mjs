@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { packForStore } from "../../pack.mjs";
-import { dropProfile, newProfile, offer, openChrome, signer, until } from "./chrome.mjs";
+import { disabledBecause, dropProfile, hasOnDisk, newProfile, offer, openChrome, signer, until } from "./chrome.mjs";
 import { answerPrompt, screenshot } from "./prompt.mjs";
 import { OTHER, STRANGER, TEAM, openWorld } from "./world.mjs";
 
 const PUBLISHED = process.env.PUBLISHED_EXTENSION;
 const CONNECT = "/conectar-extensao";
+const MORE_PERMISSIONS = 2;
+const LAUNCHES = 3;
 let world;
 let signed;
 
@@ -40,14 +43,17 @@ async function start(t, profile) {
 
 async function install(t, profile, { crx, version }) {
   offer(signed.id, { crx, version });
-  const chrome = await start(t, profile);
-  const popup = await until(`the extension at ${version}`, async () => {
-    const page = await chrome.open(`chrome-extension://${signed.id}/popup.html`);
-    if ((await page.run("chrome.runtime.getManifest().version")) === version) return page;
-    page.close();
-    return null;
-  }, 40);
-  return { chrome, popup };
+  let running = "";
+  for (let launch = 0; launch < LAUNCHES; launch += 1) {
+    const chrome = await start(t, profile);
+    await until(`${version} on disk`, () => hasOnDisk(profile, signed.id, version), 30);
+    await sleep(1500);
+    const popup = await chrome.open(`chrome-extension://${signed.id}/popup.html`);
+    running = await popup.run("chrome.runtime.getManifest().version");
+    if (running === version) return { chrome, popup };
+    await chrome.close();
+  }
+  throw new Error(`Chrome still runs ${running}, not ${version}`);
 }
 
 const stateOf = (page) => page.run(`chrome.runtime.sendMessage({ type: "aveia-state", refresh: true })`);
@@ -70,12 +76,14 @@ test("the update shows no new warning, and the test would see one", async (t) =>
 
   offer(signed.id, signed.greedy);
   const again = await start(t, profile);
-  await assert.rejects(until("the greedy update", async () => {
-    const page = await again.open(`chrome-extension://${signed.id}/popup.html`);
-    return page.run("chrome.runtime.getManifest().version");
-  }, 12), "an update that asks for more is turned off");
+  await until("the greedy update on disk", () => hasOnDisk(profile, signed.id, signed.greedy.version), 30);
+  await sleep(1500);
   screenshot("0-greedy-update");
   await again.close();
+  const last = await start(t, profile);
+  await sleep(1500);
+  await last.close();
+  assert.ok(disabledBecause(profile, signed.id).includes(MORE_PERMISSIONS), "an update that asks for more is turned off");
 });
 
 test("a connected person keeps the server, the login and the permission after the update", async (t) => {
@@ -89,6 +97,7 @@ test("a connected person keeps the server, the login and the permission after th
 
   world.calls.length = 0;
   const { chrome, popup } = await install(t, profile, signed.next);
+  assert.deepEqual(disabledBecause(profile, signed.id), [], "the update stays on");
   assert.deepEqual((await keptIn(popup)).aveia, kept.aveia);
   const { aveia } = await until("the account", async () => { const state = await stateOf(popup); return state.aveia.available && state; });
   assert.equal(aveia.baseUrl, TEAM);
@@ -140,6 +149,7 @@ test("a new person types the server, allows only it, connects, and moves to anot
   await options.type("#server", "http://zumzum.example");
   await options.click("#server-use");
   await said("https");
+  await options.shoot(join(process.env.SHOTS_DIR || tmpdir(), "options-invalid.png"));
   await choose("notes.northwind.example", "deny", "1-deny");
   await said("did not allow");
   assert.equal(world.to(OTHER).filter((call) => call.path.startsWith("/api")).length, 0, "nothing is sent before the permission");
@@ -153,6 +163,9 @@ test("a new person types the server, allows only it, connects, and moves to anot
   await until("the server to be kept", async () => (await keptIn(popup)).server === OTHER);
   await saidIn(await chrome.open(`${OTHER}${CONNECT}`), "connected");
   await until("the account", async () => (await stateOf(popup)).aveia.available);
+  await options.send("Page.bringToFront");
+  await sleep(500);
+  await options.shoot(join(process.env.SHOTS_DIR || tmpdir(), "options-connected.png"));
 
   await chrome.open("https://meet.google.com/abc-defg-hij");
   const idle = await until("two questions without a recording", () => { const asked = world.to(OTHER).filter((call) => call.path === "/api/ext/speakers"); return asked.length >= 2 && asked; }, 30);
