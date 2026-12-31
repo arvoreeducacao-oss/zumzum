@@ -99,7 +99,8 @@ async function pageAt(target) {
       await run(`document.querySelector(${JSON.stringify(selector)}).select()`);
       await send("Input.insertText", { text });
     },
-    async shoot(path) {
+    async shoot(path, size) {
+      if (size) await send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2, mobile: false });
       const { data } = await send("Page.captureScreenshot", { format: "png" });
       writeFileSync(path, Buffer.from(data, "base64"));
     },

@@ -16,6 +16,8 @@ const LAUNCHES = 3;
 let world;
 let signed;
 
+const POPUP = { width: 360, height: 420 };
+const shotAt = (name) => join(process.env.SHOTS_DIR || tmpdir(), `${name}.png`);
 const readManifest = (folder) => JSON.parse(readFileSync(join(folder, "manifest.json"), "utf8"));
 
 before(async () => {
@@ -94,6 +96,8 @@ test("a connected person keeps the server, the login and the permission after th
   await saidIn(await first.chrome.open(`${TEAM}${CONNECT}`), "connected");
   const kept = await keptIn(first.popup);
   assert.equal(kept.aveia.baseUrl, TEAM);
+  await sleep(500);
+  await first.popup.shoot(shotAt("popup-published"), POPUP);
   await first.chrome.close();
 
   world.calls.length = 0;
@@ -104,6 +108,7 @@ test("a connected person keeps the server, the login and the permission after th
   assert.equal(aveia.baseUrl, TEAM);
   assert.equal(aveia.access, true);
   assert.equal(aveia.email, "lia.moreira@northwind.example");
+  await popup.shoot(shotAt("popup-updated"), POPUP);
   console.log(JSON.stringify(await popup.run("chrome.permissions.getAll()")));
   assert.equal(await popup.run(`chrome.permissions.contains({ origins: ["${TEAM}/*"] })`), true);
   assert.deepEqual(await popup.run(`chrome.scripting.getRegisteredContentScripts().then((all) => all.flatMap((one) => one.matches))`), [`${TEAM}/*`]);
@@ -150,7 +155,7 @@ test("a new person types the server, allows only it, connects, and moves to anot
   await options.type("#server", "http://zumzum.example");
   await options.click("#server-use");
   await said("https");
-  await options.shoot(join(process.env.SHOTS_DIR || tmpdir(), "options-invalid.png"));
+  await options.shoot(shotAt("options-invalid"));
   await choose("notes.northwind.example", "deny", "1-deny");
   await said("did not allow");
   assert.equal(world.to(OTHER).filter((call) => call.path.startsWith("/api")).length, 0, "nothing is sent before the permission");
@@ -166,7 +171,7 @@ test("a new person types the server, allows only it, connects, and moves to anot
   await until("the account", async () => (await stateOf(popup)).aveia.available);
   await options.send("Page.bringToFront");
   await sleep(500);
-  await options.shoot(join(process.env.SHOTS_DIR || tmpdir(), "options-connected.png"));
+  await options.shoot(shotAt("options-connected"));
 
   await chrome.open("https://meet.google.com/abc-defg-hij");
   const idle = await until("two questions without a recording", () => { const asked = world.to(OTHER).filter((call) => call.path === "/api/ext/speakers"); return asked.length >= 2 && asked; }, 30);
