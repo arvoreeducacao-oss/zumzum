@@ -154,10 +154,10 @@ export function ConnectExtension({ initialDevices, email, install, address, olde
           >
             {install?.kind === "chrome-store" ? (
               <span data-el="endereco-para-extensao">
-                Instale e, quando ela pedir o endereço do ZumZum, informe <code className="copyable">{new URL(address).host}</code>. Se ela já está instalada, confira o endereço nas opções dela.
+                Instale e volte para esta página. Se a extensão pedir o endereço do ZumZum, informe <code className="copyable">{new URL(address).host}</code>.
               </span>
             ) : null}
-            {olderAddress ? <span>A extensão que você já usava se conecta em {new URL(olderAddress).host}.</span> : null}
+            {olderAddress ? <span>Se ela já está instalada e não pede o endereço, conecte em {new URL(olderAddress).host}.</span> : null}
           </NoteNotice>
         ) : null}
 
