@@ -6,9 +6,7 @@
 
 <p align="center"><b>A meeting recorder and notebook for your team, on your own server.</b></p>
 
-<p align="center">
-  <a href="../../releases/download/demo/demo.mp4"><img src="assets/cover.webp" width="720" alt="Watch the ZumZum video"></a>
-</p>
+https://github.com/user-attachments/assets/9b9a1d3c-46a0-4e7a-8ca4-74027e883f24
 
 - Records any meeting from a desktop app (macOS, Windows, Linux), the browser or the phone. No bot joins the call.
 - Separates the voices, and puts the right name on each one in Google Meet.
