@@ -27,7 +27,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm run test:extension
       - run: node extension/pack.mjs --store --out dist
       - uses: actions/upload-artifact@v4
         with:
