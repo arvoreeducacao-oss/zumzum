@@ -74,7 +74,7 @@ To package on your machine, install `cargo-packager`, run `python3 .github/scrip
 
 `.github/workflows/desktop.yml` tests on the three systems and builds `.dmg`, `.exe`, `.deb`, `.rpm` and AppImage. Pull requests and manual runs sign with a throwaway key, so those packages are never an update for anyone.
 
-To publish, raise `version` in `desktop/Cargo.toml` and push the tag `desktop-vX.Y.Z`. The release needs:
+To publish, raise `version` in `desktop/Cargo.toml` and push the tag `desktop-vX.Y.Z`. Without `DESKTOP_UPDATER_PUBLIC_KEY`, the tag builds nothing, so a release made somewhere else can use the same tag. The release needs:
 
 | Kind | Names |
 | --- | --- |

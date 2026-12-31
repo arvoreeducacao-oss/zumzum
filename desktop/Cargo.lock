@@ -603,7 +603,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "aveia-core"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "anyhow",
  "aveia-e2e",
@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "aveia-desktop"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "anyhow",
  "arboard",
@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "aveia-e2e"
-version = "0.4.63"
+version = "0.4.64"
 dependencies = [
  "aes-gcm",
  "argon2",
