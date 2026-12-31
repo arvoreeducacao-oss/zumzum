@@ -6,7 +6,7 @@
 
 <p align="center"><b>A meeting recorder and notebook for your team, on your own server.</b></p>
 
-https://github.com/user-attachments/assets/9b9a1d3c-46a0-4e7a-8ca4-74027e883f24
+https://github.com/user-attachments/assets/5605d955-b56b-46ba-a39d-2ad6812c292a
 
 - Records any meeting from a desktop app (macOS, Windows, Linux), the browser or the phone. No bot joins the call.
 - Separates the voices, and puts the right name on each one in Google Meet.
