@@ -107,7 +107,7 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
       return {
         through: "app",
         meetingId: current.meetingId,
-        title: sealedTitle(new Date(current.startedAt).toISOString()),
+        title: current.title?.trim() || sealedTitle(new Date(current.startedAt).toISOString()),
         clock: { startedAt: current.startedAt, recordedMs: current.recordedMs, runningSince },
         paused: state === "paused",
         muted,

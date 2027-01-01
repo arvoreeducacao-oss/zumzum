@@ -2,12 +2,12 @@
 
 import { type ReactNode, useState } from "react";
 import type { OpenedMeeting } from "@/lib/sealed-open";
-import { KEEP_APP_OPEN, KEY_WAITING_HEADING, keyWaitingDetail, lastCheckedLabel, TEAM_KEY_WAITING_DETAIL, TEAM_KEY_WAITING_HEADING } from "@/lib/sealed-view";
+import { KEEP_APP_OPEN, KEY_WAITING_HEADING, keyWaitingDetail, lastCheckedLabel, SILENT_DETAIL, SILENT_HEADING, TEAM_KEY_WAITING_DETAIL, TEAM_KEY_WAITING_HEADING } from "@/lib/sealed-view";
 import type { ProgressStep } from "@/lib/summary-progress";
 import { useBrowserKeys } from "./BrowserKeys";
 import { EmptyState } from "./EmptyState";
 import { FormattedNotes } from "./FormattedNotes";
-import { LockIcon, WarningIcon } from "./icons";
+import { LockIcon, MicIcon, WarningIcon } from "./icons";
 import { InlineText } from "./InlineText";
 import { SkeletonLines } from "./Skeleton";
 import { SummaryProgressNotice } from "./SummaryProgress";
@@ -16,8 +16,15 @@ import { hasSummary, linesOf, useSealedMeeting } from "./use-sealed-meeting";
 
 type View = "summary" | "transcript" | "notes";
 
-function SummaryView({ meeting }: { meeting: OpenedMeeting }) {
+function SummaryView({ meeting, ended }: { meeting: OpenedMeeting; ended: boolean }) {
   const sections = meeting.summary?.sections.filter((section) => section.items.length > 0) ?? [];
+  if (!hasSummary(meeting) && ended && meeting.silent) {
+    return (
+      <EmptyState icon={<MicIcon size={20} />} title={SILENT_HEADING} el="sem-fala">
+        {SILENT_DETAIL}
+      </EmptyState>
+    );
+  }
   if (!hasSummary(meeting)) {
     return (
       <EmptyState icon={<LockIcon size={20} />} title="Sem resumo" el="sem-resumo">
@@ -63,7 +70,7 @@ function SummaryView({ meeting }: { meeting: OpenedMeeting }) {
   );
 }
 
-function OpenedBody({ meeting, startedAt, resumedAt, writing }: { meeting: OpenedMeeting; startedAt: string; resumedAt?: string[]; writing: boolean }) {
+function OpenedBody({ meeting, startedAt, resumedAt, ended, writing }: { meeting: OpenedMeeting; startedAt: string; resumedAt?: string[]; ended: boolean; writing: boolean }) {
   const [view, setView] = useState<View>("summary");
   const hasNotes = Boolean(meeting.ownerNotes?.trim());
   const lines = linesOf(meeting, startedAt);
@@ -101,7 +108,7 @@ function OpenedBody({ meeting, startedAt, resumedAt, writing }: { meeting: Opene
         </div>
       </div>
       <div id="conteudo-da-nota" role="tabpanel" aria-labelledby={`ver-${view}`}>
-        {view === "summary" ? writing ? <SkeletonLines rows={4} /> : <SummaryView meeting={meeting} /> : null}
+        {view === "summary" ? writing ? <SkeletonLines rows={4} /> : <SummaryView meeting={meeting} ended={ended} /> : null}
         {view === "transcript" ? (
           lines.length > 0 ? (
             <div className="said-list sealed-transcript" data-el="transcricao">
@@ -162,12 +169,13 @@ type BrowserSealedNoteProps = {
   resumedAt?: string[];
   ownerName: string;
   teamId: string | null;
+  ended: boolean;
   writing: boolean;
   progress: ProgressStep[] | null;
   onOpened: (title: string | null) => void;
 };
 
-export function BrowserSealedNote({ meetingId, startedAt, resumedAt, ownerName, teamId, writing, progress, onOpened }: BrowserSealedNoteProps) {
+export function BrowserSealedNote({ meetingId, startedAt, resumedAt, ownerName, teamId, ended, writing, progress, onOpened }: BrowserSealedNoteProps) {
   const { opening, checkedAt, checking, check, stillWriting } = useSealedMeeting({ meetingId, teamId, writing, onOpened });
 
   if (opening.kind === "open") {
@@ -178,7 +186,7 @@ export function BrowserSealedNote({ meetingId, startedAt, resumedAt, ownerName, 
             <SummaryProgressNotice progress={progress} foot={KEEP_APP_OPEN} />
           </div>
         ) : null}
-        <OpenedBody meeting={opening.meeting} startedAt={startedAt} resumedAt={resumedAt} writing={stillWriting} />
+        <OpenedBody meeting={opening.meeting} startedAt={startedAt} resumedAt={resumedAt} ended={ended} writing={stillWriting} />
       </>
     );
   }

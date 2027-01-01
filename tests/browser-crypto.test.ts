@@ -132,6 +132,22 @@ describe("a linked browser opens sealed meetings", () => {
     expect(await openHeadTitle(sodium, { id: MEETING, fields: { title: meeting.fields.title! }, wrap: { keyVersion: 1, wrap: meeting.wraps[1]!.wrap } }, holder(lia), null)).toBe("Planejamento do semestre");
   });
 
+  it("tells a recording without speech from one that still waits for its transcript", async () => {
+    const lia = person("lia.moreira@exemplo.com");
+    const transcript = sodium.randombytes_buf(32);
+    const scope = MEETING.toLowerCase();
+    const opened = async (blocks: SealedMeeting["blocks"]) => {
+      const wraps = [{ kind: "transcript", keyVersion: 1, wrap: wrapFor(lia.identity.subarray(0, 32), transcript) }];
+      const outcome = await openMeeting(sodium, { id: MEETING, fields: {}, wraps, teamWraps: [], blocks }, holder(lia), null);
+      return outcome.state === "open" && outcome.meeting.silent;
+    };
+    const minute = (name: string, lines: unknown[]) => seal(transcript, scope, name, JSON.stringify(lines));
+    expect(await opened([{ minute: 0, sealed: minute("transcript/0", []) }])).toBe(true);
+    expect(await opened([{ minute: 0, sealed: minute("transcript/0", [{ speaker: 0, text: "Oi.", startMs: 0, endMs: 900 }]) }])).toBe(false);
+    expect(await opened([{ minute: 0, sealed: minute("transcript/7", []) }])).toBe(false);
+    expect(await opened([])).toBe(false);
+  });
+
   it("does not open a field moved to another meeting or another field", async () => {
     const lia = person("lia.moreira@exemplo.com");
     const summary = sodium.randombytes_buf(32);

@@ -9,7 +9,7 @@ import type { NoteParticipant } from "@/lib/meeting-participants";
 import { notesToPlainText } from "@/lib/notes/schema";
 import { namesMatch } from "@/lib/person-names";
 import type { OpenedMeeting } from "@/lib/sealed-open";
-import { APP_DOWNLOAD_HREF, askAccessHref, KEEP_APP_OPEN, KEY_WAITING_HEADING, keyWaitingDetail, lastCheckedLabel, LINK_DETAIL, LINK_HEADING, OLD_LINK_DETAIL, OLD_LINK_HEADING, SEALED_DETAIL, SEALED_HEADING, TEAM_KEY_WAITING_DETAIL, TEAM_KEY_WAITING_HEADING } from "@/lib/sealed-view";
+import { APP_DOWNLOAD_HREF, askAccessHref, KEEP_APP_OPEN, KEY_WAITING_HEADING, keyWaitingDetail, lastCheckedLabel, LINK_DETAIL, LINK_HEADING, OLD_LINK_DETAIL, OLD_LINK_HEADING, SEALED_DETAIL, SEALED_HEADING, SILENT_DETAIL, SILENT_HEADING, TEAM_KEY_WAITING_DETAIL, TEAM_KEY_WAITING_HEADING } from "@/lib/sealed-view";
 import { summaryNowCopy } from "@/lib/summary-progress";
 import { taskBelongsTo } from "@/lib/task-owner";
 import { LINK_BROWSER_HREF } from "../../BrowserGate";
@@ -164,7 +164,8 @@ function SealedNoteByKey(props: PhoneSealedNoteProps) {
   const people = openedPeople(opened, props.participants, viewer);
   const lines = opened ? linesOf(opened, meeting.startedAt) : [];
   const ownerNotes = opened?.ownerNotes?.trim() ? opened.ownerNotes : null;
-  const failed = meeting.state === "summary-failed";
+  const silent = meeting.state !== "recording" && opened?.silent === true;
+  const failed = meeting.state === "summary-failed" && !silent;
 
   async function copy(text: string, done: string) {
     try {
@@ -203,13 +204,17 @@ function SealedNoteByKey(props: PhoneSealedNoteProps) {
               <NoteTextSkeleton />
             ) : found.summary && hasSummary(found) ? (
               <NoteSummary summary={found.summary.summary} sections={found.summary.sections} textOf={(text) => <InlineText text={text} />} />
+            ) : silent ? (
+              <NoteEmpty title={SILENT_HEADING} dataEl="sem-fala">
+                {SILENT_DETAIL}
+              </NoteEmpty>
             ) : failed ? null : (
               <NoteEmpty title="Sem resumo" dataEl="sem-resumo">
                 O resumo desta reunião ainda não saiu. Ele fica pronto quando o app do computador abrir.
               </NoteEmpty>
             )
           ) : null}
-          {tab === "tasks" ? <NoteTasks tasks={tasksOf(found, viewer, isOwner)} done={marks.done} onMark={marks.mark} emptyText={hasSummary(found) ? "Ninguém pediu nem assumiu nada nesta reunião." : "As tarefas aparecem junto com o resumo."} /> : null}
+          {tab === "tasks" ? <NoteTasks tasks={tasksOf(found, viewer, isOwner)} done={marks.done} onMark={marks.mark} emptyText={hasSummary(found) || silent ? "Ninguém pediu nem assumiu nada nesta reunião." : "As tarefas aparecem junto com o resumo."} /> : null}
           {tab === "transcript" ? (
             lines.length > 0 ? (
               <NoteTranscript meetingId={meeting.id} lines={lines} people={people} resumedAt={meeting.resumedAt} />

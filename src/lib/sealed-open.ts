@@ -31,6 +31,7 @@ export type OpenedMeeting = {
   speakers: Record<string, string>;
   ownerNotes: string | null;
   lines: OpenedLine[] | null;
+  silent: boolean;
   broken: string[];
 };
 
@@ -316,6 +317,7 @@ export async function openMeeting(sodium: SodiumApi, meeting: SealedMeeting, hol
         speakers: readSpeakers(parsed(field("speakers"), "speakers", broken)),
         ownerNotes: field("ownerNotes"),
         lines,
+        silent: lines?.length === 0 && (meeting.blocks ?? []).length > 0 && !broken.some((name) => name.startsWith("transcript/")),
         broken,
       },
     };
