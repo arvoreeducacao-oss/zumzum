@@ -72,6 +72,23 @@ describe.skipIf(!hasTestDatabase || !hasFfmpeg())("gravação do celular enviada
     rmSync(workDir, { recursive: true, force: true });
   });
 
+  it("the signed-in page sends a shared audio and gets the finished note", async () => {
+    const { POST } = await import("@/app/api/meetings/import/route");
+    const send = (headers: Record<string, string>) =>
+      POST(new Request(`${BASE}/api/meetings/import`, { method: "POST", headers, body: new Uint8Array(wav) }), { params: Promise.resolve({}) });
+    const lia = { "x-auth-request-email": "lia.moreira@exemplo.com" };
+    expect((await send({ "content-type": "audio/wav" })).status).toBe(401);
+    expect((await send({ ...lia, "content-type": "text/html" })).status).toBe(400);
+    expect((await send({ ...lia, "content-type": "audio/wav", "sec-fetch-site": "cross-site" })).status).toBe(403);
+    const sent = await send({ ...lia, "content-type": "audio/wav" });
+    expect(sent.status).toBe(201);
+    const { id } = (await sent.json()) as { id: string };
+    await waitUntilSummarized(id);
+    const row = await database.pool.query<{ seconds: number; state: string }>("SELECT seconds, state FROM meetings WHERE id = $1", [id]);
+    expect(row.rows[0]?.seconds).toBe(5);
+    expect(row.rows[0]?.state).not.toBe("recording");
+  });
+
   it("só o código do app entra", async () => {
     expect((await post(liaExtension, memo, "audio/x-m4a")).status).toBe(401);
     expect((await post("", memo, "audio/x-m4a")).status).toBe(401);

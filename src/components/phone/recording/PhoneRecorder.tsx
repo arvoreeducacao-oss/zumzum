@@ -6,7 +6,7 @@ import { appRecorder, type AppRecording, appRecorderView, followAppRecorder, isI
 import { listQueuedChunks } from "@/lib/chunk-queue";
 import { haptic } from "@/lib/haptics";
 import { isHappening, type NearbyMeeting, writeRecordingHere } from "@/lib/live-recording";
-import { readPendingStops, rememberStop, settlePendingStops } from "@/lib/pending-stops";
+import { type PendingStop, readPendingStops, rememberStop, settlePendingStops } from "@/lib/pending-stops";
 import { clockFrom, pauseClock, type RecordingClock, resumeClock } from "@/lib/recording-clock";
 import { listSealedParts } from "@/lib/sealed-part-queue";
 import { sealedTitle } from "@/lib/sealed-view";
@@ -44,7 +44,7 @@ type PhoneRecorder = {
   pause: () => void;
   resume: () => void;
   finish: () => void;
-  close: (meetingId: string) => void;
+  close: (meetingId: string, endedAt?: number) => void;
   retry: (id: string) => void;
   discard: (id: string) => void;
   stopArriving: () => void;
@@ -65,11 +65,11 @@ async function waitingParts(meetingId: string): Promise<number> {
   return [...chunks, ...parts].filter((part) => part.meetingId === meetingId).length;
 }
 
-async function stopOnServer(meetingId: string): Promise<number | null> {
+async function stopOnServer({ meetingId, endedAt }: PendingStop): Promise<number | null> {
   const answer = await fetch(`/api/meetings/${meetingId}/stop`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: "{}",
+    body: JSON.stringify({ endedAt }),
     credentials: "same-origin",
   }).catch(() => null);
   return answer?.status ?? null;
@@ -240,8 +240,8 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
   }, [live, resumeBrowser]);
 
   const close = useCallback(
-    (meetingId: string) => {
-      rememberStop(meetingId, Date.now());
+    (meetingId: string, endedAt?: number) => {
+      rememberStop({ meetingId, at: Date.now(), endedAt });
       setClosing((current) => new Set([...current, meetingId]));
       void settle();
     },
@@ -259,7 +259,7 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
     }
     const meetingId = live.meetingId;
     if (!meetingId) return;
-    rememberStop(meetingId, Date.now());
+    rememberStop({ meetingId, at: Date.now() });
     setClosing((current) => new Set([...current, meetingId]));
     flushingRef.current = true;
     leavingRef.current = meetingId;

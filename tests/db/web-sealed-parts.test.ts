@@ -70,6 +70,15 @@ describe.skipIf(!hasTestDatabase)("the browser records sealed to the owner's key
     return id;
   }
 
+  const settled = (id: string) =>
+    vi.waitFor(
+      async () => {
+        const state = await database.pool.query<{ state: string }>("SELECT state FROM meetings WHERE id = $1", [id]);
+        expect(state.rows[0]?.state).toBe("ready");
+      },
+      { timeout: 5000, interval: 50 },
+    );
+
   const put = (token: Caller, id: string, kind: string, seq: number, query: string, body: Uint8Array<ArrayBuffer> = sealedPart()) =>
     call("part", "PUT", token, { params: { id, kind, seq: String(seq) }, query, body, contentType: "application/octet-stream" });
 
@@ -196,13 +205,35 @@ describe.skipIf(!hasTestDatabase)("the browser records sealed to the owner's key
     expect(row.rows[0]).toEqual({ kinds: ["owner", "summary", "transcript"] });
     const stopped = await call("stop", "POST", tokens.lia, { params: { id }, body: "{}", contentType: "application/json" });
     expect(stopped.status).toBe(200);
-    await vi.waitFor(
-      async () => {
-        const state = await database.pool.query<{ state: string }>("SELECT state FROM meetings WHERE id = $1", [id]);
-        expect(state.rows[0]?.state).toBe("ready");
-      },
-      { timeout: 5000, interval: 50 },
-    );
+    await settled(id);
+  });
+
+  it("dates a shared audio by its own length, however long the upload takes", async () => {
+    const wraps = ["owner", "summary", "transcript"].map((kind) => ({ email: lia.email, kind, keyVersion: 2, wrap: randomBytes(80).toString("base64url") }));
+    const endedAt = Date.now() - 60 * 60 * 1000;
+    const startedAt = endedAt - 185_000;
+    const started = await call("start", "POST", tokens.lia, { body: JSON.stringify({ sources: ["mic"], startedAt, e2e: { fields: {}, wraps } }), contentType: "application/json" });
+    const { id } = (await started.json()) as { id: string };
+    expect((await put(tokens.lia, id, "audio", 0, "?source=mic&keyVersion=2")).status).toBe(200);
+    expect((await call("stop", "POST", tokens.lia, { params: { id }, body: JSON.stringify({ endedAt }), contentType: "application/json" })).status).toBe(200);
+    const row = await database.pool.query<{ started_at: Date; seconds: number }>("SELECT started_at, seconds FROM meetings WHERE id = $1", [id]);
+    expect(row.rows[0]?.started_at.getTime()).toBe(startedAt);
+    expect(row.rows[0]?.seconds).toBe(185);
+    await settled(id);
+  });
+
+  it.each([{ startedAt: Date.now() + 60 * 60 * 1000 }, { startedAt: 1_000 }, { startedAt: "yesterday" }])("starts now when the start is not believable: %o", async (given) => {
+    const wraps = ["owner", "summary", "transcript"].map((kind) => ({ email: lia.email, kind, keyVersion: 2, wrap: randomBytes(80).toString("base64url") }));
+    const before = Date.now();
+    const started = await call("start", "POST", tokens.lia, { body: JSON.stringify({ sources: ["mic"], ...given, e2e: { fields: {}, wraps } }), contentType: "application/json" });
+    const { id } = (await started.json()) as { id: string };
+    const row = await database.pool.query<{ started_at: Date }>("SELECT started_at FROM meetings WHERE id = $1", [id]);
+    expect(row.rows[0]?.started_at.getTime()).toBeGreaterThanOrEqual(before);
+    expect(row.rows[0]?.started_at.getTime()).toBeLessThanOrEqual(Date.now());
+    expect((await call("stop", "POST", tokens.lia, { params: { id }, body: JSON.stringify({ endedAt: 1_000 }), contentType: "application/json" })).status).toBe(200);
+    const ended = await database.pool.query<{ ended_at: Date }>("SELECT ended_at FROM meetings WHERE id = $1", [id]);
+    expect(ended.rows[0]?.ended_at.getTime()).toBeGreaterThanOrEqual(before);
+    await settled(id);
   });
 
   it("refuses a sealed start for accounts outside end-to-end and a start without the owner's key", async () => {

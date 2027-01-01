@@ -6,6 +6,7 @@ import { badRequest } from "@/lib/errors";
 import { appRoute, isUuid, json, readJsonBody } from "@/lib/http";
 import { createMeeting, isActiveFolderMember, type AudioSource } from "@/lib/meetings";
 import { rememberInviteesLater } from "@/lib/meeting-invitees";
+import { momentWithin, OLDEST_START_MS } from "@/lib/recording-times";
 import { attachPreparation, isCalendarEventId } from "@/lib/preparations";
 import { refuseOpenRecording } from "@/lib/sealed-guard";
 import type { User } from "@/lib/users";
@@ -35,14 +36,16 @@ export const POST = appRoute(async ({ request, user, pool }) => {
   if (isUuid(body.onEndFolderId) && (await isActiveFolderMember(pool, body.onEndFolderId, user.id))) {
     onEndFolderId = body.onEndFolderId;
   }
+  const receivedAt = Date.now();
+  const startedAt = momentWithin(body.startedAt, receivedAt - OLDEST_START_MS, receivedAt) ?? receivedAt;
   const title = typeof body.title === "string" ? body.title.trim().slice(0, LIMITS.titleChars) : "";
   const id = sealed
     ? await withTransaction(pool, async (db) => {
-        const created = await createMeeting(db, { ownerId: user.id, title: "", source: "audio", audioSources, onEndFolderId });
+        const created = await createMeeting(db, { ownerId: user.id, title: "", source: "audio", audioSources, onEndFolderId, now: new Date(startedAt) });
         await sealMeetingIn(db, created, user, sealed);
         return created;
       })
-    : await createMeeting(pool, { ownerId: user.id, title: title || DEFAULT_TITLE, source: "audio", audioSources, onEndFolderId });
+    : await createMeeting(pool, { ownerId: user.id, title: title || DEFAULT_TITLE, source: "audio", audioSources, onEndFolderId, now: new Date(startedAt) });
   if (isCalendarEventId(body.calendarEventId)) {
     await attachPreparation(pool, user.id, body.calendarEventId, id);
     rememberInviteesLater(pool, user, body.calendarEventId, id);
