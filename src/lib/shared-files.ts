@@ -5,21 +5,28 @@ type SharedPart = { kind: "text"; text: string } | { kind: "file"; name: string;
 
 type ShareHost = EventTarget & { ReactNativeWebView?: { postMessage: (message: string) => void } };
 
-type ShareListener = { arriving: () => void; arrived: (files: File[]) => void };
+type ShareListener = { largestBytes: number; arriving: () => void; arrived: (files: File[]) => void };
 
 function decoded(base64: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
 }
 
-export function receiveSharedFiles({ arriving, arrived }: ShareListener, host: ShareHost = window): (() => void) | null {
+export function receiveSharedFiles({ largestBytes, arriving, arrived }: ShareListener, host: ShareHost = window): (() => void) | null {
   const app = host.ReactNativeWebView;
   if (typeof app?.postMessage !== "function") return null;
-  const files: { name: string; mime: string; pieces: Uint8Array<ArrayBuffer>[] }[] = [];
+  const files: { name: string; mime: string; size: number; pieces: Uint8Array<ArrayBuffer>[] }[] = [];
+  const keepPiece = (base64: string) => {
+    const file = files.at(-1);
+    if (!file || file.size > largestBytes) return;
+    const piece = decoded(base64);
+    file.size += piece.byteLength;
+    file.pieces.push(piece);
+  };
   const hear = (event: Event) => {
     const part = (event as CustomEvent<SharedPart | undefined>).detail;
     arriving();
-    if (part?.kind === "file") files.push({ name: part.name, mime: part.mime, pieces: [] });
-    else if (part?.kind === "chunk") files.at(-1)?.pieces.push(decoded(part.base64));
+    if (part?.kind === "file") files.push({ name: part.name, mime: part.mime, size: 0, pieces: [] });
+    else if (part?.kind === "chunk") keepPiece(part.base64);
     else if (part?.kind === "end") {
       stop();
       arrived(files.map(({ name, mime, pieces }) => new File(pieces, name, { type: mime })));

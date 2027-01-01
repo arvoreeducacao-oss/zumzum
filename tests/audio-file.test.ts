@@ -54,6 +54,15 @@ describe("opusDurationMs", () => {
     expect(await opusDurationMs(new Blob([head, oggPage(samples, text("last"))]))).toBeNull();
   });
 
+  it("does not take the name of a page inside the sound for a page", async () => {
+    const inside = oggPage(48_000n * 999n, text("x")).slice(0, 20);
+    expect(await opusDurationMs(new Blob([head, oggPage(48_000n * 5n, inside)]))).toBe(5_000);
+  });
+
+  it("says nothing when the file was cut in the middle of a page", async () => {
+    expect(await opusDurationMs(new Blob([head, oggPage(48_000n, text("last")).slice(0, -2)]))).toBeNull();
+  });
+
   it("says nothing about another kind of file", async () => {
     expect(await opusDurationMs(new Blob([text("ID3\u0004 OggS")]))).toBeNull();
   });

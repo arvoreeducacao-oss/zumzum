@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { receiveSharedFiles } from "@/lib/shared-files";
 
+const LARGEST_BYTES = 20;
+
 function phoneApp() {
   const host = Object.assign(new EventTarget(), { ReactNativeWebView: { postMessage: vi.fn<(message: string) => void>() } });
   const give = (detail: unknown) => host.dispatchEvent(new CustomEvent("toolsappshared", { detail }));
@@ -12,7 +14,7 @@ describe("receiveSharedFiles", () => {
     const { host, give } = phoneApp();
     const arriving = vi.fn();
     const arrived = vi.fn<(files: File[]) => void>();
-    receiveSharedFiles({ arriving, arrived }, host);
+    receiveSharedFiles({ largestBytes: LARGEST_BYTES, arriving, arrived }, host);
     expect(host.ReactNativeWebView.postMessage).toHaveBeenCalledExactlyOnceWith('{"type":"tools-app-share-ready"}');
 
     give({ kind: "file", name: "one.ogg", mime: "audio/ogg" });
@@ -35,14 +37,26 @@ describe("receiveSharedFiles", () => {
     expect(arrived).toHaveBeenCalledOnce();
   });
 
+  it("keeps no piece of a file after it passes the limit", () => {
+    const { host, give } = phoneApp();
+    const arrived = vi.fn<(files: File[]) => void>();
+    receiveSharedFiles({ largestBytes: LARGEST_BYTES, arriving: vi.fn(), arrived }, host);
+    give({ kind: "file", name: "big.ogg", mime: "audio/ogg" });
+    for (let piece = 0; piece < 10; piece++) give({ kind: "chunk", base64: btoa("8 bytes!") });
+    give({ kind: "file", name: "small.ogg", mime: "audio/ogg" });
+    give({ kind: "chunk", base64: btoa("8 bytes!") });
+    give({ kind: "end" });
+    expect(arrived.mock.calls[0]?.[0].map(({ size }) => size)).toEqual([24, 8]);
+  });
+
   it("does nothing outside the app", () => {
-    expect(receiveSharedFiles({ arriving: vi.fn(), arrived: vi.fn() }, new EventTarget())).toBeNull();
+    expect(receiveSharedFiles({ largestBytes: LARGEST_BYTES, arriving: vi.fn(), arrived: vi.fn() }, new EventTarget())).toBeNull();
   });
 
   it("stops hearing when the page leaves", () => {
     const { host, give } = phoneApp();
     const arrived = vi.fn();
-    receiveSharedFiles({ arriving: vi.fn(), arrived }, host)?.();
+    receiveSharedFiles({ largestBytes: LARGEST_BYTES, arriving: vi.fn(), arrived }, host)?.();
     give({ kind: "end" });
     expect(arrived).not.toHaveBeenCalled();
   });

@@ -1,8 +1,9 @@
 const PLAYER_PATIENCE_MS = 5_000;
 const HEAD_BYTES = 512;
-const OGG_LARGEST_PAGE_BYTES = 27 + 255 + 255 * 255;
+const OGG_HEADER_BYTES = 27;
+const OGG_LARGEST_PAGE_BYTES = OGG_HEADER_BYTES + 255 + 255 * 255;
 const OGG_POSITION_OFFSET = 6;
-const OGG_POSITION_BYTES = 8;
+const OGG_SEGMENT_COUNT_OFFSET = 26;
 const OPUS_SAMPLES_PER_MS = 48n;
 const LONGEST_MS = 24 * 60 * 60 * 1000;
 
@@ -31,11 +32,18 @@ export async function audioTypeOf(file: Blob): Promise<string | null> {
   return soundOf(await bytesOf(file.slice(0, HEAD_BYTES)));
 }
 
+function isLastOggPage(bytes: Uint8Array, at: number): boolean {
+  if (!hasText(bytes, "OggS\u0000", at)) return false;
+  const body = at + OGG_HEADER_BYTES + (bytes[at + OGG_SEGMENT_COUNT_OFFSET] ?? 0);
+  const segments = bytes.subarray(at + OGG_HEADER_BYTES, body);
+  return body + segments.reduce((total, size) => total + size, 0) === bytes.byteLength;
+}
+
 export async function opusDurationMs(file: Blob): Promise<number | null> {
   const head = await bytesOf(file.slice(0, HEAD_BYTES));
   if (!head.some((_, index) => hasText(head, "OpusHead", index))) return null;
   const tail = await bytesOf(file.slice(Math.max(0, file.size - OGG_LARGEST_PAGE_BYTES)));
-  const lastPage = tail.findLastIndex((_, index) => index + OGG_POSITION_OFFSET + OGG_POSITION_BYTES <= tail.byteLength && hasText(tail, "OggS", index));
+  const lastPage = tail.findLastIndex((_, index) => isLastOggPage(tail, index));
   if (lastPage < 0) return null;
   const samples = new DataView(tail.buffer).getBigInt64(lastPage + OGG_POSITION_OFFSET, true);
   const durationMs = Number(samples / OPUS_SAMPLES_PER_MS);

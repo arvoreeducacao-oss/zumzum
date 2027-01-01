@@ -7,7 +7,7 @@ import { ApiError, errorMessage } from "@/lib/client-api";
 import { haptic } from "@/lib/haptics";
 import { flushSealedParts } from "@/lib/sealed-part-queue";
 import { prepareSealedOwner, type SealedOwner, writePin } from "@/lib/sealed-recording";
-import { keepOpenAudio, keepSealedAudio } from "@/lib/shared-audio";
+import { keepOpenAudio, keepSealedAudio, MAX_SHARED_AUDIO_BYTES } from "@/lib/shared-audio";
 import { receiveSharedFiles } from "@/lib/shared-files";
 import { type PinnedKey, safetyCode } from "@/lib/web-seal";
 import { KeyChangedDialog } from "../KeyChangedDialog";
@@ -88,6 +88,7 @@ export function SharedAudio() {
       if (waitingRef.current.length === 0) setStep(NOTHING_ARRIVED);
     }, ARRIVAL_PATIENCE_MS);
     const stop = receiveSharedFiles({
+      largestBytes: MAX_SHARED_AUDIO_BYTES,
       arriving: () => clearTimeout(patience),
       arrived: (files) => {
         waitingRef.current = files;
