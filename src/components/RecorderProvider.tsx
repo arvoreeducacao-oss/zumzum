@@ -27,6 +27,7 @@ import { HEARING_MESSAGES, MicrophoneReopening, RecordingHearing, WarningsSent, 
 import { blockPeakRms, isSilentSegment, SILENCE_PEAK_RMS } from "@/lib/silence";
 import { elapsedClock } from "@/lib/format";
 import { ChevronRightIcon, DownloadIcon, LockIcon, MicIcon, StopSquare } from "./icons";
+import { KeyChangedDialog } from "./KeyChangedDialog";
 import { Modal } from "./Modal";
 
 type AudioSource = "mic" | "tab";
@@ -960,25 +961,13 @@ export function RecorderProvider({
         </Modal>
       ) : null}
       {keyAlert ? (
-        <Modal
-          title="A chave da sua conta mudou"
-          description="O ZumZum tranca a gravação com a chave da sua conta. A chave que chegou agora é diferente da que este aparelho conhecia. Confira se o código abaixo é igual ao seu código de segurança na página de um time no app do computador. Se for diferente, não grave por aqui e avise o time."
-          dataEl="aviso-chave-mudou"
+        <KeyChangedDialog
+          safety={keyAlert.safety}
+          advice="Se for diferente, não grave por aqui e avise o time."
+          confirmLabel="Gravar mesmo assim"
+          onConfirm={recordWithNewKey}
           onClose={() => setKeyAlert(null)}
-          width={480}
-        >
-          <p className="key-safety" data-el="codigo-de-seguranca" aria-label={`Código de segurança: ${keyAlert.safety}`}>
-            {keyAlert.safety}
-          </p>
-          <div className="row" style={{ justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
-            <button type="button" className="btn ghost" data-el="agora-nao-chave" data-autofocus onClick={() => setKeyAlert(null)}>
-              Agora não
-            </button>
-            <button type="button" className="btn primary" data-el="gravar-com-chave-nova" onClick={recordWithNewKey}>
-              Gravar mesmo assim
-            </button>
-          </div>
-        </Modal>
+        />
       ) : null}
       {startProblem ? (
         <Modal title="Não consegui começar a gravação" description={startProblem} dataEl="erro-comecar-gravacao" onClose={() => setStartProblem(null)} width={440}>

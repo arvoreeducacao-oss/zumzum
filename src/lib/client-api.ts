@@ -20,6 +20,10 @@ export async function api<Result = unknown>(path: string, init: ApiInit = {}): P
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
     credentials: "same-origin",
   });
+  return answerOf<Result>(response);
+}
+
+export async function answerOf<Result>(response: Response): Promise<Result> {
   if (!response.ok) {
     let code = "error";
     let message = "Não consegui terminar agora. Tente de novo.";

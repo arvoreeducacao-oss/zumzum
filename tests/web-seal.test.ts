@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { prepareSealedOwner, recordingStartBody, splitTranscript } from "@/lib/sealed-recording";
+import { listSealedParts } from "@/lib/sealed-part-queue";
+import { newSealedSession, prepareSealedOwner, recordingStartBody, sealAudioFile, splitTranscript } from "@/lib/sealed-recording";
 import {
   audioPartPlain,
   boxPublicKeyOf,
@@ -85,6 +86,19 @@ describe("the browser seals recording parts to the owner's public key", () => {
     const lia = person();
     const tooBig = new Uint8Array(MAX_WEB_PART_BYTES - WEB_PART_OVERHEAD + 1);
     expect(() => sealWebPart(sodium, { meetingId: "m-1", kind: "audio", source: "mic", seq: 0, plain: tooBig, boxPublicKey: lia.box.publicKey })).toThrow();
+  });
+
+  it("splits a shared audio into sealed parts that join back into the same file", async () => {
+    const lia = person();
+    const key = keyOf(lia, "lia.moreira@exemplo.com");
+    const session = newSealedSession("m-shared", { sodium, key, boxPublicKey: boxPublicKeyOf(sodium, key) });
+    const audio = new Uint8Array(MAX_AUDIO_SLICE_BYTES * 2 + 10).map((_, index) => index % 251);
+    await sealAudioFile(session, { audio: new Blob([audio]), mime: "audio/ogg", startedAt: 1_765_000_000_000 });
+    const parts = (await listSealedParts()).filter((part) => part.meetingId === "m-shared");
+    expect(parts.map(({ kind, source, seq, keyVersion }) => ({ kind, source, seq, keyVersion }))).toEqual([0, 1, 2].map((seq) => ({ kind: "audio", source: "mic", seq, keyVersion: 1 })));
+    const opened = await Promise.all(parts.map(async (part) => readAudioPartPlain(open(new Uint8Array(await part.sealed.arrayBuffer()), lia, "m-shared", `web/audio/mic/${part.seq}`))));
+    expect(opened.map(({ header }) => header)).toEqual([0, 1, 2].map((part) => ({ v: 1, take: 0, part, startedAt: 1_765_000_000_000, offsetMs: 0, mime: "audio/ogg" })));
+    expect(Buffer.concat(opened.map((part) => part.audio)).equals(Buffer.from(audio))).toBe(true);
   });
 
   it("carries the call title sealed inside the audio header, never in the clear", () => {

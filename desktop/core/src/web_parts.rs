@@ -260,6 +260,10 @@ pub fn upload_kind(mime: &str, size: usize) -> Result<(&'static str, &'static st
         "" | "audio/webm" | "video/webm" => Ok(("audio/webm", "audio.webm")),
         "audio/ogg" => Ok(("audio/ogg", "audio.ogg")),
         "audio/mp4" | "video/mp4" => Ok(("audio/mp4", "audio.m4a")),
+        "audio/mpeg" => Ok(("audio/mpeg", "audio.mp3")),
+        "audio/wav" => Ok(("audio/wav", "audio.wav")),
+        "audio/aac" => Ok(("audio/aac", "audio.aac")),
+        "audio/flac" => Ok(("audio/flac", "audio.flac")),
         _ => Err(anyhow!("o navegador gravou um tipo de áudio que o app não transcreve")),
     }
 }
@@ -410,6 +414,10 @@ mod tests {
         assert_eq!(upload_kind("audio/webm;codecs=opus", 10).unwrap(), ("audio/webm", "audio.webm"));
         assert_eq!(upload_kind("Audio/MP4", 10).unwrap(), ("audio/mp4", "audio.m4a"));
         assert_eq!(upload_kind("audio/ogg", 10).unwrap(), ("audio/ogg", "audio.ogg"));
+        assert_eq!(upload_kind("audio/mpeg", 10).unwrap(), ("audio/mpeg", "audio.mp3"));
+        assert_eq!(upload_kind("audio/wav", 10).unwrap(), ("audio/wav", "audio.wav"));
+        assert_eq!(upload_kind("audio/aac", 10).unwrap(), ("audio/aac", "audio.aac"));
+        assert_eq!(upload_kind("audio/flac", 10).unwrap(), ("audio/flac", "audio.flac"));
         assert!(upload_kind("text/html", 10).is_err());
         assert!(upload_kind("audio/webm", 0).is_err());
         assert!(upload_kind("audio/webm", MAX_TAKE_AUDIO_BYTES + 1).is_err());

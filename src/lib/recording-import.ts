@@ -5,21 +5,19 @@ import { LIMITS } from "./config";
 import { badRequest } from "./errors";
 import { createMeeting, endMeeting, moveMeetingToTrash, type AudioSource } from "./meetings";
 import { dataDirectory } from "./paths";
+import { momentWithin, OLDEST_START_MS } from "./recording-times";
 import { chunkSpeaker, summarizeInBackground } from "./route-helpers";
 import { refuseOpenRecording } from "./sealed-guard";
 import type { User } from "./users";
 
 const IMPORTED_SOURCES: AudioSource[] = ["mic"];
-const OLDEST_START_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const ACCEPTED_RECORDING_TYPE = /^(audio\/[a-z0-9.+-]+|video\/(mp4|3gpp|quicktime)|application\/octet-stream)(;.*)?$/i;
 
 export type RecordingImportOptions = { startedAt?: string | null; title?: string | null };
 
 function readStartedAt(raw: string | null | undefined, durationMs: number, now: number): number {
-  const given = Number(raw);
-  if (raw && Number.isSafeInteger(given) && given <= now && given >= now - OLDEST_START_MS) return given;
-  return now - durationMs;
+  return momentWithin(Number(raw), now - OLDEST_START_MS, now) ?? now - durationMs;
 }
 
 export async function importRecording(pool: Pool, user: User, audio: Uint8Array, options: RecordingImportOptions = {}): Promise<string> {

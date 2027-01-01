@@ -11,6 +11,7 @@ import {
   sealWebPart,
   transcriptPartPlain,
   WEB_PART_OVERHEAD,
+  type AudioPartHeader,
   type OwnerKey,
   type PinnedKey,
   type SodiumApi,
@@ -117,6 +118,27 @@ async function queuePart(session: SealedSession, part: { kind: "audio" | "transc
   await enqueueSealedPart({ meetingId: session.meetingId, kind: part.kind, source: part.source, seq: part.seq, keyVersion: session.owner.key.version, sealed: new Blob([sealed]) });
 }
 
+type AudioSlot = { seq: number; part: number };
+
+function slotsFor(session: SealedSession, source: WebPartSource, bytes: number, firstPart: number): AudioSlot[] {
+  const pieces = Math.max(1, Math.ceil(bytes / MAX_AUDIO_SLICE_BYTES));
+  return Array.from({ length: pieces }, (_, index) => ({ seq: session.audioSeq[source]++, part: firstPart + index }));
+}
+
+async function queueAudio(session: SealedSession, source: WebPartSource, header: Omit<AudioPartHeader, "v" | "part" | "title">, slots: AudioSlot[], audio: Blob): Promise<void> {
+  for (const [index, slot] of slots.entries()) {
+    const piece = new Uint8Array(await audio.slice(index * MAX_AUDIO_SLICE_BYTES, (index + 1) * MAX_AUDIO_SLICE_BYTES).arrayBuffer());
+    const plain = audioPartPlain({ v: 1, ...header, part: slot.part, ...(slot.part === 0 && session.title ? { title: session.title } : {}) }, piece);
+    await queuePart(session, { kind: "audio", source, seq: slot.seq, plain });
+  }
+}
+
+export async function sealAudioFile(session: SealedSession, file: { audio: Blob; mime: string; startedAt: number }): Promise<void> {
+  const source: WebPartSource = "mic";
+  const header = { take: session.nextTake[source]++, startedAt: file.startedAt, offsetMs: 0, mime: file.mime };
+  await queueAudio(session, source, header, slotsFor(session, source, file.audio.size, 0), file.audio);
+}
+
 export function startSealedTake(input: {
   session: SealedSession;
   source: WebPartSource;
@@ -139,19 +161,11 @@ export function startSealedTake(input: {
     take.blobs.push(event.data);
     const offsetMs = sliceStartedAt - take.startedAt;
     sliceStartedAt = Date.now();
-    const pieces = Math.max(1, Math.ceil(event.data.size / MAX_AUDIO_SLICE_BYTES));
-    const slots = Array.from({ length: pieces }, () => ({ seq: session.audioSeq[source]++, part: part++ }));
-    const blob = event.data;
-    const mime = take.mime;
-    const work = (async () => {
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      for (const [index, slot] of slots.entries()) {
-        const piece = bytes.subarray(index * MAX_AUDIO_SLICE_BYTES, (index + 1) * MAX_AUDIO_SLICE_BYTES);
-        const plain = audioPartPlain({ v: 1, take: take.take, part: slot.part, startedAt: take.startedAt, offsetMs, mime, ...(slot.part === 0 && session.title ? { title: session.title } : {}) }, piece);
-        await queuePart(session, { kind: "audio", source, seq: slot.seq, plain });
-      }
-      input.onQueued();
-    })().catch((error) => console.error("[zumzum] could not seal an audio part", error));
+    const slots = slotsFor(session, source, event.data.size, part);
+    part += slots.length;
+    const work = queueAudio(session, source, { take: take.take, startedAt: take.startedAt, offsetMs, mime: take.mime }, slots, event.data)
+      .then(input.onQueued)
+      .catch((error) => console.error("[zumzum] could not seal an audio part", error));
     pending.push(work);
   };
 

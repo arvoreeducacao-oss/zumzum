@@ -1,11 +1,11 @@
-export type PendingStop = { meetingId: string; at: number };
+export type PendingStop = { meetingId: string; at: number; endedAt?: number };
 
 type KeyValueStore = Pick<Storage, "getItem" | "setItem">;
 
 type StopTools = {
   now: number;
   waitingParts: (meetingId: string) => Promise<number>;
-  stop: (meetingId: string) => Promise<number | null>;
+  stop: (stop: PendingStop) => Promise<number | null>;
 };
 
 const PENDING_STOPS_KEY = "zumzum:pending-stops";
@@ -39,8 +39,8 @@ function write(stops: PendingStop[], store: KeyValueStore | null): void {
   } catch {}
 }
 
-export function rememberStop(meetingId: string, now: number, store: KeyValueStore | null = browserStore()): void {
-  write([...readPendingStops(store).filter((stop) => stop.meetingId !== meetingId), { meetingId, at: now }], store);
+export function rememberStop(stop: PendingStop, store: KeyValueStore | null = browserStore()): void {
+  write([...readPendingStops(store).filter((other) => other.meetingId !== stop.meetingId), stop], store);
 }
 
 function isAnswered(status: number | null): boolean {
@@ -49,12 +49,12 @@ function isAnswered(status: number | null): boolean {
 
 export async function settlePendingStops(tools: StopTools, store: KeyValueStore | null = browserStore()): Promise<string[]> {
   const settled: string[] = [];
-  for (const { meetingId, at } of readPendingStops(store)) {
-    if (tools.now - at < SERVER_CLOSES_AFTER_MS) {
-      if ((await tools.waitingParts(meetingId)) > 0) continue;
-      if (!isAnswered(await tools.stop(meetingId))) continue;
+  for (const stop of readPendingStops(store)) {
+    if (tools.now - stop.at < SERVER_CLOSES_AFTER_MS) {
+      if ((await tools.waitingParts(stop.meetingId)) > 0) continue;
+      if (!isAnswered(await tools.stop(stop))) continue;
     }
-    settled.push(meetingId);
+    settled.push(stop.meetingId);
   }
   if (settled.length > 0) write(readPendingStops(store).filter((stop) => !settled.includes(stop.meetingId)), store);
   return settled;
