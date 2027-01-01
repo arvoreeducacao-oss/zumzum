@@ -23,6 +23,7 @@ export const SUMMARY_READY_BODY = "Toque para ler no ZumZum.";
 export const MEETING_SOON_TITLE = "Sua reunião vai começar";
 export const SUMMARY_NOTICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const SOON_CARD_AFTER_START_MS = 15 * 60 * 1000;
+const CARD_TITLE_LIMIT = 120;
 
 const SIGNING_REGION = "us-east-1";
 const STS_HOST = `sts.${SIGNING_REGION}.amazonaws.com`;
@@ -145,10 +146,11 @@ export async function awaitsFirstSummary(db: Db, meetingId: string, env: Env = p
 
 export type SoonMeeting = { id: string; title: string; startsAt: string; endsAt: string };
 
-function soonCard({ title, startsAt, endsAt }: SoonMeeting) {
+function soonCard({ title: name, startsAt, endsAt }: SoonMeeting) {
+  const title = name.trim().slice(0, CARD_TITLE_LIMIT);
   const start = Date.parse(startsAt);
   const end = Date.parse(endsAt);
-  if (!title.trim() || !(end > start)) return null;
+  if (!title || !(end > start)) return null;
   return {
     title,
     startsAt: new Date(start).toISOString(),

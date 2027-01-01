@@ -157,11 +157,12 @@ describe("phone notice", () => {
   it("takes the card off the screen when a short meeting ends, and sends none without an end", async () => {
     const fetcher = answering(202);
     const send = (endsAt: string) =>
-      announceMeetingSoon("lia@exemplo.com", { id: "abc", title: "Planejamento", startsAt: "2026-12-23T17:30:00.000Z", endsAt }, { env, credentials, fetcher: fetcher as unknown as typeof fetch });
+      announceMeetingSoon("lia@exemplo.com", { id: "abc", title: "Planejamento ".repeat(30), startsAt: "2026-12-23T17:30:00.000Z", endsAt }, { env, credentials, fetcher: fetcher as unknown as typeof fetch });
     await send("2026-12-23T17:40:00.000Z");
     await send("2026-12-23T17:30:00.000Z");
-    const [short, endless] = fetcher.mock.calls.map((call) => JSON.parse(call[1].body as string) as { card?: { until: string } });
+    const [short, endless] = fetcher.mock.calls.map((call) => JSON.parse(call[1].body as string) as { card?: { title: string; until: string } });
     expect(short!.card!.until).toBe("2026-12-23T17:40:00.000Z");
+    expect(short!.card!.title).toHaveLength(120);
     expect(endless).not.toHaveProperty("card");
   });
 });
