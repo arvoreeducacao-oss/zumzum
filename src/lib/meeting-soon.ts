@@ -6,12 +6,11 @@ import { allowedDomains } from "./config";
 import type { Db } from "./db";
 import { dayBounds } from "./format";
 import { isAllowedEmail } from "./identity";
-import { announceMeetingSoon, phoneNoticeEndpoint } from "./phone-notices";
+import { announceMeetingSoon, phoneNoticeEndpoint, type SoonMeeting } from "./phone-notices";
 
 type Env = Record<string, string | undefined>;
 type Person = { id: string; email: string };
-type Meeting = { id: string; startsAt: string };
-type Kept = { readAt: number; meetings: Meeting[] };
+type Kept = { readAt: number; meetings: SoonMeeting[] };
 
 export const SOON_LEAD_MILLISECONDS = 5 * 60 * 1000;
 export const AGENDA_KEPT_MILLISECONDS = 5 * 60 * 1000;
@@ -26,9 +25,9 @@ export type MeetingSoonOptions = {
   announce?: typeof announceMeetingSoon;
 };
 
-const keyOf = (person: Person, meeting: Meeting) => `${person.id}|${meeting.id}|${meeting.startsAt}`;
+const keyOf = (person: Person, meeting: SoonMeeting) => `${person.id}|${meeting.id}|${meeting.startsAt}`;
 
-export function startsSoon(meeting: Meeting, now: number): boolean {
+export function startsSoon(meeting: Pick<SoonMeeting, "startsAt">, now: number): boolean {
   const left = Date.parse(meeting.startsAt) - now;
   return left > 0 && left <= SOON_LEAD_MILLISECONDS;
 }
@@ -46,12 +45,12 @@ export function createMeetingSoonRound(options: MeetingSoonOptions = {}): (db: D
     const read = await Promise.all(days.map((day) => loadAgendaForDay(db, person.id, settings, day, now, options.fetcher ?? fetch)));
     const states = new Set(read.map(({ state }) => state));
     const kept = states.has("disconnected") || (states.size === 1 && states.has("ready")) ? [] : (agendas.get(person.id)?.meetings ?? []);
-    const found = read.flatMap((agenda) => (agenda.state === "ready" ? agenda.items.map(({ id, startsAt }) => ({ id, startsAt })) : []));
+    const found = read.flatMap((agenda) => (agenda.state === "ready" ? agenda.items.map(({ id, title, startsAt, endsAt }) => ({ id, title, startsAt, endsAt })) : []));
     const meetings = new Map([...kept, ...found].map((meeting) => [keyOf(person, meeting), meeting]));
     agendas.set(person.id, { readAt: now.getTime(), meetings: [...meetings.values()] });
   };
 
-  const dueOf = (person: Person, now: number): Meeting[] =>
+  const dueOf = (person: Person, now: number): SoonMeeting[] =>
     (agendas.get(person.id)?.meetings ?? []).filter((meeting) => startsSoon(meeting, now) && !told.has(keyOf(person, meeting)));
 
   const tell = async (db: Db, person: Person, settings: CalendarSettings, now: Date): Promise<void> => {

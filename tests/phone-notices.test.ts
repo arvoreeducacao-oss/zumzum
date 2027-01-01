@@ -132,10 +132,10 @@ describe("phone notice", () => {
     expect(logged.mock.calls).toEqual([["[aveia] phone notice failed with Error"], ["[aveia] phone notice failed with Error"]]);
   });
 
-  it("tells the hour of a meeting, never its name, with the same id for the same start", async () => {
+  it("tells the hour of a meeting in the notice, and its name only in the card, with the same id for the same start", async () => {
     const fetcher = answering(202);
     const send = (startsAt: string) =>
-      announceMeetingSoon("Lia@Exemplo.com", { id: "abc_20261223T173000Z", startsAt }, { env, credentials, fetcher: fetcher as unknown as typeof fetch });
+      announceMeetingSoon("Lia@Exemplo.com", { id: "abc_20261223T173000Z", title: "Planejamento", startsAt, endsAt: "2026-12-23T19:00:00.000Z" }, { env, credentials, fetcher: fetcher as unknown as typeof fetch });
     expect(await send("2026-12-23T17:30:00.000Z")).toBe(true);
     await send("2026-12-23T17:30:00.000Z");
     await send("2026-12-23T18:00:00.000Z");
@@ -146,10 +146,23 @@ describe("phone notice", () => {
       title: "Sua reunião vai começar",
       body: "Começa às 14:30. Toque para abrir no ZumZum.",
       url: "https://zumzum.example.com/agenda/abc_20261223T173000Z",
+      card: { title: "Planejamento", startsAt: "2026-12-23T17:30:00.000Z", endsAt: "2026-12-23T19:00:00.000Z", until: "2026-12-23T17:45:00.000Z" },
     });
     expect(again).toEqual(first);
     expect(moved!.id).not.toBe(first!.id);
     const down = answering(500);
-    expect(await announceMeetingSoon("lia@exemplo.com", { id: "abc", startsAt: "2026-12-23T17:30:00.000Z" }, { env, credentials, fetcher: down as unknown as typeof fetch, waitsMs: [0, 0] })).toBe(false);
+    expect(await announceMeetingSoon("lia@exemplo.com", { id: "abc", title: "Planejamento", startsAt: "2026-12-23T17:30:00.000Z", endsAt: "2026-12-23T17:40:00.000Z" }, { env, credentials, fetcher: down as unknown as typeof fetch, waitsMs: [0, 0] })).toBe(false);
+  });
+
+  it("takes the card off the screen when a short meeting ends, and sends none without an end", async () => {
+    const fetcher = answering(202);
+    const send = (endsAt: string) =>
+      announceMeetingSoon("lia@exemplo.com", { id: "abc", title: "Planejamento ".repeat(30), startsAt: "2026-12-23T17:30:00.000Z", endsAt }, { env, credentials, fetcher: fetcher as unknown as typeof fetch });
+    await send("2026-12-23T17:40:00.000Z");
+    await send("2026-12-23T17:30:00.000Z");
+    const [short, endless] = fetcher.mock.calls.map((call) => JSON.parse(call[1].body as string) as { card?: { title: string; until: string } });
+    expect(short!.card!.until).toBe("2026-12-23T17:40:00.000Z");
+    expect(short!.card!.title).toHaveLength(120);
+    expect(endless).not.toHaveProperty("card");
   });
 });
