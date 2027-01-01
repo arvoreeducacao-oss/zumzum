@@ -46,7 +46,7 @@ export function PhoneSavedRecording({ meeting, title, when, participants, person
     ) : (
       <NoteCard
         title="Esperando o computador"
-        detail={`Abra o ZumZum no computador para escrever o resumo.${erasedOn ? ` Sem isso, a gravação se apaga em ${erasedOn}.` : ""}`}
+        detail={`O ZumZum do seu computador escreve o resumo. Com ele aberto, leva poucos minutos.${erasedOn ? ` Se ele não abrir, a gravação se apaga em ${erasedOn}.` : ""}`}
         tone="warn"
         trail={trailAt(2)}
         dataEl="esperando-o-computador"

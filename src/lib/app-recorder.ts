@@ -1,4 +1,4 @@
-export type AppRecording = { id: string; meetingId: string | null; startedAt: number; recordedMs: number; closed: boolean; refused: string | null };
+export type AppRecording = { id: string; meetingId: string | null; title?: string | null; startedAt: number; recordedMs: number; closed: boolean; refused: string | null };
 
 export type AppRecorderView = {
   state: "idle" | "recording" | "paused";

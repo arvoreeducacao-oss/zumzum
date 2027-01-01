@@ -114,6 +114,7 @@ export function SealedNote({ meeting, title: sealedTitle, isOwner, whenLabel, du
               resumedAt={meeting.resumedAt}
               ownerName={meeting.ownerName}
               teamId={meeting.visibility === "folder" ? meeting.folderId : null}
+              ended={meeting.state !== "recording"}
               writing={waiting}
               progress={meeting.summaryProgress}
               onOpened={markOpened}

@@ -3,6 +3,8 @@ import { clockTime } from "./format";
 export const SEALED_HEADING = "Esta reunião abre só no app do computador";
 export const SEALED_DETAIL = "Para que só quem tem acesso consiga ler, as reuniões não abrem no navegador. Aqui você vê a hora, a duração e quem participou.";
 export const SEALED_WAITING = "Gravada. O resumo sai quando o ZumZum abrir no seu computador.";
+export const SILENT_HEADING = "Nenhuma fala nesta gravação";
+export const SILENT_DETAIL = "O áudio chegou, mas não ouvi ninguém falar. Por isso, não há resumo nem tarefas.";
 export const KEY_WAITING_HEADING = "Falta a chave desta reunião";
 export const TEAM_KEY_WAITING_HEADING = "Falta a chave do time";
 export const TEAM_KEY_WAITING_DETAIL = "Alguém do time precisa liberar a chave para você no app do computador. Depois disso, a reunião abre aqui sozinha.";
