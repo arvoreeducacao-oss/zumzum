@@ -10,6 +10,7 @@ vi.mock("@/lib/calendar/agenda", () => ({ loadAgendaForDay }));
 const env = { AVEIA_PHONE_NOTICE_URL: "https://notices.example.com/signed/v1/notices", AVEIA_PUBLIC_URL: "https://zumzum.example.com", ALLOWED_DOMAINS: "exemplo.com" };
 const settings = () => ({ clientId: "client-id", clientSecret: "client-secret", sealKey: randomBytes(32) });
 const START = "2026-12-23T17:30:00.000Z";
+const END = "2026-12-23T18:30:00.000Z";
 const at = (minutes: number) => new Date(Date.parse(START) - minutes * 60_000);
 
 function connected(...people: { id: string; email: string }[]) {
@@ -19,7 +20,7 @@ function connected(...people: { id: string; email: string }[]) {
 
 const lia = { id: "u1", email: "lia@exemplo.com" };
 
-const ready = (...items: { id: string; startsAt: string }[]) => ({ state: "ready", googleEmail: lia.email, items }) as unknown as TodayAgenda;
+const ready = (...items: { id: string; startsAt: string }[]) => ({ state: "ready", googleEmail: lia.email, items: items.map((item) => ({ title: "Planejamento", endsAt: END, ...item })) }) as unknown as TodayAgenda;
 
 describe("a meeting about to start", () => {
   const announce = vi.fn(async () => true);
@@ -47,7 +48,7 @@ describe("a meeting about to start", () => {
     await run(db, at(4.9));
     await run(db, at(4.6));
     await run(db, at(1));
-    expect(announce.mock.calls).toEqual([["lia@exemplo.com", { id: "e1", startsAt: START }, { env }]]);
+    expect(announce.mock.calls).toEqual([["lia@exemplo.com", { id: "e1", title: "Planejamento", startsAt: START, endsAt: END }, { env }]]);
   });
 
   it("reads the agenda again before telling, so a cancelled or moved meeting stays quiet", async () => {
@@ -80,8 +81,8 @@ describe("a meeting about to start", () => {
 
   it("sees the meetings on both sides of midnight", async () => {
     const { db } = connected(lia);
-    const today = { id: "late", startsAt: "2026-12-24T02:59:00.000Z" };
-    const tomorrow = { id: "early", startsAt: "2026-12-24T03:01:00.000Z" };
+    const today = { id: "late", title: "Retrospectiva", startsAt: "2026-12-24T02:59:00.000Z", endsAt: "2026-12-24T03:30:00.000Z" };
+    const tomorrow = { id: "early", title: "Planejamento", startsAt: "2026-12-24T03:01:00.000Z", endsAt: "2026-12-24T03:30:00.000Z" };
     loadAgendaForDay.mockImplementation(async (_db, _user, _settings, day: Date) => ready(day.getTime() < Date.parse("2026-12-24T03:00:00.000Z") ? today : tomorrow));
     await round()(db, new Date("2026-12-24T02:57:00.000Z"));
     expect(announce.mock.calls.map((call) => (call as unknown[])[1])).toEqual([today, tomorrow]);
@@ -89,7 +90,7 @@ describe("a meeting about to start", () => {
 
   it("keeps the side of midnight that Google answered when the other one fails", async () => {
     const { db } = connected(lia);
-    const tomorrow = { id: "early", startsAt: "2026-12-24T03:01:00.000Z" };
+    const tomorrow = { id: "early", title: "Planejamento", startsAt: "2026-12-24T03:01:00.000Z", endsAt: "2026-12-24T03:30:00.000Z" };
     loadAgendaForDay.mockResolvedValueOnce({ state: "failed", googleEmail: lia.email }).mockResolvedValueOnce(ready(tomorrow));
     await round()(db, new Date("2026-12-24T02:57:00.000Z"));
     expect(announce.mock.calls.map((call) => (call as unknown[])[1])).toEqual([tomorrow]);

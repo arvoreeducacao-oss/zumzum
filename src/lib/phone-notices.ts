@@ -22,6 +22,7 @@ export const SUMMARY_READY_TITLE = "O resumo da reunião ficou pronto";
 export const SUMMARY_READY_BODY = "Toque para ler no ZumZum.";
 export const MEETING_SOON_TITLE = "Sua reunião vai começar";
 export const SUMMARY_NOTICE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const SOON_CARD_AFTER_START_MS = 15 * 60 * 1000;
 
 const SIGNING_REGION = "us-east-1";
 const STS_HOST = `sts.${SIGNING_REGION}.amazonaws.com`;
@@ -142,17 +143,33 @@ export async function awaitsFirstSummary(db: Db, meetingId: string, env: Env = p
   }
 }
 
-export async function announceMeetingSoon(email: string, meeting: { id: string; startsAt: string }, options: PhoneNoticeOptions = {}): Promise<boolean> {
+export type SoonMeeting = { id: string; title: string; startsAt: string; endsAt: string };
+
+function soonCard({ title, startsAt, endsAt }: SoonMeeting) {
+  const start = Date.parse(startsAt);
+  const end = Date.parse(endsAt);
+  if (!title.trim() || !(end > start)) return null;
+  return {
+    title,
+    startsAt: new Date(start).toISOString(),
+    endsAt: new Date(end).toISOString(),
+    until: new Date(Math.min(end, start + SOON_CARD_AFTER_START_MS)).toISOString(),
+  };
+}
+
+export async function announceMeetingSoon(email: string, meeting: SoonMeeting, options: PhoneNoticeOptions = {}): Promise<boolean> {
   const env = options.env ?? process.env;
   const endpoint = phoneNoticeEndpoint(env);
   const publicUrl = configuredPublicUrl(env);
   if (!endpoint || !publicUrl) return false;
+  const card = soonCard(meeting);
   const notice = {
     id: `soon:${sha256Hex(`${meeting.id}\n${meeting.startsAt}`)}`,
     to: [email.toLowerCase()],
     title: MEETING_SOON_TITLE,
     body: `Começa às ${clockTime(meeting.startsAt)}. Toque para abrir no ZumZum.`,
     url: `${publicUrl}/agenda/${encodeURIComponent(meeting.id)}`,
+    ...(card ? { card } : {}),
   };
   return deliver(endpoint, JSON.stringify(notice), options);
 }
