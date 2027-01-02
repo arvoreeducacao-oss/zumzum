@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appRecorder, appRecorderView, followAppLevel, followAppRecorder, IDLE_APP_RECORDER, isInsideToolsApp, refusalReason, waveHeight } from "@/lib/app-recorder";
+import { appRecorder, appRecorderView, followAppLevel, followAppRecorder, followStartProblem, IDLE_APP_RECORDER, isInsideToolsApp, refusalReason, waveHeight } from "@/lib/app-recorder";
 
 function insideApp(version = 1) {
   const recorder = {
@@ -32,6 +32,7 @@ describe("followAppRecorder", () => {
 
     page.dispatchEvent(new Event("toolsapprecorderready"));
     expect(recorder.take).toHaveBeenCalledOnce();
+    expect(recorder.take).toHaveBeenCalledWith({ problems: true });
 
     leave();
     notify.mockClear();
@@ -56,6 +57,20 @@ describe("followAppLevel", () => {
     page.dispatchEvent(Object.assign(new Event("toolsapprecorderlevel"), { detail: 0.4 }));
     page.dispatchEvent(Object.assign(new Event("toolsapprecorderlevel"), { detail: "loud" }));
     expect(levels).toEqual([0.4]);
+  });
+});
+
+describe("followStartProblem", () => {
+  it("says why the recording did not start, and calls an unknown reason a failure", () => {
+    const { page } = insideApp();
+    const problems: string[] = [];
+    const leave = followStartProblem((problem) => problems.push(problem));
+    const tell = (detail: unknown) => page.dispatchEvent(Object.assign(new Event("toolsapprecorderproblem"), { detail }));
+    tell("not-allowed");
+    tell("something-new");
+    leave();
+    tell("offline");
+    expect(problems).toEqual(["not-allowed", "failed"]);
   });
 });
 

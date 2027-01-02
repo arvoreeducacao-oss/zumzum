@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { appRecorder, type AppRecording, appRecorderView, followAppRecorder, isInsideToolsApp, type StartProblem } from "@/lib/app-recorder";
+import { appRecorder, type AppRecording, appRecorderView, followAppRecorder, followStartProblem, isInsideToolsApp, type StartProblem } from "@/lib/app-recorder";
 import { listQueuedChunks } from "@/lib/chunk-queue";
 import { haptic } from "@/lib/haptics";
 import { isHappening, type NearbyMeeting, writeRecordingHere } from "@/lib/live-recording";
@@ -194,8 +194,17 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
     if (deliveredId !== null) freshen();
   }, [deliveredId, freshen]);
 
+  useEffect(
+    () =>
+      followStartProblem((found) => {
+        haptic("wrong");
+        setProblem(found);
+      }),
+    [],
+  );
+
   const start = useCallback(
-    (recording: NewRecording = {}) => {
+    (recording: NewRecording = {}, again = false) => {
       const recorder = appRecorder();
       if (!recorder?.taken) {
         setGivenTitle(recording.title?.trim() || null);
@@ -206,7 +215,7 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
       setAsking(true);
       setProblem(null);
       void recorder
-        .start()
+        .start({ again })
         .catch(() => "failed" as const)
         .then((outcome) => {
           setAsking(false);
@@ -290,7 +299,7 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
       closing,
       closed: deliveredId === null ? closed : new Set([...closed, deliveredId]),
       justStarted,
-      start,
+      start: (recording) => start(recording),
       pause,
       resume,
       finish,
@@ -307,7 +316,7 @@ export function PhoneRecorderProvider({ children }: { children: ReactNode }) {
   return (
     <PhoneRecorderContext value={value}>
       {children}
-      {problem ? <StartProblemSheet problem={problem} onRetry={() => start()} onClose={() => setProblem(null)} /> : null}
+      {problem ? <StartProblemSheet problem={problem} onRetry={() => start({}, true)} onClose={() => setProblem(null)} /> : null}
     </PhoneRecorderContext>
   );
 }

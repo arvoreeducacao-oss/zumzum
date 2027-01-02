@@ -17,8 +17,8 @@ export type AppRecorder = {
   version: number;
   taken: boolean;
   view: AppRecorderView | null;
-  take: () => void;
-  start: () => Promise<StartOutcome>;
+  take: (draws: { problems: boolean }) => void;
+  start: (asked?: { again: boolean }) => Promise<StartOutcome>;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -33,6 +33,8 @@ const KNOWN_VERSION = 1;
 const READY = "toolsapprecorderready";
 const CHANGED = "toolsapprecorder";
 const LEVEL = "toolsapprecorderlevel";
+const PROBLEM = "toolsapprecorderproblem";
+const PROBLEMS: ReadonlySet<unknown> = new Set<StartProblem>(["signed-out", "unsupported", "not-allowed", "no-key", "offline", "failed"]);
 const LEVEL_GAIN = 1.3;
 
 export const IDLE_APP_RECORDER: AppRecorderView = { state: "idle", current: null, runningSince: null, muted: false, offline: false, waiting: [], delivered: null };
@@ -43,13 +45,15 @@ export function appRecorder(): AppRecorder | null {
   return found?.version === KNOWN_VERSION ? found : null;
 }
 
+export const isToolsAppUserAgent = (userAgent: string): boolean => /\w+Tools\//.test(userAgent);
+
 export function isInsideToolsApp(): boolean {
-  return typeof navigator !== "undefined" && /\w+Tools\//.test(navigator.userAgent);
+  return typeof navigator !== "undefined" && isToolsAppUserAgent(navigator.userAgent);
 }
 
 export function takeAppRecorder(): void {
   const recorder = appRecorder();
-  if (recorder && !recorder.taken) recorder.take();
+  if (recorder && !recorder.taken) recorder.take({ problems: true });
 }
 
 export function appRecorderView(): AppRecorderView | null {
@@ -82,6 +86,15 @@ export function followAppLevel(onLevel: (level: number) => void): () => void {
   };
   window.addEventListener(LEVEL, hear);
   return () => window.removeEventListener(LEVEL, hear);
+}
+
+export function followStartProblem(onProblem: (problem: StartProblem) => void): () => void {
+  const hear = (event: Event) => {
+    const problem = (event as CustomEvent<unknown>).detail;
+    onProblem(PROBLEMS.has(problem) ? (problem as StartProblem) : "failed");
+  };
+  window.addEventListener(PROBLEM, hear);
+  return () => window.removeEventListener(PROBLEM, hear);
 }
 
 const CLOSED_TOO_SOON = "the meeting was closed before the audio arrived";

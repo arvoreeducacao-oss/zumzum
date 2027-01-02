@@ -480,6 +480,56 @@ li+li>.ph-task{border-top:1px solid var(--ph-line)}
 .ph-state+p{margin-top:4px}
 .ph-pane-body,.ph-pane-wait{display:flex;flex-direction:column;gap:12px;margin:18px -8px 0}
 .ph-pane-body>*{margin-top:0;margin-bottom:0}
+.ph-head p:empty{display:none}
+.ph-pane .ph-keyboard{margin:0}
+.ph-keyboard h2{font-size:20px;line-height:26px;letter-spacing:-.012em}
+.ph-keyboard .ph-state{display:flex;align-items:center;gap:7px;margin-top:4px;color:var(--ph-ink)}
+.ph-keys{margin-top:14px}
+.ph-keys svg{display:block;width:100%;border-radius:20px;background:var(--ph-bg);color:var(--ph-ink)}
+.ph-keys .keys{fill:var(--ph-edge)}
+.ph-keys :is(.globe,.sign path){fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.ph-keys .sign path{stroke-width:1.9}
+.ph-keys :is(.sign circle,.wave rect){fill:currentColor}
+.ph-keys :is(.sign,.wave){opacity:0}
+.ph-keys .menu rect{fill:var(--ph-c2)}
+.ph-keys .menu .chosen{fill:var(--ph-press)}
+.ph-keys text{fill:currentColor;font-size:14px;font-weight:500}
+.ph-keys .touch{transform:translate(138px,123px)}
+.ph-keys .touch circle{fill:rgb(255 194 26/.55);stroke:var(--ph-honey);stroke-width:2}
+.ph-keys ol{margin:10px 0 0;padding:0 0 0 22px;font-size:16px;line-height:24px;font-weight:600}
+.ph-keyboard .field{width:100%;margin-top:12px}
+.ph-switches{list-style:none;margin:12px 0 0;padding:0}
+.ph-switches li{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 0;border-top:1px solid var(--ph-line);font-size:17px;line-height:22px;font-weight:500}
+.ph-switches .k{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--ph-tile);font-size:14px;line-height:1;font-weight:650}
+.ph-switches .k.done{background:var(--ph-good);color:var(--ph-bg)}
+.ph-switches small{display:block;margin-top:2px;font-size:15px;line-height:20px;font-weight:400;color:var(--ph-ink-2);text-wrap:pretty}
+.ph-unlinked{margin-top:14px;padding-top:12px;border-top:1px solid var(--ph-line)}
+@media (prefers-reduced-motion:no-preference){
+  .ph-keys{--loop:7.2s linear infinite}
+  .ph-keys .keys{animation:ph-keys-away var(--loop)}
+  .ph-keys .sign{animation:ph-keys-sign var(--loop)}
+  .ph-keys .wave{animation:ph-keys-wave var(--loop)}
+  .ph-keys .wave rect{transform-box:fill-box;transform-origin:center;animation:ph-keys-voice .7s ease-in-out infinite alternate}
+  .ph-keys .menu{animation:ph-keys-menu var(--loop)}
+  .ph-keys .chosen{animation:ph-keys-chosen var(--loop)}
+  .ph-keys .touch{animation:ph-keys-move var(--loop)}
+  .ph-keys .touch circle{animation:ph-keys-press var(--loop)}
+  .ph-keys ol{position:relative;height:24px;padding:0;list-style:none;text-align:center;font-size:17px;font-weight:650}
+  .ph-keys li{position:absolute;inset:0;animation:ph-keys-say-1 var(--loop)}
+  .ph-keys li:nth-child(2){animation-name:ph-keys-say-2}
+  .ph-keys li:nth-child(3){animation-name:ph-keys-say-3}
+}
+@keyframes ph-keys-away{0%,76%{opacity:1}79%,97%{opacity:0}}
+@keyframes ph-keys-sign{0%,52%{opacity:0}56%,76%{opacity:1}79%,to{opacity:0}}
+@keyframes ph-keys-wave{0%,78%{opacity:0}81%,96%{opacity:1}99%,to{opacity:0}}
+@keyframes ph-keys-voice{from{transform:scaleY(.25)}}
+@keyframes ph-keys-menu{0%,18%{opacity:0;transform:translateY(8px)}23%,50%{opacity:1;transform:none}54%,to{opacity:0;transform:translateY(8px)}}
+@keyframes ph-keys-chosen{0%,36%{opacity:0}41%,to{opacity:1}}
+@keyframes ph-keys-move{0%{opacity:0;transform:translate(24px,162px)}2%{opacity:0}6%{opacity:1}30%{transform:translate(24px,162px)}40%,58%{transform:translate(138px,123px)}68%{opacity:1;transform:translate(277px,16px)}76%{opacity:1}80%,to{opacity:0;transform:translate(277px,16px)}}
+@keyframes ph-keys-press{0%,8%,52%,70%,76%{transform:scale(1.25)}12%,48%,73%{transform:scale(.85)}}
+@keyframes ph-keys-say-1{0%{opacity:0}3%,29%{opacity:1}32%,to{opacity:0}}
+@keyframes ph-keys-say-2{0%,32%{opacity:0}35%,53%{opacity:1}56%,to{opacity:0}}
+@keyframes ph-keys-say-3{0%,56%{opacity:0}59%,97%{opacity:1}to{opacity:0}}
 .ph-pane{
   --paper:var(--ph-bg);--float:var(--ph-raise);--straw:var(--ph-tile);--oat:var(--ph-line);--ink:var(--ph-ink);--ink-2:var(--ph-ink-2);--ink-3:var(--ph-ink-3);
   --accent:var(--ph-ink);--accent-ink:var(--ph-bg);--accent-text:var(--ph-ink);--accent-soft:var(--ph-tile);--accent-line:transparent;--on-color:var(--ph-bg);
