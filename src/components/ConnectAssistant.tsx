@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api, errorMessage } from "@/lib/client-api";
 import { EmptyState } from "./EmptyState";
-import { CheckIcon, CopyIcon, KeyIcon, LaptopIcon, LockIcon, SparkIcon } from "./icons";
+import { AgentIcon, CheckIcon, CopyIcon, KeyIcon, LaptopIcon, LockIcon } from "./icons";
 import { useOrganization } from "./OrganizationProvider";
 
 type TokenEntry = { id: string; label: string; createdAt: string; lastUsedAt: string | null; oauthClient: string | null; endToEnd?: boolean };
@@ -235,7 +235,7 @@ export function ConnectAssistant({ initialTokens, endpoint }: Props) {
           </div>
         ) : null}
         {tokens.length === 0 ? (
-          <EmptyState icon={<SparkIcon />} title="Nenhum assistente conectado" el="assistentes-vazio">
+          <EmptyState icon={<AgentIcon />} title="Nenhum assistente conectado" el="assistentes-vazio">
             Conecte o Claude ou o Pólen pelos passos acima, ou gere um token para outro assistente.
           </EmptyState>
         ) : (
