@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appDictationView, type AppDictationView, followAppDictation, hasAppKeyboard, keyboardSteps } from "@/lib/app-dictation";
+import { appDictation, appDictationView, type AppDictationView, appKeyboardPhone, expectedKeyboardPhone, followAppDictation, type KeyboardPhone, keyboardSteps } from "@/lib/app-dictation";
 
 const READY: AppDictationView = { microphone: "granted", keyboard: true, openAccess: true, connected: true };
 
-function insideApp(version = 1, view: AppDictationView | null = null) {
-  const page = Object.assign(new EventTarget(), { toolsAppDictation: { version, view } });
+function insideApp(version = 1, view: AppDictationView | null = null, phone?: KeyboardPhone) {
+  const page = Object.assign(new EventTarget(), { toolsAppDictation: { version, view, phone } });
   vi.stubGlobal("window", page);
   return page;
 }
@@ -13,10 +13,18 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("the keyboard the phone app lends", () => {
   it("does not exist in a browser or in a version this page does not know", () => {
-    expect(hasAppKeyboard()).toBe(false);
-    insideApp(2, READY);
-    expect(hasAppKeyboard()).toBe(false);
+    expect(appKeyboardPhone()).toBeNull();
+    insideApp(3, READY);
+    expect(appDictation()).toBeNull();
+    expect(appKeyboardPhone()).toBeNull();
     expect(appDictationView()).toBeNull();
+  });
+
+  it("is of an iPhone when the app does not say the phone", () => {
+    insideApp(1, READY);
+    expect(appKeyboardPhone()).toBe("ios");
+    insideApp(2, READY, "android");
+    expect(appKeyboardPhone()).toBe("android");
   });
 
   it("is followed while it changes", () => {
@@ -32,8 +40,24 @@ describe("the keyboard the phone app lends", () => {
   });
 });
 
+describe("expectedKeyboardPhone", () => {
+  it.each([
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) ExampleTools/1", "ios"],
+    ["Mozilla/5.0 (Linux; Android 16; Pixel 9) ExampleTools/1", "android"],
+    ["Mozilla/5.0 (Linux; Android 16; Pixel 9) Chrome/140", null],
+    ["", null],
+  ])("reads %s as %s", (userAgent, phone) => {
+    expect(expectedKeyboardPhone(userAgent)).toBe(phone);
+  });
+});
+
 describe("keyboardSteps", () => {
-  const done = (view: AppDictationView | null) => keyboardSteps(view).map((step) => step.done);
+  const done = (view: AppDictationView | null, phone: KeyboardPhone = "ios") => keyboardSteps(view, phone).map((step) => step.done);
+
+  it("asks an Android phone only for the microphone and the keyboard", () => {
+    expect(done(null, "android")).toEqual([false, false]);
+    expect(done({ ...READY, openAccess: false }, "android")).toEqual([true, true]);
+  });
 
   it("counts nothing before the app answers", () => {
     expect(done(null)).toEqual([false, false, false]);
@@ -44,6 +68,6 @@ describe("keyboardSteps", () => {
   });
 
   it("asks to open the keyboard once when only the full access is unknown", () => {
-    expect(keyboardSteps({ ...READY, openAccess: false })[2]?.detail).toContain("abra o teclado");
+    expect(keyboardSteps({ ...READY, openAccess: false }, "ios")[2]?.detail).toContain("abra o teclado");
   });
 });

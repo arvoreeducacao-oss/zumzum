@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { KeyboardPhone } from "@/lib/app-dictation";
 import { api, errorMessage } from "@/lib/client-api";
 import type { DictationRecord, DictationStats } from "@/lib/dictation/history";
 import { DICTATION_LIMITS, type AppCategory, type CleanupLevel, type DictationPreferences, type DictationStyle, type Snippet } from "@/lib/dictation/preferences";
@@ -11,7 +12,7 @@ import { CopyIcon, MicIcon } from "./icons";
 import { Modal } from "./Modal";
 import { WithoutAppKeyboard } from "./phone/account/PhoneKeyboard";
 
-type Props = { initialPreferences: DictationPreferences; initialHistory: DictationRecord[]; stats: DictationStats; inPhoneApp?: boolean };
+type Props = { initialPreferences: DictationPreferences; initialHistory: DictationRecord[]; stats: DictationStats; phone?: KeyboardPhone | null };
 
 const CLEANUP_OPTIONS: { value: CleanupLevel; title: string; hint: string }[] = [
   { value: "none", title: "Nada", hint: "Cola do jeito que você falou." },
@@ -29,7 +30,7 @@ const CATEGORY_ROWS: { category: AppCategory; title: string; examples: string }[
 
 const STYLE_LABELS: Record<DictationStyle, string> = { formal: "Formal", casual: "Casual", "very-casual": "Bem casual" };
 
-export function DictationSettings({ initialPreferences, initialHistory, stats, inPhoneApp = false }: Props) {
+export function DictationSettings({ initialPreferences, initialHistory, stats, phone = null }: Props) {
   const [preferences, setPreferences] = useState(initialPreferences);
   const [history, setHistory] = useState(initialHistory);
   const [word, setWord] = useState("");
@@ -102,7 +103,7 @@ export function DictationSettings({ initialPreferences, initialHistory, stats, i
         <span className="chip">{stats.dictations === 1 ? "1 ditado" : `${stats.dictations} ditados`}</span>
         {stats.minutes > 0 ? <span className="chip">{stats.minutes} min falando</span> : null}
       </div>
-      <WithoutAppKeyboard expected={inPhoneApp}>
+      <WithoutAppKeyboard expected={phone}>
         <div className="notice g stack" style={{ marginTop: 14 }} data-el="ditado-app">
           <b>O ditado mora no app de computador.</b>
           <span>
