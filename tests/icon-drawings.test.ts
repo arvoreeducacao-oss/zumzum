@@ -16,9 +16,10 @@ describe("the drawn icons", () => {
   });
 
   it("every icon of the desktop app stays inside its box of 16", () => {
-    const glyphs = [...readFileSync("desktop/app/ui/icons.slint", "utf8").matchAll(/out property <string> ([\w-]+): "([^"]+)"/g)];
+    const source = readFileSync("desktop/app/ui/icons.slint", "utf8");
+    const glyphs = Array.from(source.matchAll(/out property <string> ([\w-]+): "([^"]+)"/g), ([, name = "", path = ""]) => ({ name, path }));
     expect(glyphs.length).toBeGreaterThan(40);
-    const outside = glyphs.filter(([, , path]) => [...path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].some(([, x, y]) => [x, y].some((at) => Number(at) < 0 || Number(at) > 16)));
-    expect(outside.map(([, name]) => name)).toEqual([]);
+    const places = (path: string) => Array.from(path.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g), ([, x = "", y = ""]) => [Number(x), Number(y)]).flat();
+    expect(glyphs.filter(({ path }) => places(path).some((at) => at < 0 || at > 16)).map(({ name }) => name)).toEqual([]);
   });
 });
