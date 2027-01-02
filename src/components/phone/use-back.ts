@@ -18,8 +18,12 @@ export function useNavigationTrail(): void {
 export function useGoBack(href: string): () => void {
   const router = useRouter();
   return useCallback(() => {
-    if (pagesBehind > 0) router.back();
-    else router.push(href);
+    if (pagesBehind > 0) {
+      router.back();
+      return;
+    }
+    document.documentElement.dataset.nav = "back";
+    router.replace(href);
   }, [router, href]);
 }
 
