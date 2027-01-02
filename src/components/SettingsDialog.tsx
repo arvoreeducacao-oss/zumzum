@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { isSettingsPath, legacyAnchorTarget, SETTINGS_ITEMS, type SettingsGroup, type SettingsItemSlug, settingsHref, settingsItem } from "@/lib/settings-items";
 import { Avatar } from "./Avatar";
-import { BackIcon, CalendarIcon, ChartIcon, CloseIcon, DownloadIcon, GlobeIcon, KeyIcon, LaptopIcon, LockIcon, MicIcon, PuzzleIcon, QuoteIcon, ShareIcon, SparkIcon } from "./icons";
+import { AgentIcon, BackIcon, CalendarIcon, ChartIcon, CloseIcon, DownloadIcon, GlobeIcon, KeyIcon, LaptopIcon, LockIcon, MicIcon, PuzzleIcon, QuoteIcon, ShareIcon } from "./icons";
 import { useDialogKeyboard } from "./use-dialog-keyboard";
 
 export type SettingsStatus = { label: string; on: boolean; warn?: boolean; description?: ReactNode };
@@ -89,7 +89,7 @@ const ITEM_ICONS: Record<Exclude<SettingsItemSlug, "voce">, ReactNode> = {
   app: <LaptopIcon />,
   browsers: <GlobeIcon />,
   celular: <LockIcon />,
-  assistente: <SparkIcon />,
+  assistente: <AgentIcon />,
   "chave-de-ia": <KeyIcon />,
   granola: <DownloadIcon />,
   uso: <ChartIcon />,

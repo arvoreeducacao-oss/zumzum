@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 type IconProps = { size?: number };
 
 const LOGO_BARS = "M11 43V57M28.5 28V72M46 13V87M63.5 32V68";
@@ -17,11 +19,22 @@ export function Logo({ size = 24 }: IconProps) {
   );
 }
 
+const DRAWN_VIEW = "1.3333 1.3333 21.3333 21.3333";
+
+function Drawn({ size, children }: { size: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox={DRAWN_VIEW} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
 export function HomeIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 7 8 2.5 13.5 7v6.5h-11z" />
-    </svg>
+    <Drawn size={16}>
+      <path d="M4 11.3c0-1.2.55-2.35 1.5-3.1l4.05-3.25a3.9 3.9 0 0 1 4.9 0L18.5 8.2A4 4 0 0 1 20 11.3V15.6a4.4 4.4 0 0 1-4.4 4.4H8.4A4.4 4.4 0 0 1 4 15.6z" />
+      <path d="M9.4 15.4h5.2" />
+    </Drawn>
   );
 }
 
@@ -36,28 +49,28 @@ export function NotesIcon({ size = 16 }: IconProps) {
 
 export function PeopleIcon({ size = 16 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="6" cy="6" r="2.5" />
-      <path d="M1.5 13c.5-2.5 2.2-3.5 4.5-3.5s4 1 4.5 3.5M11 4a2 2 0 0 1 0 4M12.5 9.800c1.2.5 1.8 1.6 2 3.2" />
-    </svg>
+    <Drawn size={size}>
+      <circle cx="9.2" cy="8.2" r="3.7" />
+      <path d="M3 19.2c.5-3.1 3-5.1 6.2-5.1s5.7 2 6.2 5.1M15.8 4.9a3.7 3.7 0 0 1 0 6.6M18.3 14.7c1.5.8 2.5 2.4 2.8 4.5" />
+    </Drawn>
   );
 }
 
 export function TasksIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
-      <path d="m5.2 8.2 1.9 1.9 3.7-4.2" />
-    </svg>
+    <Drawn size={16}>
+      <circle cx="12" cy="12" r="8.2" />
+      <path d="M8.6 12.3l2.4 2.4 4.5-4.9" />
+    </Drawn>
   );
 }
 
 export function SearchIcon({ size = 14 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="7" cy="7" r="4.5" />
-      <path d="m10.5 10.5 3 3" />
-    </svg>
+    <Drawn size={size}>
+      <circle cx="10.9" cy="10.9" r="6.9" />
+      <path d="M16.2 16.2l4 4" strokeWidth="1.8" />
+    </Drawn>
   );
 }
 
@@ -76,6 +89,15 @@ export function MicIcon({ size = 16 }: IconProps) {
       <rect x="5.5" y="2" width="5" height="8" rx="2.5" />
       <path d="M3 8a5 5 0 0 0 10 0M8 13v1.5" />
     </svg>
+  );
+}
+
+export function AgentIcon() {
+  return (
+    <Drawn size={16}>
+      <circle cx="12" cy="12" r="8.2" />
+      <path d="M10 10.2v2.2M14.6 10.2v2.2" />
+    </Drawn>
   );
 }
 
@@ -181,9 +203,9 @@ export function CloseIcon({ size = 14 }: IconProps) {
 
 export function MenuIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
-    </svg>
+    <Drawn size={16}>
+      <path d="M3.75 8.6h16.5M3.75 15.4h10.85" strokeWidth="1.7" />
+    </Drawn>
   );
 }
 
@@ -224,9 +246,10 @@ export function LinesIcon() {
 
 export function FolderIcon({ size = 16 }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M1.5 4.5a1 1 0 0 1 1-1h3.5l1.5 1.5h6a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z" />
-    </svg>
+    <Drawn size={size}>
+      <path d="M4 8.7a4 4 0 0 1 4-4h1.5c1 0 1.95.4 2.65 1.1l.55.55c.4.4.95.65 1.5.65H16a4 4 0 0 1 4 4v4.2a4.2 4.2 0 0 1-4.2 4.2H8.2A4.2 4.2 0 0 1 4 15.2z" />
+      <path d="M4.6 11.2h14.8" />
+    </Drawn>
   );
 }
 
@@ -258,10 +281,11 @@ export function InboxIcon() {
 
 export function SettingsIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6.88 3.13L7.14 1.46L8.86 1.46L9.12 3.13A5.0 5.0 0 0 1 10.65 3.76L12.02 2.76L13.24 3.98L12.24 5.35A5.0 5.0 0 0 1 12.87 6.88L14.54 7.14L14.54 8.86L12.87 9.12A5.0 5.0 0 0 1 12.24 10.65L13.24 12.02L12.02 13.24L10.65 12.24A5.0 5.0 0 0 1 9.12 12.87L8.86 14.54L7.14 14.54L6.88 12.87A5.0 5.0 0 0 1 5.35 12.24L3.98 13.24L2.76 12.02L3.76 10.65A5.0 5.0 0 0 1 3.13 9.12L1.46 8.86L1.46 7.14L3.13 6.88A5.0 5.0 0 0 1 3.76 5.35L2.76 3.98L3.98 2.76L5.35 3.76A5.0 5.0 0 0 1 6.88 3.13Z" />
-      <circle cx="8" cy="8" r="2" />
-    </svg>
+    <Drawn size={16}>
+      <path d="M4 8h4.2M14.6 8H20M4 16h5.4M15.8 16H20" />
+      <circle cx="11.4" cy="8" r="2.6" />
+      <circle cx="12.6" cy="16" r="2.6" />
+    </Drawn>
   );
 }
 
