@@ -1,14 +1,13 @@
 import { headers } from "next/headers";
 import { Suspense } from "react";
-import { isToolsAppUserAgent } from "@/lib/app-recorder";
+import { expectedKeyboardPhone } from "@/lib/app-dictation";
 import { DictationPanel } from "../../DictationPanel";
 import { PhonePaneSkeleton } from "../PhoneSkeleton";
 import { PhoneKeyboard, WithoutAppKeyboard } from "./PhoneKeyboard";
 import { PhonePane } from "./PhonePane";
 
 export async function PhoneDictation() {
-  const userAgent = (await headers()).get("user-agent") ?? "";
-  const expected = isToolsAppUserAgent(userAgent) && /iPhone|iPad/.test(userAgent);
+  const expected = expectedKeyboardPhone((await headers()).get("user-agent") ?? "");
   return (
     <PhonePane
       title="Ditado"
@@ -17,7 +16,7 @@ export async function PhoneDictation() {
     >
       <PhoneKeyboard expected={expected} />
       <Suspense fallback={<PhonePaneSkeleton />}>
-        <DictationPanel inPhoneApp={expected} />
+        <DictationPanel phone={expected} />
       </Suspense>
     </PhonePane>
   );

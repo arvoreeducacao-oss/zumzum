@@ -487,14 +487,18 @@ li+li>.ph-task{border-top:1px solid var(--ph-line)}
 .ph-keys{margin-top:14px}
 .ph-keys svg{display:block;width:100%;border-radius:20px;background:var(--ph-bg);color:var(--ph-ink)}
 .ph-keys .keys{fill:var(--ph-edge)}
-.ph-keys :is(.globe,.sign path){fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
+.ph-keys :is(.switch,.sign path){fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round}
 .ph-keys .sign path{stroke-width:1.9}
 .ph-keys :is(.sign circle,.wave rect){fill:currentColor}
-.ph-keys :is(.sign,.wave){opacity:0}
+.ph-keys .confirm rect{fill:currentColor}
+.ph-keys .confirm path{fill:none;stroke:var(--ph-bg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ph-keys :is(.sign,.wave,.confirm){opacity:0}
 .ph-keys .menu rect{fill:var(--ph-c2)}
 .ph-keys .menu .chosen{fill:var(--ph-press)}
 .ph-keys text{fill:currentColor;font-size:14px;font-weight:500}
 .ph-keys .touch{transform:translate(138px,123px)}
+.ph-keys.android .menu>*{transform:translateX(58px)}
+.ph-keys.android .touch{transform:translate(217px,123px)}
 .ph-keys .touch circle{fill:rgb(255 194 26/.55);stroke:var(--ph-honey);stroke-width:2}
 .ph-keys ol{margin:10px 0 0;padding:0 0 0 22px;font-size:16px;line-height:24px;font-weight:600}
 .ph-keyboard .field{width:100%;margin-top:12px}
@@ -518,6 +522,10 @@ li+li>.ph-task{border-top:1px solid var(--ph-line)}
   .ph-keys li{position:absolute;inset:0;animation:ph-keys-say-1 var(--loop)}
   .ph-keys li:nth-child(2){animation-name:ph-keys-say-2}
   .ph-keys li:nth-child(3){animation-name:ph-keys-say-3}
+  .ph-keys.android .keys{animation-name:ph-keys-away-soon}
+  .ph-keys.android :is(.wave,.confirm){animation:ph-keys-wave-soon var(--loop)}
+  .ph-keys.android .touch{animation-name:ph-keys-move-android}
+  .ph-keys.android .touch circle{animation-name:ph-keys-press-android}
 }
 @keyframes ph-keys-away{0%,76%{opacity:1}79%,97%{opacity:0}}
 @keyframes ph-keys-sign{0%,52%{opacity:0}56%,76%{opacity:1}79%,to{opacity:0}}
@@ -527,6 +535,10 @@ li+li>.ph-task{border-top:1px solid var(--ph-line)}
 @keyframes ph-keys-chosen{0%,36%{opacity:0}41%,to{opacity:1}}
 @keyframes ph-keys-move{0%{opacity:0;transform:translate(24px,162px)}2%{opacity:0}6%{opacity:1}30%{transform:translate(24px,162px)}40%,58%{transform:translate(138px,123px)}68%{opacity:1;transform:translate(277px,16px)}76%{opacity:1}80%,to{opacity:0;transform:translate(277px,16px)}}
 @keyframes ph-keys-press{0%,8%,52%,70%,76%{transform:scale(1.25)}12%,48%,73%{transform:scale(.85)}}
+@keyframes ph-keys-away-soon{0%,52%{opacity:1}55%,97%{opacity:0}}
+@keyframes ph-keys-wave-soon{0%,54%{opacity:0}57%,95%{opacity:1}98%,to{opacity:0}}
+@keyframes ph-keys-move-android{0%{opacity:0;transform:translate(275px,162px)}2%{opacity:0}6%{opacity:1}20%{transform:translate(275px,162px)}34%,52%{opacity:1;transform:translate(217px,123px)}55%{opacity:0;transform:translate(217px,123px)}56%{opacity:0;transform:translate(259px,127px)}80%{opacity:0}83%,93%{opacity:1}97%,to{opacity:0;transform:translate(259px,127px)}}
+@keyframes ph-keys-press-android{0%,8%,18%,42%,50%,84%,94%{transform:scale(1.25)}13%,46%,89%{transform:scale(.85)}}
 @keyframes ph-keys-say-1{0%{opacity:0}3%,29%{opacity:1}32%,to{opacity:0}}
 @keyframes ph-keys-say-2{0%,32%{opacity:0}35%,53%{opacity:1}56%,to{opacity:0}}
 @keyframes ph-keys-say-3{0%,56%{opacity:0}59%,97%{opacity:1}to{opacity:0}}

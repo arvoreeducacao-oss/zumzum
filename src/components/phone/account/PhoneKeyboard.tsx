@@ -1,46 +1,51 @@
 "use client";
 
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
-import { appDictation, appDictationView, followAppDictation, hasAppKeyboard, keyboardSteps } from "@/lib/app-dictation";
+import { appDictation, appDictationView, appKeyboardPhone, followAppDictation, type KeyboardPhone, keyboardSteps } from "@/lib/app-dictation";
 import { PhoneIcon } from "../PhoneIcon";
 import { KeyboardGuide } from "./KeyboardGuide";
 
 const nothing = () => null;
 
-function useAppKeyboard(expected: boolean): boolean {
-  return useSyncExternalStore(followAppDictation, hasAppKeyboard, () => expected);
+const WORDS: Record<KeyboardPhone, { title: string; settings: string }> = {
+  ios: { title: "Dite em qualquer app do iPhone", settings: "Abrir os Ajustes" },
+  android: { title: "Dite em qualquer app do celular", settings: "Abrir as Configurações" },
+};
+
+function useAppKeyboard(expected: KeyboardPhone | null): KeyboardPhone | null {
+  return useSyncExternalStore(followAppDictation, appKeyboardPhone, () => expected);
 }
 
-export function WithoutAppKeyboard({ expected = false, children }: { expected?: boolean; children: ReactNode }) {
+export function WithoutAppKeyboard({ expected = null, children }: { expected?: KeyboardPhone | null; children: ReactNode }) {
   return useAppKeyboard(expected) ? null : children;
 }
 
-export function PhoneKeyboard({ expected }: { expected: boolean }) {
-  const offered = useAppKeyboard(expected);
+export function PhoneKeyboard({ expected }: { expected: KeyboardPhone | null }) {
+  const phone = useAppKeyboard(expected);
   const view = useSyncExternalStore(followAppDictation, appDictationView, nothing);
 
   useEffect(() => {
-    if (!offered) return;
+    if (!phone) return;
     appDictation()?.open();
     return () => appDictation()?.close();
-  }, [offered]);
+  }, [phone]);
 
-  if (!offered) return null;
+  if (!phone) return null;
 
-  const steps = keyboardSteps(view);
+  const steps = keyboardSteps(view, phone);
   const ready = steps.every((step) => step.done);
   const next = steps.find((step) => !step.done);
 
   return (
     <section className="ph-card ph-keyboard" aria-label="Ditado em qualquer app" data-el="ligar-teclado">
-      <h2>Dite em qualquer app do iPhone</h2>
+      <h2>{WORDS[phone].title}</h2>
       {ready && view?.connected !== false ? (
         <p className="ph-state" role="status" data-el="teclado-ligado">
           <i className="ph-dot good" aria-hidden="true" />
           Tudo ligado
         </p>
       ) : null}
-      <KeyboardGuide />
+      <KeyboardGuide phone={phone} />
       {view?.keyboard ? <textarea className="field" rows={2} placeholder="Toque aqui para abrir o teclado" aria-label="Texto para experimentar o ditado" data-el="experimentar-ditado" /> : null}
       {ready ? null : (
         <>
@@ -59,7 +64,7 @@ export function PhoneKeyboard({ expected }: { expected: boolean }) {
             ))}
           </ol>
           <button type="button" className="ph-bt y" data-el="abrir-ajustes" onClick={() => appDictation()?.openSettings()}>
-            Abrir os Ajustes
+            {WORDS[phone].settings}
           </button>
         </>
       )}
